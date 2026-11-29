@@ -165,6 +165,10 @@ class DeviceInput {
     } catch (_) {}
   }
 
+  // 網頁版不能讀整個相簿（App 版才可以）
+  static const canReadAlbum = false;
+  static Future<List<String>?> readAlbum({int max = 30}) async => null;
+
   // 新增：一次選很多張照片（懷舊拼圖用，由家人幫忙選）。
   // 瀏覽器規定一定要在選擇視窗裡選，網頁不能自己讀整個相簿。
   // 每張縮到最長邊 800 像素、存成 JPEG 文字（base64），才放得進手機的瀏覽器儲存空間。

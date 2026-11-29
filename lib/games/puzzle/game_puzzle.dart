@@ -2,6 +2,7 @@
 // 新增：懷舊拼圖（老師提出：照片拆成拼圖，拼完才能看下一張；拼完照片會「動起來」當獎勵）
 // DEMO 先用內建照片；正式版可改成長者自己手機裡常看的照片，並接 AI 把照片做成動態故事。
 import 'dart:math';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -81,6 +82,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     dwell = List<double>.filled(list.length, 0);
     setState(() {
       view = 0;
+      seen = 1;
       phase = 'browse';
     });
     viewStart = DateTime.now();
@@ -104,7 +106,27 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     await AiHelper.load();
     keyCtl.text = AiHelper.key;
     if (!mounted) return;
+    if (DeviceInput.canReadAlbum) {
+      // App 版：同意過就直接讀相簿；還沒同意就先問一次
+      (sp.getBool('album_ok') ?? false) ? openAlbum() : setState(() => phase = 'album');
+      return;
+    }
     saved.isEmpty ? setState(() => phase = 'source') : browseSaved();
+  }
+
+  // 新增（App 版）：按一次同意，讀整個相簿，系統自己挑照片給長者看
+  Future<void> openAlbum() async {
+    setState(() => phase = 'loading');
+    final list = await DeviceInput.readAlbum(max: 30);
+    if (!mounted) return;
+    if (list == null || list.isEmpty) {
+      setState(() => phase = list == null ? 'album' : 'source');
+      return;
+    }
+    final sp = await SharedPreferences.getInstance();
+    await sp.setBool('album_ok', true);
+    saved = list; // 不存起來，每次打開重新從相簿挑
+    browseSaved();
   }
 
   void browseSaved() {
@@ -142,9 +164,16 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
 
   void nextPhoto() {
     _addDwell();
-    setState(() => view = (view + 1) % _photos.length);
+    setState(() {
+      view = (view + 1) % _photos.length;
+      seen++;
+    });
   }
-  bool get seenAll => dwell.every((d) => d > 0) || view == _photos.length - 1;
+  double bestDwell = 0;
+  bool byDwell = false; // 是不是真的靠停留時間選出來的
+  bool? special; // 驗證題：長者說這張特不特別
+  int seen = 1; // 看過幾張
+  bool get seenAll => seen >= math.min(5, _photos.length);
   void pickByDwell() {
     _addDwell();
     int best = 0;
@@ -152,6 +181,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       if (dwell[i] > dwell[best]) best = i;
     }
     if (dwell[best] < _minDwell) best = Random().nextInt(_photos.length); // 每張都很快滑過，就隨機挑一張
+    bestDwell = dwell[best];
+    byDwell = dwell[best] >= _minDwell;
     Feel.say(widget.game, '這張照片您看了比較久，我們來拼這張');
     open(best);
     askAi(best);
@@ -216,7 +247,13 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     ], {
       'sec': sec,
       'moves': moves,
-      'n': n
+      'n': n,
+      // 驗證用：這張是不是靠停留時間選的、看了幾秒、長者說特不特別
+      'byDwell': byDwell,
+      'dwellSec': double.parse(bestDwell.toStringAsFixed(1)),
+      'photos': _photos.length,
+      'special': special,
+      'demo': demo,
     }, (p) {
       if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
       if (sec < (p['sec'] ?? 9999)) return '比上次快了 ${(p['sec'] as int) - sec} 秒！';
@@ -230,7 +267,20 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     final ph = aiPh ?? _photos[idx];
     Widget body;
     if (phase == 'loading') {
-      body = const SizedBox(height: 300);
+      body = Padding(padding: const EdgeInsets.only(top: 140), child: Text('正在打開相簿…', style: ts(g, 30)));
+    } else if (phase == 'album') {
+      body = Column(children: [
+        Text('來看看手機裡的照片', style: ts(g, 36, w: FontWeight.w900)),
+        const SizedBox(height: 10),
+        Text('按下面的按鈕，手機會問可不可以看照片，\n按「允許」就好。照片只在這支手機上看，不會上傳。', textAlign: TextAlign.center, style: ts(g, 26)),
+        const SizedBox(height: 24),
+        BigBtn(g, '好，打開我的相簿', primary: true, width: 460, onTap: openAlbum),
+        const SizedBox(height: 18),
+        BigBtn(g, '先看示範照片', width: 460, onTap: () {
+          demo = true;
+          startBrowse(_defaultPhotos);
+        }),
+      ]);
     } else if (phase == 'source') {
       body = Column(children: [
         Text('還沒有家人放的照片', style: ts(g, 36, w: FontWeight.w900)),
@@ -302,7 +352,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
             BigBtn(g, '看好了', primary: true, width: 260, onTap: pickByDwell),
           ],
         ]),
-        TextButton(onPressed: () => setState(() => phase = 'family'), child: Text('家人：換照片', style: ts(g, 20, color: C.muted))),
+        TextButton(onPressed: () => setState(() => phase = 'family'), child: Text('家人設定', style: ts(g, 20, color: C.muted))),
       ]);
     } else if (phase == 'play') {
       const w = 600.0, h = 400.0;
@@ -375,6 +425,25 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
         const SizedBox(height: 10),
         BigBtn(g, '繼續', primary: true, width: 240, onTap: () => setState(() => phase = 'q1')),
       ]);
+    } else if (phase == 'check') {
+      // 新增：驗證「看最久＝有感觸」準不準。記錄長者的回答，之後可以算準確率
+      body = Column(children: [
+        ClipRRect(borderRadius: BorderRadius.circular(14), child: _img(ph, width: 360, height: 200)),
+        const SizedBox(height: 14),
+        Talk(g, '${HubStore.profileName ?? ''}，這張照片對您來說特別嗎？'),
+        const SizedBox(height: 14),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          BigBtn(g, '很特別', primary: true, width: 260, height: 72, onTap: () {
+            special = true;
+            finishPhoto();
+          }),
+          const SizedBox(width: 20),
+          BigBtn(g, '普通', width: 260, height: 72, onTap: () {
+            special = false;
+            finishPhoto();
+          }),
+        ]),
+      ]);
     } else {
       final q = phase == 'q1' ? ph.q1 : ph.q2;
       final opts = phase == 'q1' ? ph.a1 : ph.a2;
@@ -390,7 +459,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
               if (phase == 'q1') {
                 setState(() => phase = 'q2');
               } else {
-                finishPhoto();
+                setState(() => phase = 'check');
               }
             }),
         ]),
