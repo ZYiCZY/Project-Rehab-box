@@ -22,7 +22,7 @@ class MyStoreGame extends FlameGame {
   int roundHint = 0;
   List<Map<String, dynamic>> playLog = [];
   String? levelMessage; // 升降級時給孫子說的話
-  bool isLargeFont = false;    
+  bool isLargeFont = true; // 預設大字，長者不用自己調    
   bool isSoundOn = true;  
   bool isReadAloudOn = true;
 
@@ -101,7 +101,7 @@ class MyStoreGame extends FlameGame {
       currentDay = d['day'] ?? 1;
       findLevel = d['findLevel'] ?? 1;
       perfectStreak = d['perfectStreak'] ?? 0;
-      isLargeFont = d['largeFont'] ?? false;
+      isLargeFont = d['largeFont'] ?? true;
       isSoundOn = d['sound'] ?? true;
       isReadAloudOn = d['readAloud'] ?? true;
       final counts = Map<String, dynamic>.from(d['counts'] ?? {});

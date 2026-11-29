@@ -145,8 +145,8 @@ class Talk extends StatelessWidget {
 Future<void> canvasDialog(BuildContext context, Widget child) => showDialog(
       context: context,
       builder: (_) => LayoutBuilder(builder: (ctx, c) {
-        final s = (c.maxWidth / 1000 < c.maxHeight / 625) ? c.maxWidth / 1000 : c.maxHeight / 625;
-        return Center(child: Transform.scale(scale: s, child: Material(type: MaterialType.transparency, child: child)));
+        // 先用 1000×625 畫布排好，再整塊縮到螢幕大小（跟遊戲畫面一樣），字就不會超出框
+        return FittedBox(child: SizedBox(width: 1000, height: 625, child: Center(child: Material(type: MaterialType.transparency, child: child))));
       }),
     );
 
@@ -154,20 +154,10 @@ Future<void> canvasDialog(BuildContext context, Widget child) => showDialog(
 class LandscapeGuard extends StatelessWidget {
   final Widget child;
   const LandscapeGuard({super.key, required this.child});
+  // 永遠橫式：手機直拿時，把整個畫面轉 90 度，看起來還是橫的，不會跳到直式版面
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (ctx, c) {
-        if (c.maxHeight <= c.maxWidth * 1.05) return child;
-        return Container(
-          color: C.wall,
-          alignment: Alignment.center,
-          padding: const EdgeInsets.all(32),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.screen_rotation, size: 96, color: C.accent),
-            const SizedBox(height: 24),
-            Text('請把手機橫過來', textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: C.text, fontFamily: 'Noto Sans TC', decoration: TextDecoration.none)),
-            const SizedBox(height: 12),
-            Text('橫著拿，字和按鈕會比較大', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, color: C.muted, fontFamily: 'Noto Sans TC', decoration: TextDecoration.none)),
-          ]),
-        );
+        if (c.maxHeight <= c.maxWidth) return child;
+        return RotatedBox(quarterTurns: 1, child: child);
       });
 }

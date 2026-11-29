@@ -2,6 +2,8 @@
 // 新增：懷舊拼圖（老師提出：照片拆成拼圖，拼完才能看下一張；拼完照片會「動起來」當獎勵）
 // DEMO 先用內建照片；正式版可改成長者自己手機裡常看的照片，並接 AI 把照片做成動態故事。
 import 'dart:math';
+import 'dart:typed_data';
+import 'package:mystore/core/device_input.dart';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/home/hub_menu.dart';
@@ -13,10 +15,23 @@ class _Photo {
   final String src, name, q1, q2;
   final List<String> a1, a2;
   final String story;
-  const _Photo(this.src, this.name, this.q1, this.a1, this.q2, this.a2, this.story);
+  final Uint8List? bytes; // 新增：長者自己匯入的照片
+  const _Photo(this.src, this.name, this.q1, this.a1, this.q2, this.a2, this.story, [this.bytes]);
 }
 
-const _photos = [
+// 新增：照片顯示（內建圖或匯入的照片都用這個）
+Widget _img(_Photo p, {double? width, double? height}) => p.bytes != null
+    ? Image.memory(p.bytes!, width: width, height: height, fit: BoxFit.cover)
+    : Image.asset(p.src, width: width, height: height, fit: BoxFit.cover);
+
+_Photo _userPhoto(Uint8List b, int i) => _Photo('', '第 ${i + 1} 張照片', '這張照片是在哪裡拍的？', ['家裡', '出去玩', '工作的地方', '想不起來也沒關係'],
+    '照片裡有誰？', ['家人', '朋友', '我自己', '其他人'], '看著這張照片，好像又回到了那一天……', b);
+
+// 停留時間的判斷（設計參數，不是文獻給的數字）：
+// 少於 2 秒當作「滑過去」不算；最後選停留最久的那張。
+const _minDwell = 2.0;
+
+final _defaultPhotos = <_Photo>[
   _Photo('lib/assets/images/background_0.png', '巷口柑仔店', '這是哪裡呢？', ['柑仔店', '菜市場', '廟口'], '小時候在柑仔店最常買什麼？', ['糖果', '汽水', '餅乾', '想不起來也沒關係'],
       '放學的鐘聲響了，孩子們一路跑到巷口的柑仔店，玻璃罐裡的糖果亮晶晶的……'),
   _Photo('lib/assets/images/dish_tomato_egg.png', '番茄炒蛋', '這是什麼菜？', ['番茄炒蛋', '蔥花蛋', '炒高麗菜'], '以前家裡誰最會煮這道菜？', ['媽媽', '阿嬤', '我自己', '其他人'],
@@ -30,6 +45,7 @@ const _photos = [
   _Photo('lib/assets/images/photo_home.jpg', '我的家', '這是家裡的哪裡？', ['客廳', '廚房', '房間'], '家裡最常聚在一起的時候是？', ['吃飯', '過年', '看電視', '其他'],
       '一家人圍在客廳，電視開著，桌上擺著水果，大家有說有笑……'),
 ];
+List<_Photo> _photos = _defaultPhotos;
 
 class GamePuzzle extends StatefulWidget {
   final MyStoreGame game;
@@ -39,7 +55,7 @@ class GamePuzzle extends StatefulWidget {
 }
 
 class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateMixin {
-  String phase = 'browse'; // browse（看照片、記停留時間）/ play / alive / q1 / q2
+  String phase = 'source'; // source（選照片來源）→ // browse（看照片、記停留時間）/ play / alive / q1 / q2
   int idx = 0;
   late List<int> order;
   int? sel;
@@ -50,17 +66,32 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   late final AnimationController anim = AnimationController(vsync: this, duration: const Duration(seconds: 6));
 
   // 新增：記錄長者在每張照片停留多久，停最久的那張拿來拼（停留久＝可能有感觸）
-  final dwell = List<double>.filled(_photos.length, 0);
+  List<double> dwell = List<double>.filled(_photos.length, 0);
   int view = 0;
   DateTime viewStart = DateTime.now();
   void _addDwell() {
     dwell[view] += DateTime.now().difference(viewStart).inMilliseconds / 1000;
     viewStart = DateTime.now();
   }
+  void startBrowse(List<_Photo> list) {
+    _photos = list;
+    dwell = List<double>.filled(list.length, 0);
+    setState(() {
+      view = 0;
+      phase = 'browse';
+    });
+    viewStart = DateTime.now();
+  }
+
+  Future<void> importPhotos() async {
+    final bytes = await DeviceInput.pickImages();
+    if (!mounted || bytes.isEmpty) return;
+    startBrowse([for (int i = 0; i < bytes.length; i++) _userPhoto(bytes[i], i)]);
+  }
+
   void nextPhoto() {
     _addDwell();
     setState(() => view = (view + 1) % _photos.length);
-    if (view == 0) {} // 繞一圈後可以繼續看
   }
   bool get seenAll => dwell.every((d) => d > 0) || view == _photos.length - 1;
   void pickByDwell() {
@@ -69,6 +100,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     for (int i = 1; i < dwell.length; i++) {
       if (dwell[i] > dwell[best]) best = i;
     }
+    if (dwell[best] < _minDwell) best = Random().nextInt(_photos.length); // 每張都很快滑過，就隨機挑一張
     Feel.say(widget.game, '這張${_photos[best].name}，您看了比較久，我們來拼這張');
     open(best);
   }
@@ -119,7 +151,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
 
   void finishPhoto() {
     done++;
-    if (HubStore.puzzleUnlocked < _photos.length && idx + 1 == HubStore.puzzleUnlocked) HubStore.puzzleUnlocked++;
+    
     if (done >= 2 && (HubStore.level['puzzle'] ?? 1) < 2) HubStore.level['puzzle'] = 2;
     final sec = DateTime.now().difference(start).inSeconds;
     showResult(widget.game, 'puzzle', '照片拼好了！', [
@@ -143,12 +175,24 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     final g = widget.game;
     final ph = _photos[idx];
     Widget body;
-    if (phase == 'browse') {
+    if (phase == 'source') {
+      body = Column(children: [
+        Text('要看哪些照片？', style: ts(g, 36, w: FontWeight.w900)),
+        const SizedBox(height: 10),
+        Text('可以放自己手機裡的老照片，慢慢看，\n我們會挑您最喜歡的那張來拼。', textAlign: TextAlign.center, style: ts(g, 26)),
+        const SizedBox(height: 24),
+        BigBtn(g, '放我自己的照片', primary: true, width: 460, onTap: importPhotos),
+        const SizedBox(height: 18),
+        BigBtn(g, '看內建的老照片', width: 460, onTap: () => startBrowse(_defaultPhotos)),
+        const SizedBox(height: 14),
+        Text('照片只留在這台手機上，不會上傳。', style: ts(g, 20, color: C.muted)),
+      ]);
+    } else if (phase == 'browse') {
       final last = view == _photos.length - 1;
       body = Column(children: [
         Text('慢慢看看這些老照片', style: ts(g, 34, w: FontWeight.w900)),
         const SizedBox(height: 12),
-        ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset(_photos[view].src, width: 600, height: 340, fit: BoxFit.cover)),
+        ClipRRect(borderRadius: BorderRadius.circular(18), child: _img(_photos[view], width: 600, height: 340)),
         const SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           BigBtn(g, last ? '再看一次' : '下一張', width: 260, onTap: nextPhoto),
@@ -183,7 +227,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
                       maxWidth: w,
                       maxHeight: h,
                       alignment: Alignment(n == 1 ? 0 : -1 + 2 * (pc % n) / (n - 1), n == 1 ? 0 : -1 + 2 * (pc ~/ n) / (n - 1)),
-                      child: Image.asset(ph.src, width: w, height: h, fit: BoxFit.cover),
+                      child: _img(ph, width: w, height: h),
                     ),
                   ),
                 ),
@@ -196,7 +240,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
           width: 250,
           child: Column(children: [
             Text('原來的樣子', style: ts(g, 22, color: C.muted)),
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(ph.src, width: 250, height: 166, fit: BoxFit.cover)),
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: _img(ph, width: 250, height: 166)),
             const SizedBox(height: 14),
             Text('交換 $moves 次', style: ts(g, 24, w: FontWeight.w700)),
             Text('$n×$n・不限時', style: ts(g, 22, color: C.muted)),
@@ -218,7 +262,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
                 child: Transform.scale(
                   scale: 1 + t * .18,
                   alignment: Alignment(-.6 + t * 1.2, 0),
-                  child: Image.asset(ph.src, fit: BoxFit.cover, width: 600, height: 300),
+                  child: _img(ph, width: 600, height: 300),
                 ),
               ),
             );
@@ -233,7 +277,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       final q = phase == 'q1' ? ph.q1 : ph.q2;
       final opts = phase == 'q1' ? ph.a1 : ph.a2;
       body = Column(children: [
-        ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(ph.src, width: 360, height: 200, fit: BoxFit.cover)),
+        ClipRRect(borderRadius: BorderRadius.circular(14), child: _img(ph, width: 360, height: 200)),
         const SizedBox(height: 14),
         Talk(g, '阿嬤，$q'),
         const SizedBox(height: 14),

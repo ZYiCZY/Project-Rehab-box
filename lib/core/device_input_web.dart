@@ -1,3 +1,4 @@
+import 'dart:async';
 // 【負責人：張芷瑜（共用檔案，大家都可以改，改之前在群組說一聲）】
 // 網頁版：用瀏覽器的 deviceorientation（傾斜）與 getUserMedia（麥克風）
 import 'dart:js_interop';
@@ -162,5 +163,27 @@ class DeviceInput {
     try {
       web.window.speechSynthesis.cancel();
     } catch (_) {}
+  }
+
+  // 新增：一次選很多張照片（懷舊拼圖用）。瀏覽器規定一定要長者在選擇視窗裡選，網頁不能自己讀整個相簿。
+  static Future<List<Uint8List>> pickImages() async {
+    final input = web.HTMLInputElement()
+      ..type = 'file'
+      ..accept = 'image/*'
+      ..multiple = true;
+    final done = Completer<List<Uint8List>>();
+    input.onchange = ((web.Event _) async {
+      final out = <Uint8List>[];
+      final files = input.files;
+      if (files != null) {
+        for (var i = 0; i < files.length && i < 30; i++) {
+          final buf = await files.item(i)!.arrayBuffer().toDart;
+          out.add(buf.toDart.asUint8List());
+        }
+      }
+      if (!done.isCompleted) done.complete(out);
+    }).toJS;
+    input.click();
+    return done.future;
   }
 }
