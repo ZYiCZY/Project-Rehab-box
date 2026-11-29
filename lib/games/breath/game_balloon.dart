@@ -138,8 +138,8 @@ class _GameBalloonState extends State<GameBalloon> {
         }),
         if (phase == 'intro')
           Positioned(
-            left: 260,
-            top: 150,
+            left: 280,
+            top: 96,
             child: Panel(
               child: SizedBox(
                 width: 440,
@@ -170,7 +170,7 @@ class _GameBalloonState extends State<GameBalloon> {
               ),
             ),
           ),
-        Positioned(left: 24, right: 300, bottom: 14, child: Talk(g, say, face: 'lib/assets/images/grandma_1.png')),
+        if (phase != 'intro') Positioned(left: 24, right: 300, bottom: 14, child: Talk(g, say, face: 'lib/assets/images/grandma_1.png')),
       ]),
     );
   }

@@ -7,6 +7,7 @@ import 'package:mystore/main_game.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/feel.dart';
 
 class _Photo {
   final String src, name, q1, q2;
@@ -22,6 +23,12 @@ const _photos = [
       '鍋子一熱，雞蛋滑進去「滋」的一聲，番茄的香味飄滿整間廚房……'),
   _Photo('lib/assets/images/icon_table.png', '泡茶桌', '這是什麼時候會用到的？', ['泡茶聊天', '吃飯', '拜拜'], '以前常跟誰一起泡茶？', ['家人', '鄰居', '朋友', '自己喝'],
       '午後的客廳，茶壺冒著白煙，大家坐在小圓桌旁邊，聊著今天巷口的新鮮事……'),
+  _Photo('lib/assets/images/photo_alley.jpg', '老巷弄', '這是哪裡呢？', ['巷子口', '菜市場', '學校'], '小時候常在巷子裡玩什麼？', ['跳房子', '捉迷藏', '騎腳踏車', '其他'],
+      '傍晚的巷子裡，鄰居搬出板凳乘涼，孩子們跑來跑去，媽媽在門口喊回家吃飯……'),
+  _Photo('lib/assets/images/photo_neighbor.jpg', '鄰居家', '這是誰的家？', ['鄰居家', '親戚家', '自己家'], '以前跟鄰居常一起做什麼？', ['泡茶聊天', '一起煮飯', '互相幫忙', '其他'],
+      '隔壁的門總是開著，走進去就有人招呼「呷飽未？」……'),
+  _Photo('lib/assets/images/photo_home.jpg', '我的家', '這是家裡的哪裡？', ['客廳', '廚房', '房間'], '家裡最常聚在一起的時候是？', ['吃飯', '過年', '看電視', '其他'],
+      '一家人圍在客廳，電視開著，桌上擺著水果，大家有說有笑……'),
 ];
 
 class GamePuzzle extends StatefulWidget {
@@ -32,7 +39,7 @@ class GamePuzzle extends StatefulWidget {
 }
 
 class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateMixin {
-  String phase = 'pick'; // pick / play / alive / q1 / q2
+  String phase = 'browse'; // browse（看照片、記停留時間）/ play / alive / q1 / q2
   int idx = 0;
   late List<int> order;
   int? sel;
@@ -41,6 +48,30 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   final answers = <String>[];
   int done = 0;
   late final AnimationController anim = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+
+  // 新增：記錄長者在每張照片停留多久，停最久的那張拿來拼（停留久＝可能有感觸）
+  final dwell = List<double>.filled(_photos.length, 0);
+  int view = 0;
+  DateTime viewStart = DateTime.now();
+  void _addDwell() {
+    dwell[view] += DateTime.now().difference(viewStart).inMilliseconds / 1000;
+    viewStart = DateTime.now();
+  }
+  void nextPhoto() {
+    _addDwell();
+    setState(() => view = (view + 1) % _photos.length);
+    if (view == 0) {} // 繞一圈後可以繼續看
+  }
+  bool get seenAll => dwell.every((d) => d > 0) || view == _photos.length - 1;
+  void pickByDwell() {
+    _addDwell();
+    int best = 0;
+    for (int i = 1; i < dwell.length; i++) {
+      if (dwell[i] > dwell[best]) best = i;
+    }
+    Feel.say(widget.game, '這張${_photos[best].name}，您看了比較久，我們來拼這張');
+    open(best);
+  }
 
   int get n => (HubStore.level['puzzle'] ?? 1) >= 2 ? 3 : 2;
 
@@ -112,32 +143,19 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     final g = widget.game;
     final ph = _photos[idx];
     Widget body;
-    if (phase == 'pick') {
+    if (phase == 'browse') {
+      final last = view == _photos.length - 1;
       body = Column(children: [
-        Text('選一張老照片來拼', style: ts(g, 34, w: FontWeight.w900)),
-        const SizedBox(height: 16),
+        Text('慢慢看看這些老照片', style: ts(g, 34, w: FontWeight.w900)),
+        const SizedBox(height: 12),
+        ClipRRect(borderRadius: BorderRadius.circular(18), child: Image.asset(_photos[view].src, width: 600, height: 340, fit: BoxFit.cover)),
+        const SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          for (int i = 0; i < _photos.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: GestureDetector(
-                onTap: i < HubStore.puzzleUnlocked ? () => open(i) : null,
-                child: Panel(
-                  padding: const EdgeInsets.all(12),
-                  child: SizedBox(
-                    width: 240,
-                    child: Column(children: [
-                      Stack(alignment: Alignment.center, children: [
-                        ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(_photos[i].src, width: 240, height: 160, fit: BoxFit.cover, color: i < HubStore.puzzleUnlocked ? null : Colors.grey, colorBlendMode: BlendMode.saturation)),
-                        if (i >= HubStore.puzzleUnlocked) Container(width: 240, height: 160, color: Colors.black26, alignment: Alignment.center, child: Text('🔒', style: ts(g, 50))),
-                      ]),
-                      const SizedBox(height: 8),
-                      Text(i < HubStore.puzzleUnlocked ? _photos[i].name : '拼完前一張才能看', style: ts(g, 26, w: FontWeight.w700, color: i < HubStore.puzzleUnlocked ? C.text : C.muted)),
-                    ]),
-                  ),
-                ),
-              ),
-            ),
+          BigBtn(g, last ? '再看一次' : '下一張', width: 260, onTap: nextPhoto),
+          if (last || seenAll) ...[
+            const SizedBox(width: 20),
+            BigBtn(g, '看好了', primary: true, width: 260, onTap: pickByDwell),
+          ],
         ]),
       ]);
     } else if (phase == 'play') {

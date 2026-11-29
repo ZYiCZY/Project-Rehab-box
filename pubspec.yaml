@@ -62,6 +62,9 @@ flutter:
   assets:
     - lib/assets/images/background_0.png
     - lib/assets/images/background_garden.png
+    - lib/assets/images/photo_alley.jpg
+    - lib/assets/images/photo_neighbor.jpg
+    - lib/assets/images/photo_home.jpg
     - lib/assets/images/icon_table.png
     - lib/assets/images/icon_correct.png
     - lib/assets/images/icon_wrong.png

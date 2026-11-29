@@ -91,13 +91,13 @@ class _HubMenuState extends State<HubMenu> {
           left: 36,
           top: 128,
           child: Row(children: [
-            tile('快樂格', '記憶遊戲', Image.asset('lib/assets/images/food_tomato.png'), () => showDialog(context: context, builder: (_) => _GridChooser(g: g))),
+            tile('快樂格', '記憶遊戲', Image.asset('lib/assets/images/food_tomato.png'), () => canvasDialog(context, _GridChooser(g: g))),
             const SizedBox(width: 18),
             tile('泡茶', '手部穩定', Image.asset('lib/assets/images/icon_table.png'), () => _start('GameTea')),
             const SizedBox(width: 18),
             tile('懷舊拼圖', '老照片', ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset('lib/assets/images/background_0.png', width: 150, fit: BoxFit.cover)), () => _start('GamePuzzle')),
             const SizedBox(width: 18),
-            tile('三球呼吸', '呼吸練習', const _MiniSpiro(), () => showDialog(context: context, builder: (_) => _BreathChooser(g: g))),
+            tile('三球呼吸', '呼吸練習', const _MiniSpiro(), () => canvasDialog(context, _BreathChooser(g: g))),
           ]),
         ),
         // 今天練習
@@ -185,27 +185,27 @@ class _GridChooser extends StatelessWidget {
   final MyStoreGame g;
   const _GridChooser({required this.g});
   @override
-  Widget build(BuildContext context) => Dialog(
-        backgroundColor: Colors.transparent,
+  Widget build(BuildContext context) => SizedBox(
+        width: 500,
         child: Panel(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('快樂格要玩哪一個？', style: ts(g, 32, w: FontWeight.w900)),
             const SizedBox(height: 20),
-            BigBtn(g, '巷口柑仔店（找食材）', primary: true, width: 420, onTap: () {
+            BigBtn(g, '巷口柑仔店（找食材）', primary: true, width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               g.overlays.clear();
               g.overlays.add('MainMenu'); // 原本的快樂格，完全沒改
             }),
             const SizedBox(height: 18),
-            BigBtn(g, '數字記憶', width: 420, onTap: () {
+            BigBtn(g, '數字記憶', width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               openGame(g, 'GameNumber');
             }),
             const SizedBox(height: 18),
-            BigBtn(g, '記憶打地鼠', width: 420, onTap: () {
+            BigBtn(g, '記憶打地鼠', width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               openGame(g, 'GameMole');
@@ -219,20 +219,20 @@ class _BreathChooser extends StatelessWidget {
   final MyStoreGame g;
   const _BreathChooser({required this.g});
   @override
-  Widget build(BuildContext context) => Dialog(
-        backgroundColor: Colors.transparent,
+  Widget build(BuildContext context) => SizedBox(
+        width: 500,
         child: Panel(
           padding: const EdgeInsets.all(28),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text('呼吸練習要玩哪一個？', style: ts(g, 32, w: FontWeight.w900)),
             const SizedBox(height: 20),
-            BigBtn(g, '吹氣熱氣球（收集星星）', primary: true, width: 420, onTap: () {
+            BigBtn(g, '吹氣熱氣球（收集星星）', primary: true, width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               openGame(g, 'GameBalloon');
             }),
             const SizedBox(height: 18),
-            BigBtn(g, '三球訓練器', width: 420, onTap: () {
+            BigBtn(g, '三球訓練器', width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               openGame(g, 'GameBreath');

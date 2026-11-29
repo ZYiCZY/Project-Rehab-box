@@ -49,7 +49,8 @@ class DeviceInput {
 
   static Future<bool> startMic() async {
     try {
-      final c = web.MediaStreamConstraints(audio: true.toJS);
+      // 關掉降噪和自動音量，吹氣聲才不會被當成雜音濾掉
+      final c = web.MediaStreamConstraints(audio: {'echoCancellation': false, 'noiseSuppression': false, 'autoGainControl': false}.jsify()!);
       _stream = await web.window.navigator.mediaDevices.getUserMedia(c).toDart;
       _ctx = web.AudioContext();
       final src = _ctx!.createMediaStreamSource(_stream!);
@@ -63,6 +64,7 @@ class DeviceInput {
         s += _rms();
       }
       _floor = s / 20;
+      _peak = 0.03;
       return true;
     } catch (_) {
       stopMic();
@@ -81,8 +83,17 @@ class DeviceInput {
     return math.sqrt(s / buf.length);
   }
 
-  /// 0 左右＝沒吹；1 左右＝用力吹
-  static double micLevel() => ((_rms() - _floor * 1.4) / 0.12).clamp(0, 1.3).toDouble();
+  static double _peak = 0.03;
+
+  /// 0 左右＝沒吹；1 左右＝用力吹。
+  /// 靈敏度會自動調整：以這次練習吹過最大的聲音當「用力吹」，
+  /// 所以不管手機麥克風靈敏不靈敏、離嘴巴遠或近，都吹得起來。
+  static double micLevel() {
+    final r = _rms() - _floor * 1.2;
+    if (r > _peak) _peak = r;
+    _peak = (_peak * 0.9995).clamp(0.015, 1.0); // 慢慢回落，避免一次大聲之後就很難吹
+    return (r / (_peak * 0.8)).clamp(0, 1.2).toDouble();
+  }
 
   static void stopMic() {
     final tracks = _stream?.getTracks().toDart ?? [];

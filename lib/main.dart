@@ -23,9 +23,12 @@ import 'package:mystore/games/puzzle/game_puzzle.dart';
 import 'package:mystore/games/breath/game_breath.dart';
 import 'package:mystore/games/happy_grid/game_number.dart';
 import 'package:mystore/games/breath/game_balloon.dart';
+import 'package:mystore/core/ui.dart';
 void main() {
   runApp(
     MaterialApp(
+      debugShowCheckedModeBanner: false,
+      builder: (context, child) => LandscapeGuard(child: child!), // 新增：手機直拿時提醒橫過來
       home: Scaffold(
         body: GameWidget<MyStoreGame>(
           game: MyStoreGame(), 

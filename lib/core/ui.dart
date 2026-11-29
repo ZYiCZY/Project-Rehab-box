@@ -74,7 +74,9 @@ class BigBtn extends StatelessWidget {
               border: Border.all(color: primary ? C.accent : C.border, width: 3),
               boxShadow: [BoxShadow(color: primary ? const Color(0xFF7E3209) : C.border, offset: const Offset(0, 5))],
             ),
-            child: Text(label, style: ts(g, size, w: FontWeight.w700, color: primary ? C.card : C.text)),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            // 字太長時自動縮小，不會超出按鈕
+            child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: ts(g, size, w: FontWeight.w700, color: primary ? C.card : C.text))),
           ),
         ),
       );
@@ -137,4 +139,35 @@ class Talk extends StatelessWidget {
           Expanded(child: Text(text, style: ts(g, 26, w: FontWeight.w700))),
         ]),
       );
+}
+
+/// 跳出視窗：跟遊戲畫面一起縮放（不會因為手機尺寸不同而爆字）
+Future<void> canvasDialog(BuildContext context, Widget child) => showDialog(
+      context: context,
+      builder: (_) => LayoutBuilder(builder: (ctx, c) {
+        final s = (c.maxWidth / 1000 < c.maxHeight / 625) ? c.maxWidth / 1000 : c.maxHeight / 625;
+        return Center(child: Transform.scale(scale: s, child: Material(type: MaterialType.transparency, child: child)));
+      }),
+    );
+
+/// 手機直拿時，提醒把手機橫過來
+class LandscapeGuard extends StatelessWidget {
+  final Widget child;
+  const LandscapeGuard({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (ctx, c) {
+        if (c.maxHeight <= c.maxWidth * 1.05) return child;
+        return Container(
+          color: C.wall,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.all(32),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.screen_rotation, size: 96, color: C.accent),
+            const SizedBox(height: 24),
+            Text('請把手機橫過來', textAlign: TextAlign.center, style: const TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: C.text, fontFamily: 'Noto Sans TC', decoration: TextDecoration.none)),
+            const SizedBox(height: 12),
+            Text('橫著拿，字和按鈕會比較大', textAlign: TextAlign.center, style: const TextStyle(fontSize: 22, color: C.muted, fontFamily: 'Noto Sans TC', decoration: TextDecoration.none)),
+          ]),
+        );
+      });
 }
