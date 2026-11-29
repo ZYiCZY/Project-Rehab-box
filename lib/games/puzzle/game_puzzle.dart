@@ -3,7 +3,10 @@
 // DEMO 先用內建照片；正式版可改成長者自己手機裡常看的照片，並接 AI 把照片做成動態故事。
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:mystore/core/device_input.dart';
+import 'package:mystore/core/ai.dart';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/home/hub_menu.dart';
@@ -24,7 +27,7 @@ Widget _img(_Photo p, {double? width, double? height}) => p.bytes != null
     ? Image.memory(p.bytes!, width: width, height: height, fit: BoxFit.cover)
     : Image.asset(p.src, width: width, height: height, fit: BoxFit.cover);
 
-_Photo _userPhoto(Uint8List b, int i) => _Photo('', '第 ${i + 1} 張照片', '這張照片是在哪裡拍的？', ['家裡', '出去玩', '工作的地方', '想不起來也沒關係'],
+_Photo _userPhoto(Uint8List b, int i) => _Photo('', '這張照片', '這張照片是在哪裡拍的？', ['家裡', '出去玩', '工作的地方', '想不起來也沒關係'],
     '照片裡有誰？', ['家人', '朋友', '我自己', '其他人'], '看著這張照片，好像又回到了那一天……', b);
 
 // 停留時間的判斷（設計參數，不是文獻給的數字）：
@@ -55,7 +58,7 @@ class GamePuzzle extends StatefulWidget {
 }
 
 class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateMixin {
-  String phase = 'source'; // source（選照片來源）→ // browse（看照片、記停留時間）/ play / alive / q1 / q2
+  String phase = 'loading'; // loading → source（還沒有家人的照片）/ family（家人設定）→ // browse（看照片、記停留時間）/ play / alive / q1 / q2
   int idx = 0;
   late List<int> order;
   int? sel;
@@ -83,10 +86,58 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     viewStart = DateTime.now();
   }
 
+  // 新增：家人幫忙放的照片，存在這支手機（不上傳）。長者打開遊戲就直接看，不用自己選。
+  List<String> saved = [];
+  bool demo = false; // 是不是在看示範照片
+  _Photo? aiPh; // AI 針對這張照片產生的問題
+  final keyCtl = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final sp = await SharedPreferences.getInstance();
+    saved = sp.getStringList('puzzle_photos') ?? [];
+    await AiHelper.load();
+    keyCtl.text = AiHelper.key;
+    if (!mounted) return;
+    saved.isEmpty ? setState(() => phase = 'source') : browseSaved();
+  }
+
+  void browseSaved() {
+    demo = false;
+    startBrowse([for (int i = 0; i < saved.length; i++) _userPhoto(base64Decode(saved[i]), i)]);
+  }
+
   Future<void> importPhotos() async {
-    final bytes = await DeviceInput.pickImages();
-    if (!mounted || bytes.isEmpty) return;
-    startBrowse([for (int i = 0; i < bytes.length; i++) _userPhoto(bytes[i], i)]);
+    final add = await DeviceInput.pickPhotos(max: 20 - saved.length);
+    if (!mounted || add.isEmpty) return;
+    saved = [...saved, ...add];
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setStringList('puzzle_photos', saved);
+    } catch (_) {}
+    setState(() {});
+  }
+
+  Future<void> clearPhotos() async {
+    saved = [];
+    final sp = await SharedPreferences.getInstance();
+    await sp.remove('puzzle_photos');
+    setState(() {});
+  }
+
+  // 選好要拼的照片後，在背景請 AI 想問題；拼圖拼完前通常就好了，沒好就用一般問題
+  Future<void> askAi(int i) async {
+    final p = _photos[i];
+    if (p.bytes == null || AiHelper.key.isEmpty) return;
+    final m = await AiHelper.photoQuestions(base64Encode(p.bytes!), HubStore.profileName ?? '');
+    if (m == null || !mounted || idx != i) return;
+    aiPh = _Photo('', '${m['name'] ?? p.name}', '${m['q1']}', [for (final o in m['a1'] as List) '$o'], '${m['q2']}', [for (final o in m['a2'] as List) '$o'],
+        '${m['story'] ?? p.story}', p.bytes);
   }
 
   void nextPhoto() {
@@ -101,8 +152,9 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       if (dwell[i] > dwell[best]) best = i;
     }
     if (dwell[best] < _minDwell) best = Random().nextInt(_photos.length); // 每張都很快滑過，就隨機挑一張
-    Feel.say(widget.game, '這張${_photos[best].name}，您看了比較久，我們來拼這張');
+    Feel.say(widget.game, '這張照片您看了比較久，我們來拼這張');
     open(best);
+    askAi(best);
   }
 
   int get n => (HubStore.level['puzzle'] ?? 1) >= 2 ? 3 : 2;
@@ -110,6 +162,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   @override
   void dispose() {
     anim.dispose();
+    keyCtl.dispose();
     super.dispose();
   }
 
@@ -155,7 +208,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     if (done >= 2 && (HubStore.level['puzzle'] ?? 1) < 2) HubStore.level['puzzle'] = 2;
     final sec = DateTime.now().difference(start).inSeconds;
     showResult(widget.game, 'puzzle', '照片拼好了！', [
-      ['拼好的照片', _photos[idx].name],
+      ['拼好的照片', (aiPh ?? _photos[idx]).name],
+      ['問題來源', aiPh != null ? 'AI 看照片產生' : (demo ? '示範照片' : '一般問題')],
       ['花的時間', '${sec ~/ 60} 分 ${sec % 60} 秒'],
       ['交換次數', '$moves 次'],
       ['聊到的回憶', answers.isEmpty ? '—' : answers.join('、')],
@@ -173,24 +227,71 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final g = widget.game;
-    final ph = _photos[idx];
+    final ph = aiPh ?? _photos[idx];
     Widget body;
-    if (phase == 'source') {
+    if (phase == 'loading') {
+      body = const SizedBox(height: 300);
+    } else if (phase == 'source') {
       body = Column(children: [
-        Text('要看哪些照片？', style: ts(g, 36, w: FontWeight.w900)),
+        Text('還沒有家人放的照片', style: ts(g, 36, w: FontWeight.w900)),
         const SizedBox(height: 10),
-        Text('可以放自己手機裡的老照片，慢慢看，\n我們會挑您最喜歡的那張來拼。', textAlign: TextAlign.center, style: ts(g, 26)),
+        Text('請家人幫忙放幾張以前的照片，\n下次打開就能直接看。', textAlign: TextAlign.center, style: ts(g, 26)),
         const SizedBox(height: 24),
-        BigBtn(g, '放我自己的照片', primary: true, width: 460, onTap: importPhotos),
+        BigBtn(g, '先看示範照片', primary: true, width: 460, onTap: () {
+          demo = true;
+          startBrowse(_defaultPhotos);
+        }),
         const SizedBox(height: 18),
-        BigBtn(g, '看內建的老照片', width: 460, onTap: () => startBrowse(_defaultPhotos)),
-        const SizedBox(height: 14),
-        Text('照片只留在這台手機上，不會上傳。', style: ts(g, 20, color: C.muted)),
+        BigBtn(g, '家人：放照片', width: 460, onTap: () => setState(() => phase = 'family')),
       ]);
+    } else if (phase == 'family') {
+      // 家人設定：幫長者選照片、（選填）輸入 AI 金鑰
+      body = SizedBox(
+        width: 820,
+        child: Column(children: [
+          Text('家人設定', style: ts(g, 34, w: FontWeight.w900)),
+          const SizedBox(height: 6),
+          Text('幫長者放幾張以前的照片（家人、老家、出遊），最多 20 張。\n照片會縮小後存在這支手機，不會上傳。', textAlign: TextAlign.center, style: ts(g, 22)),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 70,
+            child: saved.isEmpty
+                ? Center(child: Text('還沒有照片', style: ts(g, 22, color: C.muted)))
+                : ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final b in saved)
+                      Padding(padding: const EdgeInsets.only(right: 8), child: ClipRRect(borderRadius: BorderRadius.circular(8), child: Image.memory(base64Decode(b), width: 94, height: 70, fit: BoxFit.cover))),
+                  ]),
+          ),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            BigBtn(g, '從相簿選照片（${saved.length}/20）', width: 400, height: 64, onTap: saved.length >= 20 ? null : importPhotos),
+            const SizedBox(width: 16),
+            BigBtn(g, '全部清除', width: 200, height: 64, onTap: saved.isEmpty ? null : clearPhotos),
+          ]),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text('AI 金鑰（選填）', style: ts(g, 20)),
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 420,
+              child: TextField(
+                controller: keyCtl,
+                obscureText: true,
+                onChanged: AiHelper.setKey,
+                style: ts(g, 20),
+                decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), hintText: 'Google AI Studio 的免費金鑰'),
+              ),
+            ),
+          ]),
+          Text('有填金鑰：AI 會看長者拼的那張照片，想出專屬的問題（照片會傳給 Google）。沒填：用一般問題。', style: ts(g, 18, color: C.muted)),
+          const SizedBox(height: 8),
+          BigBtn(g, '好了，開始看照片', primary: true, width: 400, height: 64, onTap: saved.isEmpty ? null : browseSaved),
+        ]),
+      );
     } else if (phase == 'browse') {
       final last = view == _photos.length - 1;
       body = Column(children: [
-        Text('慢慢看看這些老照片', style: ts(g, 34, w: FontWeight.w900)),
+        Text(demo ? '示範照片：慢慢看看' : '慢慢看看這些照片', style: ts(g, 34, w: FontWeight.w900)),
         const SizedBox(height: 12),
         ClipRRect(borderRadius: BorderRadius.circular(18), child: _img(_photos[view], width: 600, height: 340)),
         const SizedBox(height: 14),
@@ -201,6 +302,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
             BigBtn(g, '看好了', primary: true, width: 260, onTap: pickByDwell),
           ],
         ]),
+        TextButton(onPressed: () => setState(() => phase = 'family'), child: Text('家人：換照片', style: ts(g, 20, color: C.muted))),
       ]);
     } else if (phase == 'play') {
       const w = 600.0, h = 400.0;
@@ -279,7 +381,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       body = Column(children: [
         ClipRRect(borderRadius: BorderRadius.circular(14), child: _img(ph, width: 360, height: 200)),
         const SizedBox(height: 14),
-        Talk(g, '阿嬤，$q'),
+        Talk(g, '${HubStore.profileName ?? ''}，$q'),
         const SizedBox(height: 14),
         Wrap(spacing: 16, runSpacing: 14, alignment: WrapAlignment.center, children: [
           for (final o in opts)

@@ -165,20 +165,30 @@ class DeviceInput {
     } catch (_) {}
   }
 
-  // 新增：一次選很多張照片（懷舊拼圖用）。瀏覽器規定一定要長者在選擇視窗裡選，網頁不能自己讀整個相簿。
-  static Future<List<Uint8List>> pickImages() async {
+  // 新增：一次選很多張照片（懷舊拼圖用，由家人幫忙選）。
+  // 瀏覽器規定一定要在選擇視窗裡選，網頁不能自己讀整個相簿。
+  // 每張縮到最長邊 800 像素、存成 JPEG 文字（base64），才放得進手機的瀏覽器儲存空間。
+  static Future<List<String>> pickPhotos({int max = 20}) async {
     final input = web.HTMLInputElement()
       ..type = 'file'
       ..accept = 'image/*'
       ..multiple = true;
-    final done = Completer<List<Uint8List>>();
+    final done = Completer<List<String>>();
     input.onchange = ((web.Event _) async {
-      final out = <Uint8List>[];
+      final out = <String>[];
       final files = input.files;
       if (files != null) {
-        for (var i = 0; i < files.length && i < 30; i++) {
-          final buf = await files.item(i)!.arrayBuffer().toDart;
-          out.add(buf.toDart.asUint8List());
+        for (var i = 0; i < files.length && out.length < max; i++) {
+          try {
+            final bmp = await web.window.createImageBitmap(files.item(i)!).toDart;
+            final k = math.min(1.0, 800 / math.max(bmp.width, bmp.height));
+            final cv = web.HTMLCanvasElement()
+              ..width = (bmp.width * k).round()
+              ..height = (bmp.height * k).round();
+            (cv.getContext('2d') as web.CanvasRenderingContext2D).drawImage(bmp, 0, 0, cv.width, cv.height);
+            final url = cv.toDataURL('image/jpeg', 0.7.toJS);
+            out.add(url.substring(url.indexOf(',') + 1));
+          } catch (_) {}
         }
       }
       if (!done.isCompleted) done.complete(out);
