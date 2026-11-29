@@ -1,0 +1,175 @@
+// 【負責人：張芷瑜（共用檔案，大家都可以改，改之前在群組說一聲）】
+import 'package:flame/game.dart';
+import 'dart:math'; 
+import 'package:mystore/games/happy_grid/store/recipe_data.dart'; 
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class MyStoreGame extends FlameGame {
+  Recipe? currentOrder;
+  Recipe? selectedRecipe;
+  List<Recipe> cookedDishes = []; 
+  int currentDay = 1; // 改為從存檔讀取（第一次為 1）
+
+  // ===== 新增：難度與遊玩紀錄 =====
+  // 找食材難度：1＝原本玩法；2＝格子只有圖、沒有字；3＝只有圖＋每找到一樣就重新洗牌
+  int findLevel = 1;
+  int perfectStreak = 0;
+  DateTime? memorizeStart;
+  double memorizeSeconds = 0;
+  DateTime? cardStart;
+  int roundWrong = 0;
+  int roundHint = 0;
+  List<Map<String, dynamic>> playLog = [];
+  String? levelMessage; // 升降級時給孫子說的話
+  bool isLargeFont = false;    
+  bool isSoundOn = true;  
+  bool isReadAloudOn = true;
+
+  final Random _random = Random();
+
+  //食材資料庫
+  final List<Ingredient> allAvailableIngredients = [
+    Ingredient(name: '番茄', imagePath: 'lib/assets/images/food_tomato.png'),
+    Ingredient(name: '雞蛋', imagePath: 'lib/assets/images/food_egg.png'),
+    Ingredient(name: '蔥', imagePath: 'lib/assets/images/food_green_onion.png'),
+    Ingredient(name: '高麗菜', imagePath: 'lib/assets/images/food_cabbage.png'),
+    Ingredient(name: '胡蘿蔔', imagePath: 'lib/assets/images/food_carrot.png'),
+    Ingredient(name: '香菇', imagePath: 'lib/assets/images/food_mushroom.png'),
+    Ingredient(name: '豆腐', imagePath: 'lib/assets/images/food_tofu.png'), 
+    Ingredient(name: '茄子', imagePath: 'lib/assets/images/food_eggplant.png'),
+    Ingredient(name: '玉米', imagePath: 'lib/assets/images/food_corn.png'),
+  ];
+  
+  // 食譜資料庫
+  final List<Recipe> allRecipes = [
+    Recipe(
+      id: '001',
+      name: '番茄炒蛋',
+      dishImagePath: 'lib/assets/images/dish_tomato_egg.png', 
+      recipeImagePath: 'lib/assets/images/recipe_tomato_egg.png',
+      ingredients: [
+        Ingredient(name: '番茄', imagePath: 'lib/assets/images/food_tomato.png'),
+        Ingredient(name: '雞蛋', imagePath: 'lib/assets/images/food_egg.png'),
+        Ingredient(name: '蔥', imagePath: 'lib/assets/images/food_green_onion.png'),
+      ],
+      description: '家常味道，慢慢煮也很好。'
+    ),
+    Recipe(
+      id: '002',
+      name: '炒高麗菜',
+      dishImagePath: 'lib/assets/images/dish_fried_cabbage.png',
+      recipeImagePath: 'lib/assets/images/recipe_fried_cabbage.png',
+      ingredients: [
+        Ingredient(name: '高麗菜', imagePath: 'lib/assets/images/food_cabbage.png'),
+        Ingredient(name: '胡蘿蔔', imagePath: 'lib/assets/images/food_carrot.png'),
+        Ingredient(name: '香菇', imagePath: 'lib/assets/images/food_mushroom.png'),
+      ],
+      description: '鮮甜高麗菜，慢炒越炒越香。'
+    ),
+    Recipe(
+      id: '003',
+      name: '蔥花蛋',
+      dishImagePath: 'lib/assets/images/dish_onion_egg.png',
+      recipeImagePath: 'lib/assets/images/recipe_onion_egg.png',
+      ingredients: [
+        Ingredient(name: '雞蛋', imagePath: 'lib/assets/images/food_egg.png'),
+        Ingredient(name: '蔥', imagePath: 'lib/assets/images/food_green_onion.png'),
+        Ingredient(name: '香菇', imagePath: 'lib/assets/images/food_mushroom.png'),
+      ],
+      description: '經典家常菜，簡單又美味。'
+    ),
+  ];
+
+  // 隨機抽單
+  void generateNewOrder() {
+    final random = Random();
+    int randomIndex = random.nextInt(allRecipes.length);
+    currentOrder = allRecipes[randomIndex];
+    print('孫子點了：${currentOrder!.name}');
+  }
+
+  // ===== 新增：存檔 =====
+  static const _key = 'mystore_progress_v1';
+
+  Future<void> loadProgress() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_key);
+      if (raw == null) return;
+      final d = jsonDecode(raw) as Map<String, dynamic>;
+      currentDay = d['day'] ?? 1;
+      findLevel = d['findLevel'] ?? 1;
+      perfectStreak = d['perfectStreak'] ?? 0;
+      isLargeFont = d['largeFont'] ?? false;
+      isSoundOn = d['sound'] ?? true;
+      isReadAloudOn = d['readAloud'] ?? true;
+      final counts = Map<String, dynamic>.from(d['counts'] ?? {});
+      for (final r in allRecipes) {
+        r.completedCount = counts[r.id] ?? 0;
+      }
+      playLog = (d['log'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+    } catch (e) {
+      print('讀取存檔失敗：$e');
+    }
+  }
+
+  Future<void> saveProgress() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_key, jsonEncode({
+        'day': currentDay,
+        'findLevel': findLevel,
+        'perfectStreak': perfectStreak,
+        'largeFont': isLargeFont,
+        'sound': isSoundOn,
+        'readAloud': isReadAloudOn,
+        'counts': {for (final r in allRecipes) r.id: r.completedCount},
+        'log': playLog,
+      }));
+    } catch (e) {
+      print('存檔失敗：$e');
+    }
+  }
+
+  // 每完成一道菜記錄一筆，並依表現調整難度
+  void finishRound(Recipe recipe) {
+    final now = DateTime.now();
+    final findSec = cardStart == null ? 0 : now.difference(cardStart!).inMilliseconds / 1000;
+    playLog.add({
+      'time': now.toIso8601String(),
+      'day': currentDay,
+      'recipe': recipe.name,
+      'level': findLevel,
+      'memorizeSec': double.parse(memorizeSeconds.toStringAsFixed(1)),
+      'findSec': double.parse(findSec.toStringAsFixed(1)),
+      'wrong': roundWrong,
+      'hint': roundHint,
+    });
+    levelMessage = null;
+    if (roundWrong == 0 && roundHint == 0) {
+      perfectStreak++;
+      if (perfectStreak >= 2 && findLevel < 3) {
+        findLevel++;
+        perfectStreak = 0;
+        levelMessage = '阿嬤好厲害！下次的貨架要更仔細看喔～';
+      }
+    } else {
+      perfectStreak = 0;
+      if (roundWrong >= 2 && findLevel > 1) {
+        findLevel--;
+        levelMessage = '下次的貨架簡單一點，慢慢來～';
+      }
+    }
+    saveProgress();
+  }
+
+  String exportLog() => const JsonEncoder.withIndent('  ').convert(playLog);
+
+  @override
+  Future<void> onLoad() async {
+    super.onLoad();
+    await loadProgress();
+    // 其他初始化...
+  }
+}

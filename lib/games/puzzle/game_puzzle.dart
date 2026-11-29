@@ -1,0 +1,245 @@
+// 【負責人：陳韋如】
+// 新增：懷舊拼圖（老師提出：照片拆成拼圖，拼完才能看下一張；拼完照片會「動起來」當獎勵）
+// DEMO 先用內建照片；正式版可改成長者自己手機裡常看的照片，並接 AI 把照片做成動態故事。
+import 'dart:math';
+import 'package:flutter/material.dart';
+import 'package:mystore/main_game.dart';
+import 'package:mystore/home/hub_menu.dart';
+import 'package:mystore/core/hub_store.dart';
+import 'package:mystore/core/ui.dart';
+
+class _Photo {
+  final String src, name, q1, q2;
+  final List<String> a1, a2;
+  final String story;
+  const _Photo(this.src, this.name, this.q1, this.a1, this.q2, this.a2, this.story);
+}
+
+const _photos = [
+  _Photo('lib/assets/images/background_0.png', '巷口柑仔店', '這是哪裡呢？', ['柑仔店', '菜市場', '廟口'], '小時候在柑仔店最常買什麼？', ['糖果', '汽水', '餅乾', '想不起來也沒關係'],
+      '放學的鐘聲響了，孩子們一路跑到巷口的柑仔店，玻璃罐裡的糖果亮晶晶的……'),
+  _Photo('lib/assets/images/dish_tomato_egg.png', '番茄炒蛋', '這是什麼菜？', ['番茄炒蛋', '蔥花蛋', '炒高麗菜'], '以前家裡誰最會煮這道菜？', ['媽媽', '阿嬤', '我自己', '其他人'],
+      '鍋子一熱，雞蛋滑進去「滋」的一聲，番茄的香味飄滿整間廚房……'),
+  _Photo('lib/assets/images/icon_table.png', '泡茶桌', '這是什麼時候會用到的？', ['泡茶聊天', '吃飯', '拜拜'], '以前常跟誰一起泡茶？', ['家人', '鄰居', '朋友', '自己喝'],
+      '午後的客廳，茶壺冒著白煙，大家坐在小圓桌旁邊，聊著今天巷口的新鮮事……'),
+];
+
+class GamePuzzle extends StatefulWidget {
+  final MyStoreGame game;
+  const GamePuzzle({super.key, required this.game});
+  @override
+  State<GamePuzzle> createState() => _GamePuzzleState();
+}
+
+class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateMixin {
+  String phase = 'pick'; // pick / play / alive / q1 / q2
+  int idx = 0;
+  late List<int> order;
+  int? sel;
+  int moves = 0;
+  final start = DateTime.now();
+  final answers = <String>[];
+  int done = 0;
+  late final AnimationController anim = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+
+  int get n => (HubStore.level['puzzle'] ?? 1) >= 2 ? 3 : 2;
+
+  @override
+  void dispose() {
+    anim.dispose();
+    super.dispose();
+  }
+
+  void open(int i) {
+    final r = Random();
+    order = List.generate(n * n, (k) => k);
+    do {
+      order.shuffle(r);
+    } while (List.generate(n * n, (k) => k).every((k) => order[k] == k));
+    setState(() {
+      idx = i;
+      phase = 'play';
+      sel = null;
+    });
+  }
+
+  void tapPiece(int pos) {
+    setState(() {
+      if (sel == null) {
+        sel = pos;
+      } else {
+        if (sel != pos) {
+          final t = order[sel!];
+          order[sel!] = order[pos];
+          order[pos] = t;
+          moves++;
+        }
+        sel = null;
+      }
+    });
+    if (List.generate(n * n, (k) => k).every((k) => order[k] == k)) {
+      Future.delayed(const Duration(milliseconds: 500), () {
+        if (!mounted) return;
+        setState(() => phase = 'alive');
+        anim.forward(from: 0);
+      });
+    }
+  }
+
+  void finishPhoto() {
+    done++;
+    if (HubStore.puzzleUnlocked < _photos.length && idx + 1 == HubStore.puzzleUnlocked) HubStore.puzzleUnlocked++;
+    if (done >= 2 && (HubStore.level['puzzle'] ?? 1) < 2) HubStore.level['puzzle'] = 2;
+    final sec = DateTime.now().difference(start).inSeconds;
+    showResult(widget.game, 'puzzle', '照片拼好了！', [
+      ['拼好的照片', _photos[idx].name],
+      ['花的時間', '${sec ~/ 60} 分 ${sec % 60} 秒'],
+      ['交換次數', '$moves 次'],
+      ['聊到的回憶', answers.isEmpty ? '—' : answers.join('、')],
+    ], {
+      'sec': sec,
+      'moves': moves,
+      'n': n
+    }, (p) {
+      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
+      if (sec < (p['sec'] ?? 9999)) return '比上次快了 ${(p['sec'] as int) - sec} 秒！';
+      return '慢慢拼，聊聊以前的事最重要。';
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.game;
+    final ph = _photos[idx];
+    Widget body;
+    if (phase == 'pick') {
+      body = Column(children: [
+        Text('選一張老照片來拼', style: ts(g, 34, w: FontWeight.w900)),
+        const SizedBox(height: 16),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          for (int i = 0; i < _photos.length; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: GestureDetector(
+                onTap: i < HubStore.puzzleUnlocked ? () => open(i) : null,
+                child: Panel(
+                  padding: const EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 240,
+                    child: Column(children: [
+                      Stack(alignment: Alignment.center, children: [
+                        ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(_photos[i].src, width: 240, height: 160, fit: BoxFit.cover, color: i < HubStore.puzzleUnlocked ? null : Colors.grey, colorBlendMode: BlendMode.saturation)),
+                        if (i >= HubStore.puzzleUnlocked) Container(width: 240, height: 160, color: Colors.black26, alignment: Alignment.center, child: Text('🔒', style: ts(g, 50))),
+                      ]),
+                      const SizedBox(height: 8),
+                      Text(i < HubStore.puzzleUnlocked ? _photos[i].name : '拼完前一張才能看', style: ts(g, 26, w: FontWeight.w700, color: i < HubStore.puzzleUnlocked ? C.text : C.muted)),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+        ]),
+      ]);
+    } else if (phase == 'play') {
+      const w = 600.0, h = 400.0;
+      body = Row(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+        Container(
+          width: w + 12,
+          height: h + 12,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(color: C.border, borderRadius: BorderRadius.circular(16)),
+          child: Wrap(
+            spacing: 0,
+            runSpacing: 0,
+            children: List.generate(n * n, (pos) {
+              final pc = order[pos];
+              final pw = w / n, phh = h / n;
+              return GestureDetector(
+                onTap: () => tapPiece(pos),
+                child: Container(
+                  width: pw,
+                  height: phh,
+                  decoration: BoxDecoration(border: Border.all(color: sel == pos ? C.accent : C.card, width: sel == pos ? 6 : 1.5)),
+                  child: ClipRect(
+                    child: OverflowBox(
+                      maxWidth: w,
+                      maxHeight: h,
+                      alignment: Alignment(n == 1 ? 0 : -1 + 2 * (pc % n) / (n - 1), n == 1 ? 0 : -1 + 2 * (pc ~/ n) / (n - 1)),
+                      child: Image.asset(ph.src, width: w, height: h, fit: BoxFit.cover),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+        ),
+        const SizedBox(width: 20),
+        SizedBox(
+          width: 250,
+          child: Column(children: [
+            Text('原來的樣子', style: ts(g, 22, color: C.muted)),
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset(ph.src, width: 250, height: 166, fit: BoxFit.cover)),
+            const SizedBox(height: 14),
+            Text('交換 $moves 次', style: ts(g, 24, w: FontWeight.w700)),
+            Text('$n×$n・不限時', style: ts(g, 22, color: C.muted)),
+          ]),
+        ),
+      ]);
+    } else if (phase == 'alive') {
+      // 拼完的獎勵：照片慢慢動起來＋一段小故事（正式版換成 AI 動態影片）
+      body = Column(children: [
+        AnimatedBuilder(
+          animation: anim,
+          builder: (_, __) {
+            final t = Curves.easeInOut.transform(anim.value);
+            return ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                width: 600,
+                height: 300,
+                child: Transform.scale(
+                  scale: 1 + t * .18,
+                  alignment: Alignment(-.6 + t * 1.2, 0),
+                  child: Image.asset(ph.src, fit: BoxFit.cover, width: 600, height: 300),
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 10),
+        SizedBox(width: 820, child: Text(ph.story, textAlign: TextAlign.center, style: ts(g, 26).copyWith(height: 1.5))),
+        const SizedBox(height: 10),
+        BigBtn(g, '繼續', primary: true, width: 240, onTap: () => setState(() => phase = 'q1')),
+      ]);
+    } else {
+      final q = phase == 'q1' ? ph.q1 : ph.q2;
+      final opts = phase == 'q1' ? ph.a1 : ph.a2;
+      body = Column(children: [
+        ClipRRect(borderRadius: BorderRadius.circular(14), child: Image.asset(ph.src, width: 360, height: 200, fit: BoxFit.cover)),
+        const SizedBox(height: 14),
+        Talk(g, '阿嬤，$q'),
+        const SizedBox(height: 14),
+        Wrap(spacing: 16, runSpacing: 14, alignment: WrapAlignment.center, children: [
+          for (final o in opts)
+            BigBtn(g, o, width: 300, height: 72, onTap: () {
+              answers.add(o);
+              if (phase == 'q1') {
+                setState(() => phase = 'q2');
+              } else {
+                finishPhoto();
+              }
+            }),
+        ]),
+      ]);
+    }
+    return Scene(
+      child: Stack(children: [
+        TopBar(g, '懷舊拼圖', sub: phase == 'play' ? '點兩塊交換位置' : null, onHome: () {
+          HubStore.queue = [];
+          goHub(g);
+        }),
+        Positioned(left: 24, right: 24, top: 100, bottom: 10, child: Align(alignment: Alignment.topCenter, child: body)),
+      ]),
+    );
+  }
+}

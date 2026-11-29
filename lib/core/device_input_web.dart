@@ -1,0 +1,155 @@
+// 【負責人：張芷瑜（共用檔案，大家都可以改，改之前在群組說一聲）】
+// 網頁版：用瀏覽器的 deviceorientation（傾斜）與 getUserMedia（麥克風）
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'package:web/web.dart' as web;
+
+class DeviceInput {
+  static JSFunction? _orientFn;
+  static double? _zero;
+
+  /// 回傳 true 表示有收到感測資料；angle 為 0–90 度（往前傾倒茶的角度）
+  static Future<bool> startTilt(void Function(double angle) onAngle) async {
+    try {
+      final doe = globalContext['DeviceOrientationEvent'];
+      if (doe != null && (doe as JSObject).has('requestPermission')) {
+        final r = await (doe.callMethod<JSPromise<JSString>>('requestPermission'.toJS)).toDart;
+        if (r.toDart != 'granted') return false;
+      }
+    } catch (_) {}
+    var got = false;
+    _zero = null;
+    _orientFn = ((web.DeviceOrientationEvent e) {
+      final beta = e.beta, gamma = e.gamma;
+      if (beta == null || gamma == null) return;
+      final a = web.window.screen.orientation.angle;
+      double v = (a == 90 || a == 270) ? beta : gamma;
+      if (a == 270) v = -v;
+      _zero ??= v;
+      got = true;
+      onAngle(((v - _zero!).abs()).clamp(0, 90).toDouble());
+    }).toJS;
+    web.window.addEventListener('deviceorientation', _orientFn);
+    await Future.delayed(const Duration(milliseconds: 1500));
+    if (!got) stopTilt();
+    return got;
+  }
+
+  static void stopTilt() {
+    if (_orientFn != null) web.window.removeEventListener('deviceorientation', _orientFn);
+    _orientFn = null;
+  }
+
+  static web.MediaStream? _stream;
+  static web.AudioContext? _ctx;
+  static web.AnalyserNode? _an;
+  static double _floor = 0.01;
+
+  static Future<bool> startMic() async {
+    try {
+      final c = web.MediaStreamConstraints(audio: true.toJS);
+      _stream = await web.window.navigator.mediaDevices.getUserMedia(c).toDart;
+      _ctx = web.AudioContext();
+      final src = _ctx!.createMediaStreamSource(_stream!);
+      _an = _ctx!.createAnalyser();
+      _an!.fftSize = 1024;
+      src.connect(_an!);
+      // 量 1 秒環境音當基準
+      double s = 0;
+      for (int i = 0; i < 20; i++) {
+        await Future.delayed(const Duration(milliseconds: 50));
+        s += _rms();
+      }
+      _floor = s / 20;
+      return true;
+    } catch (_) {
+      stopMic();
+      return false;
+    }
+  }
+
+  static double _rms() {
+    if (_an == null) return 0;
+    final buf = Float32List(1024);
+    _an!.getFloatTimeDomainData(buf.toJS);
+    double s = 0;
+    for (final v in buf) {
+      s += v * v;
+    }
+    return math.sqrt(s / buf.length);
+  }
+
+  /// 0 左右＝沒吹；1 左右＝用力吹
+  static double micLevel() => ((_rms() - _floor * 1.4) / 0.12).clamp(0, 1.3).toDouble();
+
+  static void stopMic() {
+    final tracks = _stream?.getTracks().toDart ?? [];
+    for (final t in tracks) {
+      t.stop();
+    }
+    _stream = null;
+    _ctx?.close();
+    _ctx = null;
+    _an = null;
+  }
+
+  // ===== 音效：用 WebAudio 合成，不需要音檔 =====
+  static web.AudioContext? _sfx;
+  static void tone(String kind) {
+    try {
+      _sfx ??= web.AudioContext();
+      final ctx = _sfx!;
+      final now = ctx.currentTime;
+      // [頻率, 開始秒, 長度]
+      const notes = {
+        'correct': [[880.0, 0.0, .12], [1320.0, .1, .18]],
+        'wrong': [[330.0, 0.0, .18], [262.0, .14, .22]],
+        'pop': [[520.0, 0.0, .06], [780.0, .04, .08]],
+        'tap': [[660.0, 0.0, .05]],
+        'clear': [[523.0, 0.0, .14], [659.0, .12, .14], [784.0, .24, .14], [1047.0, .36, .3]],
+        'star': [[1568.0, 0.0, .1], [2093.0, .08, .14]],
+        'whack': [[200.0, 0.0, .08], [140.0, .05, .1]],
+      };
+      for (final n in notes[kind] ?? const []) {
+        final o = ctx.createOscillator();
+        final g = ctx.createGain();
+        o.type = kind == 'whack' ? 'square' : 'sine';
+        o.frequency.value = n[0];
+        final t0 = now + n[1];
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(kind == 'whack' ? .12 : .25, t0 + .01);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[2]);
+        o.connect(g);
+        g.connect(ctx.destination);
+        o.start(t0);
+        o.stop(t0 + n[2] + .05);
+      }
+    } catch (_) {}
+  }
+
+  // ===== 語音唸題目：瀏覽器內建的中文語音 =====
+  static void speak(String text) {
+    try {
+      final s = web.window.speechSynthesis;
+      s.cancel();
+      final u = web.SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW';
+      u.rate = .85;
+      for (final v in s.getVoices().toDart) {
+        if (v.lang.startsWith('zh-TW') || v.lang.startsWith('zh_TW')) {
+          u.voice = v;
+          break;
+        }
+      }
+      s.speak(u);
+    } catch (_) {}
+  }
+
+  static void stopSpeak() {
+    try {
+      web.window.speechSynthesis.cancel();
+    } catch (_) {}
+  }
+}
