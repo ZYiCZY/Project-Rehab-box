@@ -105,6 +105,7 @@ class HubStore {
     await p.remove('memory_photos_$id'); // 回憶短片的照片、AI 旁白、開場白
     await p.remove('memory_ai_$id');
     await p.remove('memory_open_$id');
+    await p.remove('memory_voice_$id'); // 家人錄音
     if (profileId == id || p.getString('hub_current') == id) await logout();
   }
 

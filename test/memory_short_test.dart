@@ -30,14 +30,24 @@ void main() {
       'memory_ai_A': '{"${photo.key}":{"line":"$caption","ask":"$question"}}',
     });
     HubStore.profileId = 'A';
-    final game = MyStoreGame()..isReadAloudOn = false;
+    final game = MyStoreGame()
+      ..isReadAloudOn = false
+      ..isLargeFont = true;
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: MemoryShort(game: game))));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('開始看 ›'));
-    await tester.pumpAndSettle();
-    expect(tester.widget<Text>(find.text(caption)).maxLines, isNull);
-    expect(tester.widget<Text>(find.text(question)).overflow, isNot(TextOverflow.ellipsis));
-    expect(find.text('再聽一次'), findsOneWidget);
+    // 短片自動播放：開場那一幕播完會自己換到第一張照片
+    for (var k = 0; k < 120 && find.text('想一想：$question').evaluate().isEmpty; k++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    // 字幕一個字一個字出來，等它全部出來
+    await tester.pump(const Duration(seconds: 12));
+    expect(find.text(caption), findsWidgets);
+    expect(tester.widget<Text>(find.text('想一想：$question')).overflow, isNot(TextOverflow.ellipsis));
+    expect(find.text('暫停'), findsOneWidget);
+    await tester.tap(find.text('暫停'));
+    await tester.pump();
+    expect(find.text('繼續 ▶'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await tester.tap(find.text('收起來'));
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
