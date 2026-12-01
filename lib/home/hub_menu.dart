@@ -238,8 +238,15 @@ class _HubMenuState extends State<HubMenu> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
                 Text('今天的練習', style: ts(g, 34, w: FontWeight.w900, serif: true)),
-                const SizedBox(width: 12),
-                Text('約 $mins 分鐘', style: ts(g, 22, color: C.muted)),
+                const SizedBox(width: 10),
+                // 讓長者和老師都看得到：這份清單是 AI 依紀錄排的
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+                  decoration: BoxDecoration(color: C.goodBg, borderRadius: BorderRadius.circular(12), border: Border.all(color: C.good, width: 2)),
+                  child: Text('AI 依您的紀錄排的', style: ts(g, 17, w: FontWeight.w800, color: C.good)),
+                ),
+                const Spacer(),
+                Text('約 $mins 分鐘', style: ts(g, 20, color: C.muted)),
               ]),
               const SizedBox(height: 6),
               for (int i = 0; i < plan.length; i++)

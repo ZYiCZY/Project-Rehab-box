@@ -161,7 +161,9 @@ class _FamilyPageState extends State<FamilyPage> {
           Panel(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('最近 14 天每天玩了幾個遊戲', style: ts(g, 21, w: FontWeight.w800)),
+              // 先用一句話說重點，圖只是輔助（長者和家屬不一定看得懂圖：Reading Turchioe 2020）
+              Text('最近 14 天，有 ${days14.where((c) => c > 0).length} 天有練習', style: ts(g, 24, w: FontWeight.w900, color: C.accent)),
+              Text('每天玩了幾個遊戲：', style: ts(g, 18, color: C.muted)),
               const SizedBox(height: 8),
               SizedBox(
                 height: 150,
@@ -218,7 +220,7 @@ class _FamilyPageState extends State<FamilyPage> {
                     child: Builder(builder: (_) {
                       final t = HubStore.trend(gm[0]);
                       final n = HubStore.plays(gm[0]).length;
-                      return Text(n < 2 ? '—' : (t > 0 ? '↑ 進步' : (t < 0 ? '↓ 退步' : '→ 差不多')), style: ts(g, 22, w: FontWeight.w700, color: t > 0 ? C.good : (t < 0 ? C.accent : C.muted)));
+                      return Text(n < 2 ? '—' : (t > 0 ? '↑ 進步' : (t < 0 ? '↓ 多練一下' : '→ 差不多')), style: ts(g, 22, w: FontWeight.w700, color: t > 0 ? C.good : (t < 0 ? C.accent : C.muted)));
                     }),
                   ),
                 ]),
