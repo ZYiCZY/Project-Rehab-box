@@ -8,19 +8,19 @@ title: 巷口健仔店｜首頁、登入、AI 的設計與文獻（張芷瑜負�
 
 | 編號 | 文獻 | 對象 | 用在哪裡 | 全文 |
 |---|---|---|---|---|
-| N8 | Gomez-Hernandez et al. 2023，JMIR mHealth and uHealth（報告已引用；A–E 若已有編號就用原本的） | 系統性回顧 40 篇，60 歲以上長者的使用性測試 | 教學、一頁一事、大按鈕 | [免費](https://mhealth.jmir.org/2023/1/e43186) |
-| N9 | Jin et al. 2022，Synapse，ACM IMWUT | 18 位 60 歲以上長者 | 互動式教學 | 已放雲端 |
-| N10 | Fang et al. 2026，GuideMe，CHI | 18 位長者 | 互動式教學（畫面上亮起來、一步一步） | [連結](https://consensus.app/papers/details/w:7b2ff25a-08e7-46bc-9f87-631bd97024b8/) |
-| N11 | Chen et al. 2017，Art and Design Review | 中國中高齡者問卷 | 「怎麼用？」重看按鈕 | [連結](https://consensus.app/papers/details/w:a679622e-911e-45be-b704-3f45e719e8c0/) |
-| N12 | Koivisto & Malik 2020，The Gerontologist | 系統性回顧 12 篇，55 歲以上 | 獎勵、遊戲化 | [連結](https://consensus.app/papers/details/w:e608b3e3-fc28-4e4a-8d5c-1e5dc7defff4/) |
-| N13 | Chen et al. 2026，JMIR mHealth and uHealth | 範圍回顧 11 篇，長者手機遊戲化 | 獎勵、進度、目標 | [免費](https://mhealth.jmir.org/2026/1/e82368) |
-| N14 | Bilius et al. 2024，ACM IMX | 系統性回顧 121 篇長者嚴肅遊戲的獎勵設計 | 解鎖型獎勵（孫子的信）、AI 獎勵 | [連結](https://consensus.app/papers/details/w:8629ddfe-8811-4267-8290-a5a9168baf64/) |
-| N15 | Reading Turchioe et al. 2020，JAMIA | 40 位住院病人 | 家人頁資料呈現 | [免費](https://doi.org/10.1093/jamia/ocz217) |
-| N16 | Snyder et al. 2022，JAMIA | 18 位 61–77 歲長者 | 家人頁資料呈現 | [免費](https://doi.org/10.1093/jamia/ocac148) |
+| N8 | Gomez-Hernandez et al. 2023，JMIR mHealth and uHealth（報告已引用；A–E 若已有編號就用原本的） | 系統性回顧 40 篇，60 歲以上長者的使用性測試 | 教學、一頁一事、大按鈕 | ✅ 已放雲端 |
+| N9 | Jin et al. 2022，Synapse，ACM IMWUT | 18 位 60 歲以上長者 | 互動式教學 | ✅ 已放雲端 |
+| N10 | Fang et al. 2026，GuideMe，CHI | 18 位長者 | 互動式教學（畫面上亮起來、一步一步） | ✅ 已放雲端 |
+| N11 | Chen et al. 2017，Art and Design Review | 中國中高齡者問卷 | 「怎麼用？」重看按鈕 | ✅ 已放雲端 |
+| N12 | Koivisto & Malik 2021（2020 線上刊出），The Gerontologist | 系統性回顧 12 篇，55 歲以上 | 獎勵、遊戲化 | ✅ 已放雲端 |
+| N13 | Chen et al. 2026，JMIR mHealth and uHealth | 範圍回顧 11 篇，長者手機遊戲化 | 獎勵、進度、目標 | ✅ 已放雲端 |
+| N14 | Bilius et al. 2024，ACM IMX | 系統性回顧 121 篇長者嚴肅遊戲的獎勵設計 | 解鎖型獎勵（孫子的信）、AI 獎勵 | ✅ 已放雲端 |
+| N15 | Reading Turchioe et al. 2020，JAMIA | 40 位住院病人 | 家人頁資料呈現 | ✅ 已放雲端 |
+| N16 | Snyder et al. 2022，JAMIA | 18 位 61–77 歲長者 | 家人頁資料呈現 | ✅ 已放雲端 |
 
 另外沿用：A25 Grindrod 2018、A26 Gupta 2026（登入）；C13 Lampit 2014、C04 Nagle 2015（推薦）；C01、C02、A09（難度調整）；N6 Eye2Recall、N7（懷舊照片）。
 
-N9 的 PDF 已放進雲端「Demo相關」。其他幾篇的網站不讓程式下載，請用上面的連結自己下載（標「免費」的直接下載；其他的用學校網路試試）。
+N8–N16 的 PDF 都放在雲端：文獻 → E_四大模組DEMO規劃 → E_四大模組新增文獻。
 
 # 二、每個功能的做法與依據
 
