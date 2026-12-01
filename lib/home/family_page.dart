@@ -544,9 +544,10 @@ class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
                 ? null
                 : () async {
                     final add = await DeviceInput.pickPhotos(max: left);
-                    if (add.isEmpty) return;
+                    if (!mounted || add.isEmpty) return;
                     await MemoryStore.addPhotos(add);
-                    if (mounted) setState(() {});
+                    if (!mounted) return;
+                    setState(() {});
                     writeAi(); // 加好就在背景請 AI 寫旁白
                   }),
             const SizedBox(width: 12),

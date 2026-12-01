@@ -68,8 +68,15 @@ class MemoryStore {
   }
 
   static Future<void> load() async {
+    final owner = HubStore.profileId;
+    final sp = await SharedPreferences.getInstance();
+    if (owner != HubStore.profileId) return;
+    photos = [];
+    puzzlePhotos = [];
+    ai = {};
+    openingDate = null;
+    opening = null;
     try {
-      final sp = await SharedPreferences.getInstance();
       photos = sp.getStringList(_photosKey) ?? [];
       puzzlePhotos = sp.getStringList('puzzle_photos_${HubStore.profileId}') ?? [];
       ai = (jsonDecode(sp.getString(_aiKey) ?? '{}') as Map).map((k, v) => MapEntry(k as String, Map<String, String>.from(v)));
@@ -79,28 +86,24 @@ class MemoryStore {
     } catch (_) {}
   }
 
-  static Future<void> _saveAi() async {
-    try {
-      final sp = await SharedPreferences.getInstance();
-      await sp.setString(_aiKey, jsonEncode(ai));
-    } catch (_) {}
-  }
-
   static Future<void> addPhotos(List<String> add) async {
-    photos = [...photos, ...add].take(maxPhotos).toList();
+    final owner = HubStore.profileId;
     try {
       final sp = await SharedPreferences.getInstance();
+      if (owner == null || owner != HubStore.profileId) return;
+      photos = [...photos, ...add].take(maxPhotos).toList();
       await sp.setStringList(_photosKey, photos);
     } catch (_) {}
   }
 
   static Future<void> clearPhotos() async {
+    final cacheKey = _photosKey;
     photos = [];
     final sp = await SharedPreferences.getInstance();
-    await sp.remove(_photosKey);
+    await sp.remove(cacheKey);
   }
 
-  static ShortPhoto _user(String b64) => ShortPhoto(keyOf(b64), b64: b64, line: '這是家人特別為您選的照片。慢慢看，想到什麼都可以說說看。', ask: '還記得這是什麼時候嗎？');
+  static ShortPhoto _user(String b64) => ShortPhoto(keyOf(b64), b64: b64, line: '這是家人特別為您選的照片。慢慢看，想到什麼都可以說說看。', ask: '看到這張照片，您想到什麼？');
 
   /// 全部可以用的照片：家人的回憶照片 → 懷舊拼圖的照片 → 沒有的話用示範照片
   static List<ShortPhoto> pool() {
@@ -124,14 +127,18 @@ class MemoryStore {
   static int get readyCount => photos.where((b) => ai.containsKey(keyOf(b))).length;
 
   // ===== 在背景請 AI 先寫好（長者看短片時不用等） =====
-  static bool _busy = false;
+  static final _preparing = <String>{};
 
   /// 幫還沒寫旁白的照片請 AI 寫；[only] 沒給的話，就是今天要播的那幾張
   static Future<void> prepare({List<ShortPhoto>? only, VoidCallback? onEach}) async {
-    if (_busy || AiHelper.key.isEmpty) return;
-    _busy = true;
+    final owner = HubStore.profileId;
+    if (owner == null || AiHelper.key.isEmpty || !_preparing.add(owner)) return;
+    final cacheKey = _aiKey;
     try {
+      final sp = await SharedPreferences.getInstance();
+      if (owner != HubStore.profileId) return;
       for (final p in only ?? todayPick()) {
+        if (owner != HubStore.profileId) return;
         if (ai.containsKey(p.key)) continue;
         String b64;
         String mime = 'image/jpeg';
@@ -143,32 +150,35 @@ class MemoryStore {
           b64 = p.b64!;
         }
         final r = await AiHelper.memoryLine(b64, mime: mime);
-        if (r == null) break; // 連不上就先停，下次再試
+        if (owner != HubStore.profileId || r == null) break; // 連不上就先停，下次再試
         ai[p.key] = r;
-        await _saveAi();
+        await sp.setString(cacheKey, jsonEncode(ai));
         onEach?.call();
       }
     } catch (_) {
     } finally {
-      _busy = false;
+      _preparing.remove(owner);
     }
   }
 
   /// 玩完一個遊戲時呼叫：背景寫好今天的開場白和今天要播的照片旁白
   static Future<void> prepareToday() async {
+    final owner = HubStore.profileId;
     await AiHelper.load();
-    await load();
-    if (AiHelper.key.isEmpty) return;
+    if (owner == null || owner != HubStore.profileId || AiHelper.key.isEmpty) return;
+    final date = HubStore.today();
+    final cacheKey = _openKey;
     final r = await AiHelper.shortOpening(todayFacts().join('\n'));
+    if (owner != HubStore.profileId || date != HubStore.today()) return;
     if (r != null) {
-      openingDate = HubStore.today();
+      openingDate = date;
       opening = r;
       try {
         final sp = await SharedPreferences.getInstance();
-        await sp.setString(_openKey, jsonEncode({'date': openingDate, 'text': opening}));
+        await sp.setString(cacheKey, jsonEncode({'date': date, 'text': r}));
       } catch (_) {}
     }
-    await prepare();
+    if (owner == HubStore.profileId) await prepare();
   }
 
   static const names = {'number': '數字記憶', 'mole': '記憶打地鼠', 'tea': '泡茶', 'puzzle': '懷舊拼圖', 'breath': '三球呼吸', 'balloon': '吹氣熱氣球'};
@@ -343,7 +353,7 @@ class _MemoryShortState extends State<MemoryShort> {
           left: 24,
           right: 24,
           top: 24,
-          height: 392,
+          bottom: 180,
           child: ClipRRect(
             borderRadius: BorderRadius.circular(26),
             child: TweenAnimationBuilder<double>(
@@ -363,14 +373,18 @@ class _MemoryShortState extends State<MemoryShort> {
         Positioned(
           left: 24,
           right: 24,
-          top: 428,
+          bottom: 4,
+          height: 164,
           child: Panel(
             padding: const EdgeInsets.fromLTRB(24, 10, 24, 10),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: ts(g, 27, w: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text('想一想：$ask', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 24, w: FontWeight.w800, color: C.accent)),
-            ]),
+            child: SingleChildScrollView(
+              key: ValueKey(p.key),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text(line, style: ts(g, 27, w: FontWeight.w700)),
+                const SizedBox(height: 2),
+                Text(ask, style: ts(g, 24, w: FontWeight.w800, color: C.accent)),
+              ]),
+            ),
           ),
         ),
       ]);

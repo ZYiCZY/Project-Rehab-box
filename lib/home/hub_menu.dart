@@ -54,7 +54,9 @@ class _HubMenuState extends State<HubMenu> {
     }
     await MemoryStore.load();
     // 背景先請 AI 寫好今天回憶短片的旁白（有金鑰才會做；長者看短片時不用等）
-    AiHelper.load().then((_) => MemoryStore.prepare());
+    AiHelper.load().then((_) {
+      if (mounted) MemoryStore.prepare();
+    });
     if (!mounted) return;
     setState(() {
       plan = Recommend.todayPlan();
@@ -214,10 +216,15 @@ class _HubMenuState extends State<HubMenu> {
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(Recommend.greeting(HubStore.profileName ?? ''), maxLines: 1, style: ts(g, 25, w: FontWeight.w800))),
+                  FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text('${HubStore.profileName ?? ''}，您好！', maxLines: 1, style: ts(g, 32, w: FontWeight.w800))),
                   Text('${d.month} 月 ${d.day} 日・星期${wd[d.weekday - 1]}', style: ts(g, 18, color: C.muted)),
                 ]),
               ),
+              BigBtn(g, '換人', quiet: true, width: 90, height: 58, size: 24, onTap: () {
+                Feel.quiet();
+                g.overlays.clear();
+                g.overlays.add('LoginPage');
+              }),
             ]),
           ),
         ),
@@ -242,10 +249,10 @@ class _HubMenuState extends State<HubMenu> {
               Row(children: [
                 Text('今天的練習', style: ts(g, 34, w: FontWeight.w900, serif: true)),
                 const Spacer(),
-                // 讓老師看得到這是 AI 依紀錄排的，但用小灰字，不搶長者注意力
+                // 推薦清單來自本機規則
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text('約 $mins 分鐘', style: ts(g, 19, color: C.muted)),
-                  Text('AI 依您最近的紀錄安排', style: ts(g, 16, color: C.muted)),
+                  Text('依練習紀錄安排', style: ts(g, 16, color: C.muted)),
                 ]),
               ]),
               const SizedBox(height: 6),
