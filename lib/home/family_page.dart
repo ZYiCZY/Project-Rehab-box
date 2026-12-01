@@ -5,7 +5,8 @@
 // - 週報：系統先用規則寫一段；有 AI 金鑰時，可以請 AI 寫得更口語（只傳數字，不傳照片和真名）
 // - 懷舊拼圖驗證：看最久的照片，長者說「很特別」的比例（驗證「看最久＝有感觸」準不準）
 // - 研究資料：顯示這位長者的完整紀錄（只有編號），可以複製出來分析
-// - 設定與管理：聲音、唸題目、AI 金鑰、管理長者（刪除）、全部重設
+// - 回憶短片：看了幾次、看完幾次、隔天有沒有回來練習（獎勵有沒有用，要靠這個實測）
+// - 設定與管理：聲音、唸題目、AI 金鑰、回憶照片（AI 先寫好旁白）、管理長者（刪除）、全部重設
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,6 +14,8 @@ import 'package:mystore/main_game.dart';
 import 'package:mystore/core/ai.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/device_input.dart';
+import 'package:mystore/home/memory_short.dart';
 
 const _games = [
   ['number', '數字記憶'],
@@ -39,6 +42,7 @@ class _FamilyPageState extends State<FamilyPage> {
   void initState() {
     super.initState();
     AiHelper.load().then((_) => mounted ? setState(() {}) : null);
+    MemoryStore.load().then((_) => mounted ? setState(() {}) : null);
   }
 
   /// 這週（最近 7 天）的統計，週報和 AI 都用這份
@@ -192,6 +196,17 @@ class _FamilyPageState extends State<FamilyPage> {
                 Text('懷舊拼圖：「看最久的照片」準不準？', style: ts(g, 19, w: FontWeight.w800)),
                 Text(checks.isEmpty ? '還沒有資料（用自己的照片玩才算）' : '長者說「很特別」：$hit／${checks.length} 次（${(hit * 100 / checks.length).round()}%）',
                     style: ts(g, 20, w: FontWeight.w700, color: C.accent)),
+                const SizedBox(height: 8),
+                // 回憶短片有沒有用：沒有直接文獻，所以用觀看紀錄實測
+                Text('回憶短片：有沒有吸引長者？', style: ts(g, 19, w: FontWeight.w800)),
+                Builder(builder: (_) {
+                  final v = MemoryStore.views();
+                  final done = v.where((e) => e['done'] == true).length;
+                  final (back, total) = MemoryStore.nextDayReturn();
+                  return Text(
+                      v.isEmpty ? '還沒看過' : '看了 ${v.length} 次、看完 $done 次${total == 0 ? '' : '；看完隔天回來練 $back／$total 天'}',
+                      style: ts(g, 20, w: FontWeight.w700, color: C.accent));
+                }),
               ]),
             ),
           ),
@@ -285,6 +300,8 @@ class _FamilyPageState extends State<FamilyPage> {
               const SizedBox(width: 12),
               BigBtn(g, '研究資料', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _DataDialog(g: g))),
             ]),
+            const SizedBox(height: 12),
+            BigBtn(g, '回憶短片的照片', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _MemoryPhotosDialog(g: g))),
           ]),
         ),
       ),
@@ -445,6 +462,104 @@ class _DataDialog extends StatelessWidget {
             }),
             const SizedBox(width: 16),
             BigBtn(g, '關閉', width: 160, height: 60, size: 24, onTap: () => Navigator.pop(context)),
+          ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 回憶短片的照片：家人加照片，AI 在背景先寫好旁白和聊天問題（長者看短片時不用等）
+class _MemoryPhotosDialog extends StatefulWidget {
+  final MyStoreGame g;
+  const _MemoryPhotosDialog({required this.g});
+  @override
+  State<_MemoryPhotosDialog> createState() => _MemoryPhotosDialogState();
+}
+
+class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
+  bool working = false;
+
+  @override
+  void initState() {
+    super.initState();
+    MemoryStore.load().then((_) => mounted ? setState(() {}) : null);
+  }
+
+  Future<void> writeAi() async {
+    if (AiHelper.key.isEmpty) return;
+    setState(() => working = true);
+    final mine = [for (final b in MemoryStore.photos) MemoryStore.pool().firstWhere((p) => p.b64 == b)];
+    await MemoryStore.prepare(only: mine, onEach: () => mounted ? setState(() {}) : null);
+    if (mounted) setState(() => working = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.g;
+    final n = MemoryStore.photos.length;
+    final left = MemoryStore.maxPhotos - n;
+    return SizedBox(
+      width: 820,
+      child: Panel(
+        padding: const EdgeInsets.all(22),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('回憶短片的照片（$n／${MemoryStore.maxPhotos} 張）', style: ts(g, 26, w: FontWeight.w900)),
+          Text('長者每天練習完，會看到 3 張照片做成的短片。每天換一組。\n沒有加照片的話，會用懷舊拼圖的照片或示範照片。', textAlign: TextAlign.center, style: ts(g, 18, color: C.muted)),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 150,
+            child: n == 0
+                ? Center(child: Text('還沒有照片', style: ts(g, 22, color: C.muted)))
+                : ListView(scrollDirection: Axis.horizontal, children: [
+                    for (final b in MemoryStore.photos)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 10),
+                        child: Stack(children: [
+                          ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.memory(base64Decode(b), width: 180, height: 140, fit: BoxFit.cover)),
+                          Positioned(
+                            left: 6,
+                            bottom: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                              decoration: BoxDecoration(color: MemoryStore.ai.containsKey(MemoryStore.keyOf(b)) ? C.good : C.muted, borderRadius: BorderRadius.circular(10)),
+                              child: Text(MemoryStore.ai.containsKey(MemoryStore.keyOf(b)) ? 'AI 旁白好了' : '規則旁白', style: ts(g, 14, w: FontWeight.w700, color: C.card)),
+                            ),
+                          ),
+                        ]),
+                      ),
+                  ]),
+          ),
+          const SizedBox(height: 8),
+          Text(
+              AiHelper.key.isEmpty
+                  ? '沒有 AI 金鑰：旁白用固定的句子。填了金鑰，AI 會看照片寫專屬的旁白和問題。'
+                  : 'AI 旁白已寫好 ${MemoryStore.readyCount}／$n 張。AI 只看照片、寫字，不改照片、不合成人臉或聲音。',
+              textAlign: TextAlign.center,
+              style: ts(g, 17, color: C.muted)),
+          Text('提醒：已過世親人的照片可能讓長者難過，請挑的時候留意（N7）。', style: ts(g, 16, color: C.accent)),
+          const SizedBox(height: 12),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            BigBtn(g, '加照片', primary: true, width: 170, height: 60, size: 24, onTap: left <= 0
+                ? null
+                : () async {
+                    final add = await DeviceInput.pickPhotos(max: left);
+                    if (add.isEmpty) return;
+                    await MemoryStore.addPhotos(add);
+                    if (mounted) setState(() {});
+                    writeAi(); // 加好就在背景請 AI 寫旁白
+                  }),
+            const SizedBox(width: 12),
+            BigBtn(g, working ? 'AI 寫作中…' : '請 AI 寫旁白', width: 210, height: 60, size: 22, onTap: AiHelper.key.isEmpty || working || n == 0 || MemoryStore.readyCount == n ? null : writeAi),
+            const SizedBox(width: 12),
+            BigBtn(g, '全部清除', quiet: true, width: 160, height: 60, size: 22, onTap: n == 0
+                ? null
+                : () async {
+                    await MemoryStore.clearPhotos();
+                    if (mounted) setState(() {});
+                  }),
+            const SizedBox(width: 12),
+            BigBtn(g, '關閉', width: 130, height: 60, size: 22, onTap: () => Navigator.pop(context)),
           ]),
         ]),
       ),

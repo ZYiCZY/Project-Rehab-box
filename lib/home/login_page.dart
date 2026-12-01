@@ -192,7 +192,7 @@ class _LoginPageState extends State<LoginPage> {
     }
     return Scene(
       bg: 'lib/assets/images/photo_alley.jpg',
-      veil: .35,
+      veil: .65, // 背景淡一點，前景的頭像卡片才清楚（Figma 規格：柔化遮罩 70%）
       child: Center(child: Panel(padding: const EdgeInsets.fromLTRB(30, 22, 30, 18), child: SizedBox(width: 820, child: body))),
     );
   }
