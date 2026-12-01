@@ -18,6 +18,7 @@ class HubStore {
   static Map<String, int> level = {'mole': 1, 'puzzle': 1, 'breath': 1};
   static List<Map<String, dynamic>> log = [];
   static int puzzleUnlocked = 1; // 拼完一張才解鎖下一張
+  static bool tutorialSeen = false; // 看過首頁教學了嗎（每位長者各自記）
   static String? profileName; // 怎麼稱呼（只存在手機）
   static String? profileId; // 系統自動產生的編號
 
@@ -69,6 +70,7 @@ class HubStore {
     level = {'mole': 1, 'puzzle': 1, 'breath': 1};
     log = [];
     puzzleUnlocked = 1;
+    tutorialSeen = false;
     queue = [];
     profileId = id;
     profileName = pr['name'];
@@ -138,6 +140,7 @@ class HubStore {
       puzzleUnlocked = d['puzzleUnlocked'] ?? 1;
       profileName = d['name'];
       profileId = d['id'];
+      tutorialSeen = d['tutorial'] ?? false;
     } catch (_) {}
   }
 
@@ -145,7 +148,7 @@ class HubStore {
     try {
       final p = await SharedPreferences.getInstance();
       if (log.length > 2000) log = log.sublist(log.length - 2000); // 避免存太多
-      await p.setString(_key, jsonEncode({'stamps': stamps, 'letters': lettersUnlocked, 'last': last, 'level': level, 'log': log, 'puzzleUnlocked': puzzleUnlocked, 'name': profileName, 'id': profileId}));
+      await p.setString(_key, jsonEncode({'stamps': stamps, 'letters': lettersUnlocked, 'last': last, 'level': level, 'log': log, 'puzzleUnlocked': puzzleUnlocked, 'name': profileName, 'id': profileId, 'tutorial': tutorialSeen}));
     } catch (_) {}
   }
 

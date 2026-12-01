@@ -131,11 +131,15 @@ class _LoginPageState extends State<LoginPage> {
           Text('歡迎來到巷口健仔店', style: ts(g, 40, w: FontWeight.w900, serif: true)),
           Text('第一次使用，請家人或照顧者幫忙設定（1／2）', style: ts(g, 20, color: C.muted)),
           const SizedBox(height: 10),
-          Text('我們要怎麼稱呼您？', style: ts(g, 30, w: FontWeight.w700)),
+          Text('我們要怎麼稱呼您？點一個，或自己輸入', style: ts(g, 28, w: FontWeight.w700)),
           const SizedBox(height: 14),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            // 點一下只是「選」（填進下面的框框），按「下一步」才會往下，比較不會點錯
             for (final n in ['阿嬤', '阿公', '奶奶', '爺爺'])
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: BigBtn(g, n, width: 130, onTap: () => setName(n))),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: BigBtn(g, ctrl.text == n ? '✓ $n' : n, primary: ctrl.text == n, width: 140, onTap: () => setState(() => ctrl.text = n)),
+              ),
           ]),
           const SizedBox(height: 14),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -146,11 +150,12 @@ class _LoginPageState extends State<LoginPage> {
                 style: ts(g, 26),
                 textAlign: TextAlign.center,
                 decoration: InputDecoration(hintText: '或輸入：例如 王阿嬤', filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18))),
+                onChanged: (_) => setState(() {}),
                 onSubmitted: setName,
               ),
             ),
             const SizedBox(width: 14),
-            BigBtn(g, '下一步', primary: true, width: 170, onTap: () => setName(ctrl.text)),
+            BigBtn(g, '下一步', primary: true, width: 170, onTap: ctrl.text.trim().isEmpty ? null : () => setName(ctrl.text)),
           ]),
           if (HubStore.profiles.isNotEmpty) TextButton(onPressed: () => setState(() => phase = 'who'), child: Text('‹ 回到選人', style: ts(g, 20, color: C.muted))),
         ]);

@@ -97,7 +97,7 @@ class Recommend {
     final h = DateTime.now().hour;
     final hi = h < 11 ? '早安' : (h < 14 ? '午安' : (h < 18 ? '下午好' : '晚安'));
     final week = HubStore.weekCount();
-    if (HubStore.log.isEmpty) return '$name$hi！第一次來，我們先玩一個簡單的。';
+    if (HubStore.log.isEmpty) return '$name$hi！第一次來，我們一起慢慢玩。';
     if (HubStore.stamps.contains(HubStore.today())) return '$name$hi！今天已經練過了，好厲害！想再玩可以自己選。';
     if (week >= 3) return '$name$hi！這週已經練 $week 天，今天輕鬆玩一個就好。';
     return '$name$hi！這週練了 $week 天，今天也動一動吧！';

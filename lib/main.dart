@@ -51,6 +51,7 @@ void main() {
             'HubMenu': (context, game) => HubMenu(game: game as MyStoreGame),
             'LoginPage': (context, game) => LoginPage(game: game as MyStoreGame),
             'FamilyPage': (context, game) => FamilyPage(game: game as MyStoreGame),
+            'GamePicker': (context, game) => GamePicker(game: game as MyStoreGame),
             'HubResult': (context, game) => HubResult(game: game as MyStoreGame),
             'Letters': (context, game) => Letters(game: game as MyStoreGame),
             'GameMole': (context, game) => GameMole(key: UniqueKey(), game: game as MyStoreGame),
