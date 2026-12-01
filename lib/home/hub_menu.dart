@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜】
 // 新增：首頁（四大模組）、成果頁、孫子的信、回憶短片的入口
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/hub_store.dart';
@@ -464,6 +465,16 @@ class ResultData {
   static List<List<String>> stats = [];
   static String compare = '';
   static bool newLetter = false;
+  /// 量表要指到哪裡：first（第一次）、same（跟上次差不多）、better（比上次好）
+  static String level = 'first';
+}
+
+/// 從各遊戲的比較句子判斷量表位置，不用改各組員的遊戲檔。
+/// 規則：沒有上次紀錄 → first；句子有「比上次」（例如「比上次快了 12 秒」）→ better；其他 → same。
+/// 刻意沒有「變差」：只跟自己比、不讓長者覺得被扣分（N15 量表＋避免挫折）。
+String resultLevel(Map<String, dynamic>? prev, String compare) {
+  if (prev == null) return 'first';
+  return compare.contains('比上次') ? 'better' : 'same';
 }
 
 void showResult(MyStoreGame g, String game, String title, List<List<String>> stats, Map<String, dynamic> save, String Function(Map<String, dynamic>? prev) compare) {
@@ -471,6 +482,7 @@ void showResult(MyStoreGame g, String game, String title, List<List<String>> sta
   ResultData.title = title;
   ResultData.stats = stats;
   ResultData.compare = compare(prev);
+  ResultData.level = resultLevel(prev, ResultData.compare);
   ResultData.newLetter = HubStore.finish(game, save);
   // 背景請 AI 寫今天回憶短片的開場白和旁白；長者按「看回憶短片」時通常已經好了，沒好就用規則寫的句子
   MemoryStore.prepareToday();
@@ -493,27 +505,44 @@ class HubResult extends StatelessWidget {
             width: 760,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset('lib/assets/images/grandma_1.png', height: 120),
+                Image.asset('lib/assets/images/grandma_1.png', height: 92),
                 const SizedBox(width: 16),
-                Text(ResultData.title, style: ts(g, 42, w: FontWeight.w900, serif: true)),
+                Text(ResultData.title, style: ts(g, 40, w: FontWeight.w900, serif: true)),
                 const SizedBox(width: 16),
-                Image.asset('lib/assets/images/boy_1.png', height: 110),
+                Image.asset('lib/assets/images/boy_1.png', height: 86),
               ]),
-              const SizedBox(height: 12),
-              Wrap(spacing: 14, runSpacing: 14, children: [
+              const SizedBox(height: 6),
+              // 量表（像油錶）：N15 Snyder 2022 長者最容易看懂、也最喜歡的呈現方式
+              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                ResultGauge(level: ResultData.level),
+                const SizedBox(width: 26),
+                Flexible(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(levelLabel[ResultData.level]!, style: ts(g, 40, w: FontWeight.w900, serif: true, color: ResultData.level == 'better' ? C.good : C.text)),
+                    const SizedBox(height: 2),
+                    Text(ResultData.compare, style: ts(g, 26, w: FontWeight.w800, color: C.good)),
+                    Text('指針越往右越好，只跟自己比', style: ts(g, 18, color: C.muted)),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: 10),
+              // 細節數字縮小放下面，給想看的人看
+              Wrap(spacing: 12, runSpacing: 8, alignment: WrapAlignment.center, children: [
                 for (final s in ResultData.stats)
                   Container(
-                    width: 336,
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-                    decoration: BoxDecoration(color: C.wall.withValues(alpha: .6), borderRadius: BorderRadius.circular(16)),
-                    child: Row(children: [Text(s[0], style: ts(g, 22, color: C.muted)), const Spacer(), Text(s[1], style: ts(g, 30, w: FontWeight.w900))]),
+                    width: 340,
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    decoration: BoxDecoration(color: C.wall.withValues(alpha: .6), borderRadius: BorderRadius.circular(14)),
+                    child: Row(children: [
+                      Text(s[0], style: ts(g, 20, color: C.muted)),
+                      const SizedBox(width: 10),
+                      Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(s[1], maxLines: 1, style: ts(g, 24, w: FontWeight.w900)))),
+                    ]),
                   ),
               ]),
-              const SizedBox(height: 14),
-              Text(ResultData.compare, style: ts(g, 28, w: FontWeight.w900, color: C.good)),
               if (ResultData.newLetter) ...[
-                const SizedBox(height: 6),
-                Text('今天的章蓋好了！回憶短片和孫子的新信都準備好了', style: ts(g, 24, w: FontWeight.w700, color: C.accent)),
+                const SizedBox(height: 8),
+                Text('今天的章蓋好了！回憶短片和孫子的新信都準備好了', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
               ],
               const SizedBox(height: 18),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -535,6 +564,52 @@ class HubResult extends StatelessWidget {
       ),
     );
   }
+}
+
+const levelLabel = {'first': '第一次的紀錄', 'same': '跟上次差不多', 'better': '比上次好一點'};
+
+/// 半圓量表：左淡、中金、右綠，指針從左邊慢慢轉到今天的位置
+class ResultGauge extends StatelessWidget {
+  final String level;
+  const ResultGauge({super.key, required this.level});
+  @override
+  Widget build(BuildContext context) {
+    final target = level == 'better' ? .82 : .5;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: target),
+      duration: const Duration(milliseconds: 1400),
+      curve: Curves.easeOutBack,
+      builder: (_, v, _) => CustomPaint(size: const Size(250, 140), painter: _GaugePainter(v.clamp(0, 1))),
+    );
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  final double v;
+  _GaugePainter(this.v);
+  @override
+  void paint(Canvas c, Size s) {
+    final center = Offset(s.width / 2, s.height - 14);
+    final r = s.width / 2 - 18;
+    final rect = Rect.fromCircle(center: center, radius: r);
+    const seg = [Color(0xFFEBDAB6), C.gold, C.good];
+    for (var i = 0; i < 3; i++) {
+      c.drawArc(rect, math.pi + i * math.pi / 3, math.pi / 3, false, Paint()
+        ..color = seg[i]
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 26);
+    }
+    final a = math.pi + v * math.pi;
+    final tip = center + Offset(math.cos(a), math.sin(a)) * (r - 6);
+    c.drawLine(center, tip, Paint()
+      ..color = C.text
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round);
+    c.drawCircle(center, 14, Paint()..color = C.text);
+  }
+
+  @override
+  bool shouldRepaint(covariant _GaugePainter o) => o.v != v;
 }
 
 // ===== 孫子的信（下集分享） =====
