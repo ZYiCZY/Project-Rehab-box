@@ -1,10 +1,17 @@
 // 【負責人：張芷瑜（共用檔案，大家都可以改，改之前在群組說一聲）】
 // 新增：四大模組共用的進度（集點卡、孫子的信、每個遊戲上次的成績、難度）
 import 'dart:convert';
+import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class HubStore {
-  static const _key = 'mystore_hub_v1';
+  // 新增：一台平板可以給好幾位長者用（長照中心常見）。
+  // 長者清單存在 _profilesKey；每位長者自己的紀錄存在 'mystore_hub_v1_編號'。
+  static const _legacyKey = 'mystore_hub_v1';
+  static const _profilesKey = 'hub_profiles';
+  static List<Map<String, dynamic>> profiles = []; // [{id, name, face}]
+  static String? profileFace; // 頭像圖檔
+  static String get _key => profileId == null ? _legacyKey : '${_legacyKey}_$profileId';
   static List<String> stamps = []; // 有練習的日期 yyyy-m-d
   static int lettersUnlocked = 0; // 已經拆開幾封孫子的信
   static Map<String, Map<String, dynamic>> last = {}; // 每個遊戲上次的成績
@@ -20,6 +27,76 @@ class HubStore {
   static String today() {
     final d = DateTime.now();
     return '${d.year}-${d.month}-${d.day}';
+  }
+
+  /// 讀長者清單；舊版只有一個人的資料會自動變成第一位長者
+  static Future<void> loadProfiles() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      profiles = (jsonDecode(p.getString(_profilesKey) ?? '[]') as List).map((e) => Map<String, dynamic>.from(e)).toList();
+      if (profiles.isEmpty) {
+        final old = p.getString(_legacyKey);
+        if (old != null) {
+          final d = jsonDecode(old) as Map<String, dynamic>;
+          if (d['name'] != null && d['id'] != null) {
+            profiles = [
+              {'id': d['id'], 'name': d['name'], 'face': 'lib/assets/images/grandma_0.png'}
+            ];
+            await p.setString('${_legacyKey}_${d['id']}', old);
+            await p.setString(_profilesKey, jsonEncode(profiles));
+            await p.setString('hub_current', d['id']);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  static Future<void> saveProfiles() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setString(_profilesKey, jsonEncode(profiles));
+  }
+
+  /// 目前是哪位長者在玩（null＝還沒選）
+  static Future<String?> currentId() async => (await SharedPreferences.getInstance()).getString('hub_current');
+
+  /// 換成某位長者：清空記憶體裡的資料，再讀他的紀錄
+  static Future<void> use(String id) async {
+    final pr = profiles.firstWhere((e) => e['id'] == id, orElse: () => {});
+    if (pr.isEmpty) return;
+    stamps = [];
+    lettersUnlocked = 0;
+    last = {};
+    level = {'mole': 1, 'puzzle': 1, 'breath': 1};
+    log = [];
+    puzzleUnlocked = 1;
+    queue = [];
+    profileId = id;
+    profileName = pr['name'];
+    profileFace = pr['face'];
+    (await SharedPreferences.getInstance()).setString('hub_current', id);
+    await load();
+    profileName = pr['name'];
+    profileFace = pr['face'];
+  }
+
+  /// 新增一位長者（系統自動產生 4 碼編號），並切換成他
+  static Future<void> addProfile(String name, String face) async {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final r = Random();
+    String id;
+    do {
+      id = List.generate(4, (_) => chars[r.nextInt(chars.length)]).join();
+    } while (profiles.any((e) => e['id'] == id));
+    profiles.add({'id': id, 'name': name, 'face': face});
+    await saveProfiles();
+    await use(id);
+    await save();
+  }
+
+  static Future<void> logout() async {
+    (await SharedPreferences.getInstance()).remove('hub_current');
+    profileId = null;
+    profileName = null;
   }
 
   static Future<void> load() async {
@@ -42,13 +119,15 @@ class HubStore {
   static Future<void> save() async {
     try {
       final p = await SharedPreferences.getInstance();
+      if (log.length > 2000) log = log.sublist(log.length - 2000); // 避免存太多
       await p.setString(_key, jsonEncode({'stamps': stamps, 'letters': lettersUnlocked, 'last': last, 'level': level, 'log': log, 'puzzleUnlocked': puzzleUnlocked, 'name': profileName, 'id': profileId}));
     } catch (_) {}
   }
 
   /// 完成一個遊戲：記錄、蓋今天的章；今天第一次蓋章時，多一封孫子的信可以拆
   static bool finish(String game, Map<String, dynamic> result) {
-    log.add({'time': DateTime.now().toIso8601String(), 'game': game, ...result});
+    // 也記下當下的難度，之後畫「難度變化」、判斷進步或退步
+    log.add({'time': DateTime.now().toIso8601String(), 'game': game, 'lvl': level[game], ...result});
     last[game] = result;
     bool newLetter = false;
     if (!stamps.contains(today())) {
@@ -62,12 +141,70 @@ class HubStore {
     return newLetter;
   }
 
+  // ===== 給推薦和家人頁用的統計 =====
+  /// 每個遊戲用哪個數字看表現（true＝越大越好）
+  static const metric = {
+    'number': ['score', true],
+    'mole': ['acc', true],
+    'tea': ['steady', true],
+    'puzzle': ['sec', false],
+    'breath': ['best', true],
+    'balloon': ['got', true],
+  };
+
+  static List<Map<String, dynamic>> plays(String game) => log.where((e) => e['game'] == game).toList();
+
+  static int? daysSince(String game) {
+    final p = plays(game);
+    if (p.isEmpty) return null;
+    final t = DateTime.tryParse(p.last['time'] ?? '');
+    if (t == null) return null;
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
+  }
+
+  /// 最近一次比前一次：1 進步、-1 退步、0 差不多或資料不夠
+  static int trend(String game) {
+    final p = plays(game);
+    if (p.length < 2) return 0;
+    final a = p[p.length - 2], b = p.last;
+    // 難度有變就看難度
+    final la = a['lvl'], lb = b['lvl'];
+    if (la is num && lb is num && la != lb) return lb > la ? 1 : -1;
+    final m = metric[game];
+    if (m == null) return 0;
+    final va = a[m[0]], vb = b[m[0]];
+    if (va is! num || vb is! num || va == vb) return 0;
+    final better = m[1] == true ? vb > va : vb < va;
+    final diff = (vb - va).abs() / (va.abs() < 1e-6 ? 1 : va.abs());
+    if (diff < .1) return 0; // 差不到一成算差不多
+    return better ? 1 : -1;
+  }
+
+  static bool playedToday(String game) => daysSince(game) == 0;
+
+  /// 最近 [days] 天，每天玩了幾個遊戲
+  static List<int> dailyCounts(int days) {
+    final now = DateTime.now();
+    final d0 = DateTime(now.year, now.month, now.day);
+    final out = List<int>.filled(days, 0);
+    for (final e in log) {
+      if (metric[e['game']] == null) continue;
+      final t = DateTime.tryParse(e['time'] ?? '');
+      if (t == null) continue;
+      final k = d0.difference(DateTime(t.year, t.month, t.day)).inDays;
+      if (k >= 0 && k < days) out[days - 1 - k]++;
+    }
+    return out;
+  }
+
   static int weekCount() {
     final now = DateTime.now();
     final monday = DateTime(now.year, now.month, now.day).subtract(Duration(days: now.weekday - 1));
     return stamps.where((s) {
-      final p = s.split('-').map(int.parse).toList();
-      return !DateTime(p[0], p[1], p[2]).isBefore(monday);
+      final p = s.split('-').map(int.tryParse).toList();
+      if (p.length != 3 || p.contains(null)) return false;
+      return !DateTime(p[0]!, p[1]!, p[2]!).isBefore(monday);
     }).length;
   }
 

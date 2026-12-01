@@ -17,6 +17,7 @@ import 'package:mystore/games/happy_grid/store/find_recipe_detail.dart';
 // 新增：四大模組
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/home/login_page.dart';
+import 'package:mystore/home/family_page.dart';
 import 'package:mystore/games/happy_grid/game_mole.dart';
 import 'package:mystore/games/tea/game_tea.dart';
 import 'package:mystore/games/puzzle/game_puzzle.dart';
@@ -49,6 +50,7 @@ void main() {
             // 新增：四大模組首頁與遊戲
             'HubMenu': (context, game) => HubMenu(game: game as MyStoreGame),
             'LoginPage': (context, game) => LoginPage(game: game as MyStoreGame),
+            'FamilyPage': (context, game) => FamilyPage(game: game as MyStoreGame),
             'HubResult': (context, game) => HubResult(game: game as MyStoreGame),
             'Letters': (context, game) => Letters(game: game as MyStoreGame),
             'GameMole': (context, game) => GameMole(key: UniqueKey(), game: game as MyStoreGame),

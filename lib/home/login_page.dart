@@ -1,12 +1,18 @@
 // 【負責人：張芷瑜】
-// 【張芷瑜負責】登入（第一次使用）
-// 設計依據：A25 Grindrod 2018、A26 Gupta 2026——長者不用帳號密碼；
-// 第一次問「怎麼稱呼您」，系統自動產生編號；名字只存在手機，數據只綁編號。
-import 'dart:math';
+// 登入（不用帳號密碼）
+// 設計依據：A25 Grindrod 2018、A26 Gupta 2026——長者不用帳號密碼。
+//
+// 流程：
+// - 一台平板可以給好幾位長者用（長照中心常見）：打開先看到「誰要練習？」，長者點自己的照片就進去。
+// - 第一次使用由家人或照顧者幫忙設定：怎麼稱呼 → 選頭像 → 系統自動產生 4 碼編號。
+// - 名字和頭像只存在這台裝置；研究紀錄只用編號對照，不用真名。
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/hub_store.dart';
+import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/ui.dart';
+
+const faces = ['lib/assets/images/grandma_0.png', 'lib/assets/images/grandpa_0.png', 'lib/assets/images/neighbor_0.png'];
 
 class LoginPage extends StatefulWidget {
   final MyStoreGame game;
@@ -17,57 +23,164 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final ctrl = TextEditingController();
+  String phase = 'loading'; // who（選人）/ name / face / done
+  String name = '';
 
-  void done(String name) {
-    if (name.trim().isEmpty) return;
-    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    final r = Random();
-    HubStore.profileName = name.trim();
-    HubStore.profileId ??= List.generate(4, (_) => chars[r.nextInt(chars.length)]).join();
-    HubStore.save();
+  @override
+  void initState() {
+    super.initState();
+    HubStore.loadProfiles().then((_) {
+      if (!mounted) return;
+      setState(() => phase = HubStore.profiles.isEmpty ? 'name' : 'who');
+      if (phase == 'who') Feel.say(widget.game, '誰要練習呢？點自己的照片');
+    });
+  }
+
+  @override
+  void dispose() {
+    ctrl.dispose();
+    super.dispose();
+  }
+
+  void goHome() {
     widget.game.overlays.clear();
     widget.game.overlays.add('HubMenu');
+  }
+
+  Future<void> pick(String id) async {
+    await HubStore.use(id);
+    goHome();
+  }
+
+  void setName(String n) {
+    if (n.trim().isEmpty) return;
+    setState(() {
+      name = n.trim();
+      phase = 'face';
+    });
+  }
+
+  Future<void> setFace(String f) async {
+    await HubStore.addProfile(name, f);
+    setState(() => phase = 'done');
+  }
+
+  Widget faceCard(String face, String label, String? sub, VoidCallback onTap, {double w = 190}) {
+    final g = widget.game;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: w,
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: C.card,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: C.border, width: 3),
+          boxShadow: const [BoxShadow(color: C.border, offset: Offset(0, 5))],
+        ),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(face, height: 120),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: ts(g, 30, w: FontWeight.w900))),
+          if (sub != null) Text(sub, style: ts(g, 18, color: C.muted)),
+        ]),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final g = widget.game;
-    return Scene(
-      child: Center(
-        child: Panel(
-          padding: const EdgeInsets.all(32),
-          child: SizedBox(
-            width: 640,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Text('歡迎來到巷口健仔店', style: ts(g, 40, w: FontWeight.w900, serif: true)),
-              const SizedBox(height: 8),
-              Text('我們要怎麼稱呼您？', style: ts(g, 30, w: FontWeight.w700)),
-              const SizedBox(height: 18),
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                for (final n in ['阿嬤', '阿公', '奶奶', '爺爺'])
-                  Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: BigBtn(g, n, width: 130, onTap: () => done(n))),
-              ]),
-              const SizedBox(height: 18),
-              Text('或是自己輸入（家人可以幫忙）', style: ts(g, 22, color: C.muted)),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: 420,
-                child: TextField(
-                  controller: ctrl,
-                  style: ts(g, 28),
-                  textAlign: TextAlign.center,
-                  decoration: InputDecoration(filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18))),
-                  onSubmitted: done,
+    Widget body;
+    switch (phase) {
+      case 'who':
+        final list = HubStore.profiles;
+        body = Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('誰要練習呢？', style: ts(g, 42, w: FontWeight.w900, serif: true)),
+          Text('點自己的照片', style: ts(g, 24, color: C.muted)),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 230,
+            child: ListView(scrollDirection: Axis.horizontal, shrinkWrap: true, children: [
+              for (final p in list)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                  child: faceCard(p['face'] ?? faces[0], p['name'] ?? '', '編號 ${p['id']}', () => pick(p['id'])),
                 ),
-              ),
-              const SizedBox(height: 18),
-              BigBtn(g, '好了', primary: true, width: 240, onTap: () => done(ctrl.text)),
-              const SizedBox(height: 10),
-              Text('名字只會存在這支手機裡', style: ts(g, 20, color: C.muted)),
             ]),
           ),
-        ),
-      ),
+          const SizedBox(height: 12),
+          TextButton(
+            onPressed: () => setState(() {
+              ctrl.clear();
+              phase = 'name';
+            }),
+            child: Text('＋ 新增一位長者（家人或照顧者幫忙）', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
+          ),
+        ]);
+        break;
+      case 'name':
+        body = Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('歡迎來到巷口健仔店', style: ts(g, 40, w: FontWeight.w900, serif: true)),
+          Text('第一次使用，請家人或照顧者幫忙設定（1／2）', style: ts(g, 20, color: C.muted)),
+          const SizedBox(height: 10),
+          Text('我們要怎麼稱呼您？', style: ts(g, 30, w: FontWeight.w700)),
+          const SizedBox(height: 14),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (final n in ['阿嬤', '阿公', '奶奶', '爺爺'])
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 8), child: BigBtn(g, n, width: 130, onTap: () => setName(n))),
+          ]),
+          const SizedBox(height: 14),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            SizedBox(
+              width: 360,
+              child: TextField(
+                controller: ctrl,
+                style: ts(g, 26),
+                textAlign: TextAlign.center,
+                decoration: InputDecoration(hintText: '或輸入：例如 王阿嬤', filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18))),
+                onSubmitted: setName,
+              ),
+            ),
+            const SizedBox(width: 14),
+            BigBtn(g, '下一步', primary: true, width: 170, onTap: () => setName(ctrl.text)),
+          ]),
+          if (HubStore.profiles.isNotEmpty) TextButton(onPressed: () => setState(() => phase = 'who'), child: Text('‹ 回到選人', style: ts(g, 20, color: C.muted))),
+        ]);
+        break;
+      case 'face':
+        body = Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('$name，選一個頭像', style: ts(g, 38, w: FontWeight.w900, serif: true)),
+          Text('之後點這個頭像就能進來（2／2）', style: ts(g, 20, color: C.muted)),
+          const SizedBox(height: 18),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            for (final f in faces) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: faceCard(f, name, null, () => setFace(f))),
+          ]),
+          TextButton(onPressed: () => setState(() => phase = 'name'), child: Text('‹ 上一步', style: ts(g, 20, color: C.muted))),
+        ]);
+        break;
+      case 'done':
+        body = Column(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(HubStore.profileFace ?? faces[0], height: 130),
+          Text('${HubStore.profileName}，設定好了！', style: ts(g, 38, w: FontWeight.w900, serif: true)),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
+            decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(18)),
+            child: Text('編號：${HubStore.profileId}', style: ts(g, 34, w: FontWeight.w900, color: C.accent)),
+          ),
+          const SizedBox(height: 8),
+          Text('請照顧者記下這個編號。研究紀錄只用編號，不用真名。', style: ts(g, 20, color: C.muted)),
+          const SizedBox(height: 16),
+          BigBtn(g, '開始', primary: true, width: 260, onTap: goHome),
+        ]);
+        break;
+      default:
+        body = const SizedBox.shrink();
+    }
+    return Scene(
+      bg: 'lib/assets/images/photo_alley.jpg',
+      veil: .35,
+      child: Center(child: Panel(padding: const EdgeInsets.fromLTRB(30, 22, 30, 18), child: SizedBox(width: 820, child: body))),
     );
   }
 }

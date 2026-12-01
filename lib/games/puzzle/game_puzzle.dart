@@ -102,7 +102,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
 
   Future<void> _load() async {
     final sp = await SharedPreferences.getInstance();
-    saved = sp.getStringList('puzzle_photos') ?? [];
+    saved = sp.getStringList('puzzle_photos_${HubStore.profileId}') ?? [];
     await AiHelper.load();
     keyCtl.text = AiHelper.key;
     if (!mounted) return;
@@ -140,7 +140,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     saved = [...saved, ...add];
     try {
       final sp = await SharedPreferences.getInstance();
-      await sp.setStringList('puzzle_photos', saved);
+      await sp.setStringList('puzzle_photos_${HubStore.profileId}', saved);
     } catch (_) {}
     setState(() {});
   }
@@ -148,7 +148,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   Future<void> clearPhotos() async {
     saved = [];
     final sp = await SharedPreferences.getInstance();
-    await sp.remove('puzzle_photos');
+    await sp.remove('puzzle_photos_${HubStore.profileId}');
     setState(() {});
   }
 
