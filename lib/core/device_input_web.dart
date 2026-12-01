@@ -178,7 +178,7 @@ class DeviceInput {
       ..accept = 'image/*'
       ..multiple = true;
     final done = Completer<List<String>>();
-    input.onchange = ((web.Event _) async {
+    Future<void> readSelection() async {
       final out = <String>[];
       final files = input.files;
       if (files != null) {
@@ -196,6 +196,11 @@ class DeviceInput {
         }
       }
       if (!done.isCompleted) done.complete(out);
+    }
+
+    input.onchange = ((web.Event _) { unawaited(readSelection()); }).toJS;
+    input.oncancel = ((web.Event _) {
+      if (!done.isCompleted) done.complete([]);
     }).toJS;
     input.click();
     return done.future;

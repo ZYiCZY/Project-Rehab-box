@@ -3,7 +3,7 @@
 // 設計依據：A25 Grindrod 2018、A26 Gupta 2026——長者不用帳號密碼。
 //
 // 流程：
-// - 一台平板可以給好幾位長者用（長照中心常見）：打開先看到「誰要練習？」，長者點自己的照片就進去。
+// - 一台平板可以給好幾位長者用（長照中心常見）：打開先看到「誰要練習？」，長者點自己的頭像就進去。
 // - 第一次使用由家人或照顧者幫忙設定：怎麼稱呼 → 選頭像 → 系統自動產生 4 碼編號。
 // - 名字和頭像只存在這台裝置；研究紀錄只用編號對照，不用真名。
 import 'package:flutter/material.dart';
@@ -33,7 +33,7 @@ class _LoginPageState extends State<LoginPage> {
     HubStore.loadProfiles().then((_) {
       if (!mounted) return;
       setState(() => phase = HubStore.profiles.isEmpty ? 'name' : 'who');
-      if (phase == 'who') Feel.say(widget.game, '誰要練習呢？點自己的照片');
+      if (phase == 'who') Feel.say(widget.game, '誰要練習呢？點自己的頭像');
     });
   }
 
@@ -48,9 +48,17 @@ class _LoginPageState extends State<LoginPage> {
     widget.game.overlays.add('HubMenu');
   }
 
+  bool choosing = false;
+
   Future<void> pick(String id) async {
-    await HubStore.use(id);
-    goHome();
+    if (choosing) return;
+    choosing = true;
+    try {
+      await HubStore.use(id);
+      if (mounted) goHome();
+    } finally {
+      choosing = false;
+    }
   }
 
   void setName(String n) {
@@ -62,8 +70,14 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Future<void> setFace(String f) async {
-    await HubStore.addProfile(name, f);
-    setState(() => phase = 'done');
+    if (choosing) return;
+    choosing = true;
+    try {
+      await HubStore.addProfile(name, f);
+      if (mounted) setState(() => phase = 'done');
+    } finally {
+      choosing = false;
+    }
   }
 
   Widget faceCard(String face, String label, String? sub, VoidCallback onTap, {double w = 190}) {
@@ -97,10 +111,10 @@ class _LoginPageState extends State<LoginPage> {
         final list = HubStore.profiles;
         body = Column(mainAxisSize: MainAxisSize.min, children: [
           Text('誰要練習呢？', style: ts(g, 42, w: FontWeight.w900, serif: true)),
-          Text('點自己的照片', style: ts(g, 24, color: C.muted)),
+          Text('點自己的頭像', style: ts(g, 24, color: C.muted)),
           const SizedBox(height: 16),
           SizedBox(
-            height: 230,
+            height: 256,
             child: ListView(scrollDirection: Axis.horizontal, shrinkWrap: true, children: [
               for (final p in list)
                 Padding(
