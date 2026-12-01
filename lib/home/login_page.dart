@@ -11,6 +11,7 @@ import 'package:mystore/main_game.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/home/family_page.dart';
 
 const faces = ['lib/assets/images/grandma_0.png', 'lib/assets/images/grandpa_0.png', 'lib/assets/images/neighbor_0.png'];
 
@@ -115,6 +116,13 @@ class _LoginPageState extends State<LoginPage> {
               phase = 'name';
             }),
             child: Text('＋ 新增一位長者（家人或照顧者幫忙）', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
+          ),
+          TextButton(
+            onPressed: () => canvasDialog(context, SizedBox(width: 640, child: ManageElders(g: g, inDialog: true))).then((_) {
+              if (!mounted) return;
+              setState(() => phase = HubStore.profiles.isEmpty ? 'name' : 'who');
+            }),
+            child: Text('管理長者（刪除、重設）', style: ts(g, 18, color: C.muted)),
           ),
         ]);
         break;

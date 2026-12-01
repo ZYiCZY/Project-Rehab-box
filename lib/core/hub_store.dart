@@ -93,6 +93,31 @@ class HubStore {
     await save();
   }
 
+  /// 刪除一位長者和他的所有紀錄、照片
+  static Future<void> removeProfile(String id) async {
+    final p = await SharedPreferences.getInstance();
+    profiles.removeWhere((e) => e['id'] == id);
+    await saveProfiles();
+    await p.remove('${_legacyKey}_$id');
+    await p.remove('puzzle_photos_$id');
+    if (profileId == id || p.getString('hub_current') == id) await logout();
+  }
+
+  /// 全部清除，回到剛安裝的樣子（所有長者、紀錄、設定、AI 金鑰都會刪掉）
+  static Future<void> resetAll() async {
+    final p = await SharedPreferences.getInstance();
+    await p.clear();
+    profiles = [];
+    profileId = null;
+    profileName = null;
+    profileFace = null;
+    stamps = [];
+    lettersUnlocked = 0;
+    last = {};
+    log = [];
+    queue = [];
+  }
+
   static Future<void> logout() async {
     (await SharedPreferences.getInstance()).remove('hub_current');
     profileId = null;

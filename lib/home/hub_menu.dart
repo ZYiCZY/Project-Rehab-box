@@ -136,9 +136,8 @@ class _HubMenuState extends State<HubMenu> {
           right: 24,
           top: 18,
           child: Row(children: [
-            BigBtn(g, '家人', width: 120, height: 62, size: 26, onTap: () => g.overlays.add('FamilyPage')),
-            const SizedBox(width: 10),
-            BigBtn(g, '設定', width: 120, height: 62, size: 26, onTap: () => g.overlays.add('FindSettingMenu')),
+            // 長者不會自己調設定，所以首頁不放「設定」；聲音、AI 金鑰、管理長者都在家人頁
+            BigBtn(g, '家人', width: 200, height: 62, size: 26, onTap: () => g.overlays.add('FamilyPage')),
           ]),
         ),
         // ===== 左邊：今天的練習（AI 推薦，附理由，可以換） =====

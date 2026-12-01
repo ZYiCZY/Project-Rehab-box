@@ -1,11 +1,11 @@
 // 【負責人：張芷瑜】
-// 家人／照顧者看的頁面（長者不用看）
+// 家人／照顧者看的頁面（長者不用看），分三頁：練習紀錄／週報／設定與管理
 // - 最近 14 天練習了幾個遊戲、這週練了幾天（建議一週 2–3 天，C13）
 // - 每個遊戲：玩過幾次、最近一次是哪天、進步或退步、現在的難度
 // - 週報：系統先用規則寫一段；有 AI 金鑰時，可以請 AI 寫得更口語（只傳數字，不傳照片和真名）
 // - 懷舊拼圖驗證：看最久的照片，長者說「很特別」的比例（驗證「看最久＝有感觸」準不準）
 // - 研究資料：顯示這位長者的完整紀錄（只有編號），可以複製出來分析
-// - 換長者、設定 AI 金鑰
+// - 設定與管理：聲音、唸題目、AI 金鑰、管理長者（刪除）、全部重設
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +33,7 @@ class FamilyPage extends StatefulWidget {
 class _FamilyPageState extends State<FamilyPage> {
   String? aiText;
   bool asking = false;
+  int tab = 0; // 0 練習紀錄、1 週報、2 設定與管理
 
   @override
   void initState() {
@@ -91,14 +92,28 @@ class _FamilyPageState extends State<FamilyPage> {
 
   void close() => widget.game.overlays.remove('FamilyPage');
 
+  Widget tabBtn(String label, int i) {
+    final g = widget.game;
+    final on = tab == i;
+    return GestureDetector(
+      onTap: () => setState(() => tab = i),
+      child: Container(
+        width: 200,
+        height: 56,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? C.accent : C.card,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: on ? C.accent : C.border, width: 3),
+        ),
+        child: Text(label, style: ts(g, 24, w: FontWeight.w800, color: on ? C.card : C.text)),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final g = widget.game;
-    final days14 = HubStore.dailyCounts(14);
-    final maxC = days14.fold<int>(1, (a, b) => b > a ? b : a);
-    // 懷舊拼圖驗證：只算「真的靠停留時間選出來、不是示範照片」的那幾次
-    final checks = HubStore.plays('puzzle').where((e) => e['byDwell'] == true && e['demo'] != true && e['special'] != null).toList();
-    final hit = checks.where((e) => e['special'] == true).length;
     return Scene(
       bg: null,
       veil: 0,
@@ -108,138 +123,244 @@ class _FamilyPageState extends State<FamilyPage> {
           right: 24,
           top: 12,
           child: Row(children: [
-            Panel(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              child: Text('家人看看：${HubStore.profileName}（編號 ${HubStore.profileId}）', style: ts(g, 26, w: FontWeight.w800, serif: true)),
-            ),
+            Image.asset(HubStore.profileFace ?? 'lib/assets/images/grandma_0.png', height: 60),
+            const SizedBox(width: 8),
+            Text('${HubStore.profileName}（編號 ${HubStore.profileId}）', style: ts(g, 26, w: FontWeight.w800, serif: true)),
             const Spacer(),
             BigBtn(g, '回首頁', width: 160, height: 60, size: 26, onTap: close),
           ]),
         ),
-        // 最近 14 天
         Positioned(
           left: 24,
-          top: 92,
-          width: 460,
-          child: Panel(
+          top: 86,
+          child: Row(children: [
+            tabBtn('練習紀錄', 0),
+            const SizedBox(width: 12),
+            tabBtn('週報', 1),
+            const SizedBox(width: 12),
+            tabBtn('設定與管理', 2),
+          ]),
+        ),
+        Positioned(left: 24, right: 24, top: 158, bottom: 18, child: [records, report, manage][tab](context)),
+      ]),
+    );
+  }
+
+  // ===== 第 1 頁：練習紀錄 =====
+  Widget records(BuildContext context) {
+    final g = widget.game;
+    final days14 = HubStore.dailyCounts(14);
+    final maxC = days14.fold<int>(1, (a, b) => b > a ? b : a);
+    // 懷舊拼圖驗證：只算「真的靠停留時間選出來、不是示範照片」的那幾次
+    final checks = HubStore.plays('puzzle').where((e) => e['byDwell'] == true && e['demo'] != true && e['special'] != null).toList();
+    final hit = checks.where((e) => e['special'] == true).length;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      SizedBox(
+        width: 440,
+        child: Column(children: [
+          Panel(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('最近 14 天練習了幾個遊戲', style: ts(g, 21, w: FontWeight.w800)),
+              Text('最近 14 天每天玩了幾個遊戲', style: ts(g, 21, w: FontWeight.w800)),
               const SizedBox(height: 8),
               SizedBox(
-                height: 110,
+                height: 150,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   for (int i = 0; i < 14; i++)
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 3),
                         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          if (days14[i] > 0) Text('${days14[i]}', style: ts(g, 13, color: C.muted)),
-                          Container(height: days14[i] == 0 ? 3 : 80 * days14[i] / maxC, decoration: BoxDecoration(color: i == 13 ? C.accent : C.good, borderRadius: BorderRadius.circular(4))),
+                          if (days14[i] > 0) Text('${days14[i]}', style: ts(g, 14, color: C.muted)),
+                          Container(height: days14[i] == 0 ? 3 : 115 * days14[i] / maxC, decoration: BoxDecoration(color: i == 13 ? C.accent : C.good, borderRadius: BorderRadius.circular(4))),
                         ]),
                       ),
                     ),
                 ]),
               ),
-              Row(children: [Text('14 天前', style: ts(g, 14, color: C.muted)), const Spacer(), Text('今天', style: ts(g, 14, color: C.muted))]),
+              Row(children: [Text('14 天前', style: ts(g, 15, color: C.muted)), const Spacer(), Text('今天', style: ts(g, 15, color: C.muted))]),
             ]),
           ),
-        ),
-        // 每個遊戲
-        Positioned(
-          left: 24,
-          top: 300,
-          width: 460,
-          child: Panel(
+          const SizedBox(height: 12),
+          Panel(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
-            child: Column(children: [
-              Row(children: [
-                Expanded(flex: 4, child: Text('遊戲', style: ts(g, 17, color: C.muted))),
-                Expanded(flex: 2, child: Text('次數', style: ts(g, 17, color: C.muted))),
-                Expanded(flex: 3, child: Text('最近', style: ts(g, 17, color: C.muted))),
-                Expanded(flex: 3, child: Text('上次比前次', style: ts(g, 17, color: C.muted))),
+            child: SizedBox(
+              width: double.infinity,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('懷舊拼圖：「看最久的照片」準不準？', style: ts(g, 19, w: FontWeight.w800)),
+                Text(checks.isEmpty ? '還沒有資料（用自己的照片玩才算）' : '長者說「很特別」：$hit／${checks.length} 次（${(hit * 100 / checks.length).round()}%）',
+                    style: ts(g, 20, w: FontWeight.w700, color: C.accent)),
               ]),
-              for (final gm in _games)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Row(children: [
-                    Expanded(flex: 4, child: Text(gm[1], style: ts(g, 20, w: FontWeight.w700))),
-                    Expanded(flex: 2, child: Text('${HubStore.plays(gm[0]).length}', style: ts(g, 20))),
-                    Expanded(flex: 3, child: Text(_ago(HubStore.daysSince(gm[0])), style: ts(g, 20))),
-                    Expanded(
-                      flex: 3,
-                      child: Builder(builder: (_) {
-                        final t = HubStore.trend(gm[0]);
-                        final n = HubStore.plays(gm[0]).length;
-                        return Text(n < 2 ? '—' : (t > 0 ? '↑ 進步' : (t < 0 ? '↓ 退步' : '→ 差不多')), style: ts(g, 20, w: FontWeight.w700, color: t > 0 ? C.good : (t < 0 ? C.accent : C.muted)));
-                      }),
-                    ),
-                  ]),
-                ),
-            ]),
+            ),
           ),
-        ),
-        // 週報
-        Positioned(
-          left: 500,
-          top: 92,
-          width: 476,
-          child: Panel(
-            color: C.goodBg,
-            border: C.good,
-            padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text('這週的週報', style: ts(g, 24, w: FontWeight.w900, serif: true)),
-                const Spacer(),
-                BigBtn(g, asking ? 'AI 寫作中…' : '請 AI 寫週報', width: 190, height: 50, size: 20, onTap: AiHelper.key.isEmpty || asking ? null : askAi),
-              ]),
-              const SizedBox(height: 6),
-              SizedBox(
-                height: 200,
-                child: SingleChildScrollView(child: Text(aiText ?? ruleReport(), style: ts(g, 20).copyWith(height: 1.5))),
+        ]),
+      ),
+      const SizedBox(width: 16),
+      Expanded(
+        child: Panel(
+          padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(flex: 4, child: Text('遊戲', style: ts(g, 18, color: C.muted))),
+              Expanded(flex: 2, child: Text('次數', style: ts(g, 18, color: C.muted))),
+              Expanded(flex: 3, child: Text('最近', style: ts(g, 18, color: C.muted))),
+              Expanded(flex: 3, child: Text('上次比前次', style: ts(g, 18, color: C.muted))),
+            ]),
+            for (final gm in _games)
+              Padding(
+                padding: const EdgeInsets.only(top: 9),
+                child: Row(children: [
+                  Expanded(flex: 4, child: Text(gm[1], style: ts(g, 22, w: FontWeight.w700))),
+                  Expanded(flex: 2, child: Text('${HubStore.plays(gm[0]).length}', style: ts(g, 22))),
+                  Expanded(flex: 3, child: Text(_ago(HubStore.daysSince(gm[0])), style: ts(g, 22))),
+                  Expanded(
+                    flex: 3,
+                    child: Builder(builder: (_) {
+                      final t = HubStore.trend(gm[0]);
+                      final n = HubStore.plays(gm[0]).length;
+                      return Text(n < 2 ? '—' : (t > 0 ? '↑ 進步' : (t < 0 ? '↓ 退步' : '→ 差不多')), style: ts(g, 22, w: FontWeight.w700, color: t > 0 ? C.good : (t < 0 ? C.accent : C.muted)));
+                    }),
+                  ),
+                ]),
               ),
-              Text(AiHelper.key.isEmpty ? '要用 AI 寫週報，先在下面「AI 金鑰」填入金鑰。' : 'AI 只看上面的練習次數，不會收到照片和名字；內容是練習建議，不是醫療建議。',
-                  style: ts(g, 15, color: C.muted)),
-            ]),
-          ),
-        ),
-        // 懷舊拼圖驗證
-        Positioned(
-          left: 500,
-          top: 392,
-          width: 476,
-          child: Panel(
-            padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('懷舊拼圖：「看最久的照片」準不準？', style: ts(g, 19, w: FontWeight.w800)),
-              Text(checks.isEmpty ? '還沒有資料（要用自己的照片玩，示範照片不算）' : '長者說「很特別」：$hit／${checks.length} 次（${(hit * 100 / checks.length).round()}%）',
-                  style: ts(g, 20, w: FontWeight.w700, color: C.accent)),
-            ]),
-          ),
-        ),
-        // 下方按鈕
-        Positioned(
-          left: 500,
-          top: 492,
-          child: Row(children: [
-            BigBtn(g, '換長者', width: 150, height: 64, size: 22, onTap: () async {
-              await HubStore.logout();
-              g.overlays.clear();
-              g.overlays.add('LoginPage');
-            }),
-            const SizedBox(width: 12),
-            BigBtn(g, 'AI 金鑰', width: 150, height: 64, size: 22, onTap: () => canvasDialog(context, _KeyDialog(g: g)).then((_) => setState(() {}))),
-            const SizedBox(width: 12),
-            BigBtn(g, '研究資料', width: 150, height: 64, size: 22, onTap: () => canvasDialog(context, _DataDialog(g: g))),
           ]),
         ),
-        Positioned(
-          left: 500,
-          top: 572,
-          width: 476,
-          child: Text('名字和頭像只存在這台裝置；研究資料只有編號。', style: ts(g, 15, color: C.muted)),
+      ),
+    ]);
+  }
+
+  // ===== 第 2 頁：週報 =====
+  Widget report(BuildContext context) {
+    final g = widget.game;
+    return Panel(
+      color: C.goodBg,
+      border: C.good,
+      padding: const EdgeInsets.fromLTRB(26, 14, 26, 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Text(aiText == null ? '這週的週報（系統整理）' : '這週的週報（AI 寫的）', style: ts(g, 28, w: FontWeight.w900, serif: true)),
+          const Spacer(),
+          BigBtn(g, asking ? 'AI 寫作中…' : '請 AI 寫得更口語', width: 250, height: 56, size: 22, onTap: AiHelper.key.isEmpty || asking ? null : askAi),
+        ]),
+        const SizedBox(height: 10),
+        Expanded(child: SingleChildScrollView(child: Text(aiText ?? ruleReport(), style: ts(g, 26).copyWith(height: 1.6)))),
+        Text(AiHelper.key.isEmpty ? '要用 AI 寫週報，先到「設定與管理」填 AI 金鑰。' : 'AI 只收到練習次數和進步退步，不會收到照片和名字；內容是練習建議，不是醫療建議。', style: ts(g, 17, color: C.muted)),
+      ]),
+    );
+  }
+
+  // ===== 第 3 頁：設定與管理 =====
+  Widget manage(BuildContext context) {
+    final g = widget.game;
+    Widget toggle(String label, bool on, ValueChanged<bool> set) => Row(children: [
+          Expanded(child: Text(label, style: ts(g, 24, w: FontWeight.w700))),
+          BigBtn(g, '開', primary: on, width: 90, height: 54, size: 22, onTap: () => set(true)),
+          const SizedBox(width: 8),
+          BigBtn(g, '關', primary: !on, width: 90, height: 54, size: 22, onTap: () => set(false)),
+        ]);
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Expanded(child: ManageElders(g: g, onChanged: () => setState(() {}))),
+      const SizedBox(width: 16),
+      SizedBox(
+        width: 430,
+        child: Panel(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            toggle('音效', g.isSoundOn, (v) => setState(() {
+                  g.isSoundOn = v;
+                  g.saveProgress();
+                })),
+            const SizedBox(height: 10),
+            toggle('幫我唸出題目', g.isReadAloudOn, (v) => setState(() {
+                  g.isReadAloudOn = v;
+                  g.saveProgress();
+                })),
+            const SizedBox(height: 4),
+            Text('字一律是大字，長者不用調。', style: ts(g, 16, color: C.muted)),
+            const SizedBox(height: 12),
+            Row(children: [
+              BigBtn(g, 'AI 金鑰', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _KeyDialog(g: g)).then((_) => setState(() {}))),
+              const SizedBox(width: 12),
+              BigBtn(g, '研究資料', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _DataDialog(g: g))),
+            ]),
+          ]),
         ),
+      ),
+    ]);
+  }
+}
+
+/// 管理長者：列出所有長者，可以刪除；也可以全部重設。家人頁和選人畫面都會用到。
+class ManageElders extends StatefulWidget {
+  final MyStoreGame g;
+  final VoidCallback? onChanged;
+  final bool inDialog;
+  const ManageElders({super.key, required this.g, this.onChanged, this.inDialog = false});
+  @override
+  State<ManageElders> createState() => _ManageEldersState();
+}
+
+class _ManageEldersState extends State<ManageElders> {
+  String? confirm; // 等待再按一次確認的長者編號；'ALL' 是全部重設
+
+  Future<void> _afterDelete() async {
+    final g = widget.g;
+    widget.onChanged?.call();
+    if (HubStore.profileId == null) {
+      // 刪掉的是現在這位，或全部重設：回到選人／第一次設定
+      if (widget.inDialog && mounted) Navigator.pop(context);
+      g.overlays.clear();
+      g.overlays.add('LoginPage');
+    } else {
+      setState(() => confirm = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.g;
+    final list = HubStore.profiles;
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 14),
+      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('長者名單（${list.length} 位）', style: ts(g, 24, w: FontWeight.w900)),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 228,
+          child: ListView(children: [
+            for (final p in list)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(children: [
+                  Image.asset(p['face'] ?? 'lib/assets/images/grandma_0.png', height: 50),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text('${p['name']}（${p['id']}）${p['id'] == HubStore.profileId ? '・現在' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 22, w: FontWeight.w700)),
+                  ),
+                  BigBtn(g, confirm == p['id'] ? '確定刪除？' : '刪除', primary: confirm == p['id'], width: 150, height: 50, size: 20, onTap: () async {
+                    if (confirm != p['id']) return setState(() => confirm = p['id']);
+                    await HubStore.removeProfile(p['id']);
+                    await _afterDelete();
+                  }),
+                ]),
+              ),
+          ]),
+        ),
+        Text(confirm == null ? '刪除會一起刪掉這位長者的所有紀錄和照片。' : '再按一次「確定刪除？」才會真的刪掉。', style: ts(g, 16, color: confirm == null ? C.muted : C.accent)),
+        const SizedBox(height: 8),
+        Row(children: [
+          BigBtn(g, confirm == 'ALL' ? '確定全部清除？' : '全部重設', primary: confirm == 'ALL', width: 230, height: 54, size: 20, onTap: () async {
+            if (confirm != 'ALL') return setState(() => confirm = 'ALL');
+            await HubStore.resetAll();
+            await _afterDelete();
+          }),
+          const SizedBox(width: 10),
+          Expanded(child: Text('回到剛安裝的樣子（所有長者、紀錄、設定都會清掉）', style: ts(g, 15, color: C.muted))),
+        ]),
+        if (widget.inDialog) ...[
+          const SizedBox(height: 10),
+          Center(child: BigBtn(g, '關閉', width: 180, height: 56, size: 22, onTap: () => Navigator.pop(context))),
+        ],
       ]),
     );
   }
