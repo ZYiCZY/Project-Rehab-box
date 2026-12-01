@@ -64,7 +64,7 @@ void main() {
             'GameBalloon': (context, game) => GameBalloon(key: UniqueKey(), game: game as MyStoreGame),
           },
 
-          initialActiveOverlays: const ['HubMenu'], // 新增：先進四大模組首頁（快樂格在裡面）
+          initialActiveOverlays: const ['LoginPage'], // 共用平板每次啟動先選人
         ),
       ),
     ),
