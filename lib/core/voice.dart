@@ -29,8 +29,8 @@ class Voice {
         enc = AudioEncoder.opus;
         _mime = 'audio/webm';
       }
-      // 網頁版的 bitRate 會被瀏覽器當成「影像＋聲音」的總量，聲音只分到 1/10，所以要給大一點（實際聲音約 32 kbps）
-      await _rec!.start(RecordConfig(encoder: enc, bitRate: kIsWeb ? 320000 : 32000, sampleRate: 16000, numChannels: 1), path: await io.tempPath());
+      // 32 kbps 講話夠清楚；30 秒約 120 KB（瀏覽器的儲存空間只有約 5 MB，不能給太大）
+      await _rec!.start(RecordConfig(encoder: enc, bitRate: 32000, sampleRate: 16000, numChannels: 1), path: await io.tempPath());
       return true;
     } catch (_) {
       return false;

@@ -50,4 +50,21 @@ void main() {
     await tester.tap(find.text('收起來'));
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  test('長者說給家人聽的話：最新的在前面、只留最近 6 段、換人不會看到', () async {
+    SharedPreferences.setMockInitialValues({});
+    HubStore.profileId = 'A';
+    await MemoryStore.load();
+    for (var k = 0; k < 8; k++) {
+      await MemoryStore.addTold({'time': '$k', 'photo': '照片$k', 'q': '問題', 'b64': 'AAAA', 'mime': 'audio/webm'});
+    }
+    expect(MemoryStore.told.length, MemoryStore.maxTold);
+    expect(MemoryStore.told.first['time'], '7');
+    await MemoryStore.removeTold(0);
+    await MemoryStore.load();
+    expect(MemoryStore.told.first['time'], '6');
+    HubStore.profileId = 'B';
+    await MemoryStore.load();
+    expect(MemoryStore.told, isEmpty);
+  });
 }

@@ -106,6 +106,7 @@ class HubStore {
     await p.remove('memory_ai_$id');
     await p.remove('memory_open_$id');
     await p.remove('memory_voice_$id'); // 家人錄音
+    await p.remove('memory_told_$id'); // 長者說給家人聽的錄音
     if (profileId == id || p.getString('hub_current') == id) await logout();
   }
 

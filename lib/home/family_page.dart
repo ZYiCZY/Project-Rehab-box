@@ -304,6 +304,9 @@ class _FamilyPageState extends State<FamilyPage> {
             ]),
             const SizedBox(height: 12),
             BigBtn(g, '回憶短片的照片', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _MemoryPhotosDialog(g: g))),
+            const SizedBox(height: 12),
+            // 長者在懷舊拼圖按「我想說給家人聽」錄的話
+            BigBtn(g, '長輩說給您聽的話', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _ToldDialog(g: g))),
           ]),
         ),
       ),
@@ -647,6 +650,79 @@ class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
             const SizedBox(width: 12),
             BigBtn(g, '關閉', width: 130, height: 60, size: 22, onTap: () => Navigator.pop(context)),
           ]),
+        ]),
+      ),
+    );
+  }
+}
+
+/// 長者在懷舊拼圖說給家人聽的話：家人在這裡聽（只存在這支手機）
+class _ToldDialog extends StatefulWidget {
+  final MyStoreGame g;
+  const _ToldDialog({required this.g});
+  @override
+  State<_ToldDialog> createState() => _ToldDialogState();
+}
+
+class _ToldDialogState extends State<_ToldDialog> {
+  @override
+  void initState() {
+    super.initState();
+    MemoryStore.load().then((_) => mounted ? setState(() {}) : null);
+  }
+
+  @override
+  void dispose() {
+    Voice.stop();
+    super.dispose();
+  }
+
+  String _when(String iso) {
+    final t = DateTime.tryParse(iso);
+    if (t == null) return '';
+    return '${t.month}/${t.day} ${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.g;
+    final list = MemoryStore.told;
+    return SizedBox(
+      width: 820,
+      child: Panel(
+        padding: const EdgeInsets.all(22),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('長輩說給您聽的話（${list.length} 段）', style: ts(g, 26, w: FontWeight.w900)),
+          Text('長輩在懷舊拼圖看到照片時，按「我想說給家人聽」錄下的話。只存在這支手機，最多留最近 ${MemoryStore.maxTold} 段。', textAlign: TextAlign.center, style: ts(g, 17, color: C.muted)),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 300,
+            child: list.isEmpty
+                ? Center(child: Text('還沒有錄音。長輩玩懷舊拼圖時，答題那一頁可以按「我想說給家人聽」。', textAlign: TextAlign.center, style: ts(g, 20, color: C.muted)))
+                : ListView(children: [
+                    for (int i = 0; i < list.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Row(children: [
+                          Expanded(
+                            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                              Text('${_when(list[i]['time'] ?? '')}・${list[i]['photo'] ?? ''}', style: ts(g, 20, w: FontWeight.w800)),
+                              Text('問題：${list[i]['q'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 17, color: C.muted)),
+                            ]),
+                          ),
+                          BigBtn(g, '聽', primary: true, width: 90, height: 54, size: 22, onTap: () => Voice.play(list[i])),
+                          const SizedBox(width: 8),
+                          BigBtn(g, '刪', quiet: true, width: 70, height: 54, size: 22, onTap: () async {
+                            Voice.stop();
+                            await MemoryStore.removeTold(i);
+                            if (mounted) setState(() {});
+                          }),
+                        ]),
+                      ),
+                  ]),
+          ),
+          const SizedBox(height: 10),
+          BigBtn(g, '關閉', width: 160, height: 60, size: 22, onTap: () => Navigator.pop(context)),
         ]),
       ),
     );

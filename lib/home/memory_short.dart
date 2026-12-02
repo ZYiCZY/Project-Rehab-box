@@ -29,6 +29,13 @@ import 'package:mystore/core/ui.dart';
 import 'package:mystore/core/voice.dart';
 import 'package:mystore/core/device_input.dart';
 
+/// 舊照片的顏色（黃黑）→ 原本的顏色：k=0 舊照片，k=1 彩色（回憶短片和懷舊拼圖共用）
+List<double> developMatrix(double k) {
+  const sepia = [.393, .769, .189, 0, 0, .349, .686, .168, 0, 0, .272, .534, .131, 0, 0, 0, 0, 0, 1, 0];
+  const id = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+  return [for (int j = 0; j < 20; j++) sepia[j] * (1 - k) + id[j] * k];
+}
+
 /// 短片裡的一張照片
 class ShortPhoto {
   final String key; // 存 AI 旁白用的代號
@@ -48,6 +55,8 @@ class MemoryStore {
   static String get _aiKey => 'memory_ai_${HubStore.profileId}';
   static String get _openKey => 'memory_open_${HubStore.profileId}';
   static String get _voiceKey => 'memory_voice_${HubStore.profileId}';
+  static String get _toldKey => 'memory_told_${HubStore.profileId}';
+  static const maxTold = 6; // 長者的錄音最多留最近 6 段（瀏覽器儲存空間有限）
   static const maxPhotos = 8; // 瀏覽器儲存空間有限，最多 8 張
 
   static List<String> photos = []; // 家人加的回憶照片（base64 JPEG）
@@ -56,6 +65,7 @@ class MemoryStore {
   static String? openingDate;
   static String? opening; // 今天的 AI 開場白
   static Map<String, Map<String, String>> voices = {}; // 照片代號 → 家人錄音 {b64, mime}
+  static List<Map<String, String>> told = []; // 長者在懷舊拼圖「說給家人聽」的錄音 {time, photo, q, b64, mime}
 
   // 內建示範照片（沒有家人照片時用），旁白照著畫面寫
   static const demo = [
@@ -83,6 +93,7 @@ class MemoryStore {
     openingDate = null;
     opening = null;
     voices = {};
+    told = [];
     try {
       photos = sp.getStringList(_photosKey) ?? [];
       puzzlePhotos = sp.getStringList('puzzle_photos_${HubStore.profileId}') ?? [];
@@ -91,6 +102,29 @@ class MemoryStore {
       openingDate = o['date'];
       opening = o['text'];
       voices = (jsonDecode(sp.getString(_voiceKey) ?? '{}') as Map).map((k, v) => MapEntry(k as String, Map<String, String>.from(v)));
+      told = [for (final e in jsonDecode(sp.getString(_toldKey) ?? '[]') as List) Map<String, String>.from(e)];
+    } catch (_) {}
+  }
+
+  /// 存一段長者說的話（最新的在最前面，只留最近 maxTold 段）
+  static Future<void> addTold(Map<String, String> e) async {
+    final owner = HubStore.profileId;
+    final cacheKey = _toldKey;
+    told = [e, ...told].take(maxTold).toList();
+    try {
+      final sp = await SharedPreferences.getInstance();
+      if (owner != HubStore.profileId) return;
+      await sp.setString(cacheKey, jsonEncode(told));
+    } catch (_) {}
+  }
+
+  static Future<void> removeTold(int i) async {
+    final cacheKey = _toldKey;
+    if (i < 0 || i >= told.length) return;
+    told.removeAt(i);
+    try {
+      final sp = await SharedPreferences.getInstance();
+      await sp.setString(cacheKey, jsonEncode(told));
     } catch (_) {}
   }
 
@@ -435,12 +469,6 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
     super.dispose();
   }
 
-  // 舊照片的顏色（黃黑）→ 原本的顏色：k=0 舊照片，k=1 彩色
-  static List<double> _develop(double k) {
-    const sepia = [.393, .769, .189, 0, 0, .349, .686, .168, 0, 0, .272, .534, .131, 0, 0, 0, 0, 0, 1, 0];
-    const id = [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0];
-    return [for (int j = 0; j < 20; j++) sepia[j] * (1 - k) + id[j] * k];
-  }
 
   /// 照片（白框，像從相簿拿出來的）
   Widget _print(ShortPhoto p, {required double t, required int idx}) {
@@ -453,7 +481,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       decoration: BoxDecoration(color: const Color(0xFFFBF6EA), borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8))]),
       child: ClipRect(
         child: ColorFiltered(
-          colorFilter: ColorFilter.matrix(_develop(develop)),
+          colorFilter: ColorFilter.matrix(developMatrix(develop)),
           child: Transform.scale(
             scale: 1 + .12 * Curves.easeInOut.transform(t),
             alignment: aligns[idx % 3],
