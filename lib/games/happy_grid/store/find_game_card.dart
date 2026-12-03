@@ -24,11 +24,14 @@ class _FindGameCardState extends State<FindGameCard> {
   static String currentFeedback = '';
   static bool? lastClickIsCorrect;
   static int? hintIndex; // 新增：「看提示」亮起的格子
+  static bool isShelfCovered = false; // 新增：進階難度（findLevel >= 3）貨架蓋牌記位置（A07）
 
   int grandmaExpression = 0;
   int boyExpression = 0;
   Timer? _grandmaTimer;
   final Random _random = Random();
+
+  bool get _isCoverMode => widget.game.findLevel >= 3;
 
   @override
   void initState() {
@@ -39,12 +42,16 @@ class _FindGameCardState extends State<FindGameCard> {
       _lastOrderName = currentOrder.name;
       foundCount = 0;
       gridStatus = List.filled(9, null);
-      currentFeedback = widget.game.levelMessage ?? ''; // 新增：升降級時孫子說一句
+      isShelfCovered = false;
+      currentFeedback = _isCoverMode
+          ? '進階挑戰！先記住貨架上食材的位置，記好了按「我記好了」喔！'
+          : (widget.game.levelMessage ?? ''); // 新增：升降級時孫子說一句
       widget.game.levelMessage = null;
       lastClickIsCorrect = null;
       hintIndex = null;
       
       _generateGridItems();
+      if (_isCoverMode) Feel.say(widget.game, currentFeedback);
     }
 
     void scheduleGrandmaNext() {
@@ -114,21 +121,19 @@ class _FindGameCardState extends State<FindGameCard> {
     });
   }
 
-  // 新增：難度 3 時，每找到一樣，把還沒找到的格子重新洗牌
-  void _reshuffleRemaining() {
-    final free = <int>[];
-    for (int i = 0; i < gridItems.length; i++) {
-      if (gridStatus[i] != true) free.add(i);
-    }
-    final items = free.map((i) => gridItems[i]).toList()..shuffle();
-    for (int k = 0; k < free.length; k++) {
-      gridItems[free[k]] = items[k];
-      gridStatus[free[k]] = null;
-    }
+  // 新增：進階難度開始蓋牌記位置
+  void _coverShelf() {
+    setState(() {
+      isShelfCovered = true;
+      currentFeedback = '貨架蓋起來囉！憑記憶點出今天的食材在哪一格吧！';
+      Feel.sfx(widget.game, 'tap');
+      Feel.say(widget.game, currentFeedback);
+    });
   }
 
   // 點擊格子
   void _onIngredientTap(int index) {
+    if (_isCoverMode && !isShelfCovered) return; // 進階模式預覽中先不扣分
     if (gridStatus[index] != null) return;
 
     final clickedIngredient = gridItems[index];
@@ -150,10 +155,6 @@ class _FindGameCardState extends State<FindGameCard> {
         
         if (leftCount > 0) {
           currentFeedback = '答對了！${clickedIngredient.name}找到了，再找 $leftCount 樣。';
-          if (widget.game.findLevel >= 3) {
-            _reshuffleRemaining(); // 新增：難度 3
-            hintIndex = null;
-          }
         } else {
           currentFeedback = '太棒了！全部都找齊囉！';
           
@@ -252,7 +253,7 @@ class _FindGameCardState extends State<FindGameCard> {
                         left: 0,
                         top: 0,
                         child: Opacity(
-                          opacity: 0.30,
+                          opacity: 0.50,
                           child: Container(
                             width: 1000,
                             height: 625,
@@ -438,38 +439,62 @@ class _FindGameCardState extends State<FindGameCard> {
                                   borderRadius: BorderRadius.circular(22),
                                 ),
                               ),
-                              child: Stack(
-                                children: [
-                                  Positioned(
-                                    left: (widget.game.findLevel < 2 || status != null) ? 63 : 47,
-                                    top: (widget.game.findLevel < 2 || status != null) ? 2 : 8,
-                                    child: SizedBox(
-                                      width: (widget.game.findLevel < 2 || status != null) ? 58 : 90,
-                                      height: (widget.game.findLevel < 2 || status != null) ? 58 : 90,
-                                      child: Image.asset(
-                                        item.imagePath,
-                                        fit: BoxFit.contain,
+                              child: (_isCoverMode && isShelfCovered && status == null)
+                                  ? Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFA9783F),
+                                        borderRadius: BorderRadius.circular(18),
                                       ),
-                                    ),
-                                  ),
-                                  if (widget.game.findLevel < 2 || status != null) Positioned(
-                                    left: 0,
-                                    top: 64,
-                                    width: 184,
-                                    child: Text(
-                                      item.name,
-                                      textAlign: TextAlign.center,
-                                      style:  TextStyle(
-                                        color:const Color(0xFF4A3222),
-                                        fontSize: widget.game.isLargeFont ? 34 : 30,
-                                        fontFamily: 'Noto Serif TC',
-                                        fontWeight: FontWeight.w700,
-                                        height: 1.35,
+                                      child: Container(
+                                        margin: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(color: const Color(0xFFFFFDF5).withValues(alpha: .6), width: 2),
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          index == hintIndex ? '在這裡喔' : '？',
+                                          style: TextStyle(
+                                            color: const Color(0xFFFFFDF5),
+                                            fontSize: index == hintIndex ? 26 : 44,
+                                            fontFamily: 'Noto Serif TC',
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
                                       ),
+                                    )
+                                  : Stack(
+                                      children: [
+                                        Positioned(
+                                          left: (widget.game.findLevel < 2 || status != null) ? 63 : 47,
+                                          top: (widget.game.findLevel < 2 || status != null) ? 2 : 8,
+                                          child: SizedBox(
+                                            width: (widget.game.findLevel < 2 || status != null) ? 58 : 90,
+                                            height: (widget.game.findLevel < 2 || status != null) ? 58 : 90,
+                                            child: Image.asset(
+                                              item.imagePath,
+                                              fit: BoxFit.contain,
+                                            ),
+                                          ),
+                                        ),
+                                        if (widget.game.findLevel < 2 || status != null) Positioned(
+                                          left: 0,
+                                          top: 64,
+                                          width: 184,
+                                          child: Text(
+                                            item.name,
+                                            textAlign: TextAlign.center,
+                                            style:  TextStyle(
+                                              color:const Color(0xFF4A3222),
+                                              fontSize: widget.game.isLargeFont ? 34 : 30,
+                                              fontFamily: 'Noto Serif TC',
+                                              fontWeight: FontWeight.w700,
+                                              height: 1.35,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
                                     ),
-                                  ),
-                                ],
-                              ),
                             ),
                             
                             if (status != null)
@@ -642,10 +667,10 @@ class _FindGameCardState extends State<FindGameCard> {
                         left: 28,
                         top: 122,
                         child: Text(
-                          '還要找 ${3 - foundCount} 樣',
+                          (_isCoverMode && !isShelfCovered) ? '先記貨架位置' : '還要找 ${3 - foundCount} 樣',
                           style: TextStyle(
                             color: const Color(0xFF4A3222) /* color-text */,
-                            fontSize: widget.game.isLargeFont ? 38 : 30,
+                            fontSize: widget.game.isLargeFont ? 36 : 30,
                             fontFamily: 'Noto Sans TC',
                             fontWeight: FontWeight.w500,
                             height: 1.50,
@@ -690,8 +715,8 @@ class _FindGameCardState extends State<FindGameCard> {
                       Positioned(
                         left: 28,
                         top: 228,
-                        child: GestureDetector( // 新增：「看提示」按鈕原本按了沒反應
-                          onTap: _showHint,
+                        child: GestureDetector(
+                          onTap: (_isCoverMode && !isShelfCovered) ? _coverShelf : _showHint,
                           child: Container(
                           width: 244,
                           height: 76,
@@ -704,19 +729,25 @@ class _FindGameCardState extends State<FindGameCard> {
                                   width: 244,
                                   height: 76,
                                   decoration: ShapeDecoration(
-                                    color: const Color(0xFFFFFDF5) /* color-card */,
+                                    color: (_isCoverMode && !isShelfCovered)
+                                        ? const Color(0xFFB84E14)
+                                        : const Color(0xFFFFFDF5) /* color-card */,
                                     shape: RoundedRectangleBorder(
                                       side: BorderSide(
                                         width: 3,
-                                        color: const Color(0xFF7A5233) /* color-border */,
+                                        color: (_isCoverMode && !isShelfCovered)
+                                            ? const Color(0xFFB84E14)
+                                            : const Color(0xFF7A5233) /* color-border */,
                                       ),
                                       borderRadius: BorderRadius.circular(20),
                                     ),
                                     shadows: [
                                       BoxShadow(
-                                        color: Color(0xFF7A5233),
+                                        color: (_isCoverMode && !isShelfCovered)
+                                            ? const Color(0xFF7E3209)
+                                            : const Color(0xFF7A5233),
                                         blurRadius: 0,
-                                        offset: Offset(0, 5),
+                                        offset: const Offset(0, 5),
                                         spreadRadius: 0,
                                       )
                                     ],
@@ -727,10 +758,12 @@ class _FindGameCardState extends State<FindGameCard> {
                                 child: Container(
                                   alignment: Alignment.center,
                                   child: Text(
-                                    '看提示',
+                                    (_isCoverMode && !isShelfCovered) ? '我記好了' : '看提示',
                                     style: TextStyle(
-                                      color: const Color(0xFF4A3222) /* color-text */,
-                                      fontSize: widget.game.isLargeFont ? 38 : 30,
+                                      color: (_isCoverMode && !isShelfCovered)
+                                          ? const Color(0xFFFFFDF5)
+                                          : const Color(0xFF4A3222) /* color-text */,
+                                      fontSize: widget.game.isLargeFont ? 36 : 30,
                                       fontFamily: 'Noto Sans TC',
                                       fontWeight: FontWeight.w700,
                                       height: 1.20,

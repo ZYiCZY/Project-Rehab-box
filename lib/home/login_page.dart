@@ -122,7 +122,7 @@ class _LoginPageState extends State<LoginPage> {
               if (!mounted) return;
               setState(() => phase = HubStore.profiles.isEmpty ? 'name' : 'who');
             }),
-            child: Text('管理長者（刪除、重設）', style: ts(g, 18, color: C.muted)),
+            child: Text('管理長者（刪除、重設）', style: ts(g, 16, color: C.muted)),
           ),
         ]);
         break;
@@ -192,7 +192,7 @@ class _LoginPageState extends State<LoginPage> {
     }
     return Scene(
       bg: 'lib/assets/images/photo_alley.jpg',
-      veil: .35,
+      veil: .62,
       child: Center(child: Panel(padding: const EdgeInsets.fromLTRB(30, 22, 30, 18), child: SizedBox(width: 820, child: body))),
     );
   }

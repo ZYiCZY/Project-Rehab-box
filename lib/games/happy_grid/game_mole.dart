@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/feel.dart';
+import 'package:mystore/core/adaptive.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
@@ -72,10 +73,9 @@ class _GameMoleState extends State<GameMole> {
   DateTime? popAt;
   final reaction = <double>[];
   int hits = 0, pops = 0, memRight = 0, memTotal = 0;
-  int streak = 0;
   bool alive = true;
 
-  int get lv => HubStore.level['mole'] ?? 1;
+  int get lv => Adaptive.level('mole').clamp(1, 5);
   int get nMoles => [2, 3, 3, 4, 4][lv - 1];
   int get showMs => [1800, 1800, 1400, 1400, 1100][lv - 1];
 
@@ -123,7 +123,6 @@ class _GameMoleState extends State<GameMole> {
       placed = {};
       placedOrder.clear();
       bool allRight = true;
-      int wrongRound = 0;
       final intro = {
         'where': '看到地鼠就點牠！等一下要記得牠們從哪個洞出來。',
         'red': '這回合只打「紅帽」地鼠！其他顏色的不要打喔。',
@@ -139,6 +138,7 @@ class _GameMoleState extends State<GameMole> {
       setState(() => phase = 'pop');
       if (mode == 'red') {
         // 只打紅帽：抑制控制（像 Stroop），紅帽約一半
+        final prevFalse = redFalse;
         final count = nMoles + 3;
         final kinds = List.generate(count, (k) => rnd.nextDouble() < .5 ? 0 : 1 + rnd.nextInt(3));
         final hs = List.generate(count, (k) => rnd.nextInt(9));
@@ -147,8 +147,7 @@ class _GameMoleState extends State<GameMole> {
           await popMoles([hs[k]], [kinds[k]], 1);
         }
         placed = {};
-        if (redFalse > 0) allRight = false;
-        if (redFalse >= 2) wrongRound = 2;
+        if (redFalse > prevFalse) allRight = false;
       } else {
         final kinds = List.generate(4, (i) => i)..shuffle(rnd);
         await popMoles(holes, kinds, nMoles);
@@ -179,7 +178,6 @@ class _GameMoleState extends State<GameMole> {
           } else {
             Feel.sfx(g, 'wrong');
             allRight = false;
-            wrongRound++;
           }
           setState(() {
             phase = 'feedback';
@@ -191,17 +189,8 @@ class _GameMoleState extends State<GameMole> {
         }
       }
       if (allRight) Feel.sfx(g, 'clear');
-      // 難度：全對 2 回合升一級；錯 2 個以上降一級
-      if (allRight) {
-        streak++;
-        if (streak >= 2 && lv < 5) {
-          HubStore.level['mole'] = lv + 1;
-          streak = 0;
-        }
-      } else {
-        streak = 0;
-        if (wrongRound >= 2 && lv > 1) HubStore.level['mole'] = lv - 1;
-      }
+      // 統一使用共用自適應難度（C01、C02、A09）：答錯降 1 級、連對 3 回合升 1 級
+      Adaptive.answer('mole', correct: allRight, maxLevel: 5);
     }
     if (!alive) return;
     final avgRt = reaction.isEmpty ? 0.0 : reaction.reduce((a, b) => a + b) / reaction.length;
@@ -283,8 +272,13 @@ class _GameMoleState extends State<GameMole> {
                   ),
           ),
           if (whacked && phase == 'pop' && showingHole == i)
-            Positioned(top: 4, child: Text(mode == 'red' && placed[i] != 0 ? '✗' : '★ +1', style: ts(g, 26, w: FontWeight.w900, color: mode == 'red' && placed[i] != 0 ? C.accent : C.gold))),
-          if (phase == 'ask') Positioned(top: 6, child: Text('${i + 1}', style: ts(g, 22, color: C.muted, w: FontWeight.w700))),
+            Positioned(
+              top: 4,
+              child: Text(
+                mode == 'red' && placed[i] != 0 ? '不是這隻' : '★ +1',
+                style: ts(g, mode == 'red' && placed[i] != 0 ? 20 : 26, w: FontWeight.w900, color: mode == 'red' && placed[i] != 0 ? C.accent : C.gold),
+              ),
+            ),
         ]),
       ),
     );

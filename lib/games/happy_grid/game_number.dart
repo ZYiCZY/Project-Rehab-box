@@ -6,9 +6,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/feel.dart';
+import 'package:mystore/core/adaptive.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
-import 'package:mystore/core/ui.dart';
 
 // Figma 顏色 tokens
 const _card = Color(0xFFFFFDF5), _wall = Color(0xFFEBDAB6), _floor = Color(0xFFD9BF8F), _text = Color(0xFF4A3222);
@@ -25,7 +25,9 @@ class GameNumber extends StatefulWidget {
 class _GameNumberState extends State<GameNumber> {
   final rnd = Random();
   String phase = 'intro'; // intro / memorize / recall / peek / clear / gameover / summary
-  int round = 0, numCount = 3, lives = 3, streak = 0, score = 0;
+  // 單維度漸進難度（Lv 1–13）：奇數級有顏色提示、偶數級 9 格全同色；每升 2 級多 1 個數字（3–9 個）
+  int lv = 1;
+  int round = 0, lives = 3, streak = 0, score = 0;
   int mistakes = 0, nextNum = 1, roundScore = 0;
   int taps = 0, rightTaps = 0, bestStreak = 0, longest = 0, roundsDone = 0;
   final pos = <int, int>{}; // 格子 -> 數字
@@ -37,12 +39,17 @@ class _GameNumberState extends State<GameNumber> {
   String banner = '';
   String bannerKind = 'info'; // ok / warn / info
   int prevNum = 3;
+  int prevLv = 1;
+  int lastLevelChange = 0;
   bool alive = true;
+
+  int get numCount => (3 + (lv - 1) ~/ 2).clamp(3, 9);
+  bool get hideAllSame => lv.isEven;
 
   @override
   void initState() {
     super.initState();
-    numCount = (HubStore.level['number'] ?? 3).clamp(3, 9);
+    lv = Adaptive.level('number').clamp(1, 13);
   }
 
   @override
@@ -67,7 +74,9 @@ class _GameNumberState extends State<GameNumber> {
       pos[cells[k]] = k + 1;
     }
     phase = 'memorize';
-    banner = '記住數字的位置，記好了就從「1」開始點！';
+    banner = hideAllSame
+        ? '記住數字的位置（等等 9 格會蓋成一樣喔），記好了點「1」！'
+        : '記住數字的位置，記好了就從「1」開始點！';
     bannerKind = 'info';
     roundStart = DateTime.now();
     lastTap = null;
@@ -146,20 +155,33 @@ class _GameNumberState extends State<GameNumber> {
     roundsDone++;
     longest = max(longest, numCount);
     prevNum = numCount;
-    // Figma H. 難度邏輯
+    prevLv = lv;
+    // 共用自適應難度（C01、C02、A09）：答錯降 1 級，連續全對 3 回升 1 級
     if (mistakes > 0) {
       streak = 0;
-      numCount = max(3, numCount - 1);
     } else {
       streak++;
       bestStreak = max(bestStreak, streak);
-      if (streak >= 3) {
-        numCount = min(9, numCount + 1);
-        streak = 0;
-      }
+      if (streak >= 3) streak = 0;
     }
-    HubStore.level['number'] = numCount;
-    HubStore.log.add({'time': DateTime.now().toIso8601String(), 'game': 'number_round', 'round': round, 'numCount': prevNum, 'mistakes': mistakes, 'tapGaps': gaps, 'roundSec': roundSec, 'lives': lives, 'streak': streak, 'score': score, 'nextNumCount': numCount});
+    lastLevelChange = Adaptive.answer('number', correct: mistakes == 0, maxLevel: 13);
+    lv = Adaptive.level('number').clamp(1, 13);
+    HubStore.log.add({
+      'time': DateTime.now().toIso8601String(),
+      'game': 'number_round',
+      'round': round,
+      'lv': prevLv,
+      'numCount': prevNum,
+      'hideAllSame': prevLv.isEven,
+      'mistakes': mistakes,
+      'tapGaps': gaps,
+      'roundSec': roundSec,
+      'lives': lives,
+      'streak': streak,
+      'score': score,
+      'nextLv': lv,
+      'nextNumCount': numCount,
+    });
     phase = 'clear';
     Feel.sfx(g, 'clear');
     Feel.say(g, mistakes == 0 ? '這一回合全對！' : '這一回合完成了！');
@@ -273,8 +295,8 @@ class _GameNumberState extends State<GameNumber> {
               Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('連續全對', style: _t(22, color: _border, w: FontWeight.w500)), Text('$streak／3 回', style: _t(30, w: FontWeight.w500))])),
             ]),
             const Spacer(),
-            Text('難度：${numCount <= 3 ? '輕鬆' : (numCount <= 5 ? '普通' : '進階')}', style: _t(22, color: _primary, w: FontWeight.w500)),
-            Text(mistakes > 0 ? '下回合會簡單一點' : '再全對 ${3 - streak} 回就升級', style: _t(22, color: _primary, w: FontWeight.w500)),
+            Text('難度：Lv $lv（${hideAllSame ? '全同色' : '有提示'}）', style: _t(21, color: _primary, w: FontWeight.w500)),
+            Text(mistakes > 0 ? '下回合會簡單一點' : '再全對 ${3 - streak} 回就升級', style: _t(21, color: _primary, w: FontWeight.w500)),
           ]),
         ),
       );
@@ -284,6 +306,8 @@ class _GameNumberState extends State<GameNumber> {
     final isCorrect = correct.contains(i);
     final isHint = hintTile == i;
     final showNum = n != null && (phase == 'memorize' || phase == 'peek' || phase == 'gameover' || isCorrect || isHint);
+    // 單維度漸進鷹架：奇數級（!hideAllSame）空格保留淺米色提示；偶數級（hideAllSame）蓋牌後 9 格全同色
+    final coverAsWood = phase == 'recall' && !isCorrect && !isHint && (hideAllSame || n != null);
     Color bg, bd;
     double bw = 3;
     if (isHint) {
@@ -294,6 +318,9 @@ class _GameNumberState extends State<GameNumber> {
       bg = _successL;
       bd = _success;
       bw = 5;
+    } else if (coverAsWood) {
+      bg = _wood;
+      bd = _border;
     } else if (n == null) {
       bg = _wall;
       bd = _floor;
@@ -313,7 +340,7 @@ class _GameNumberState extends State<GameNumber> {
         height: 112,
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(22), border: Border.all(color: bd, width: bw)),
         child: Stack(children: [
-          if (!showNum && n != null && !isCorrect)
+          if (coverAsWood)
             Positioned.fill(child: Container(margin: const EdgeInsets.all(10), decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _card.withValues(alpha: .6), width: 2)))),
           if (showNum) Center(child: Text('$n', style: TextStyle(fontSize: 64, fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700, color: isCorrect ? _success : _text))),
           if (isCorrect) Positioned(right: -2, top: -2, child: _badge('✓', _success)),
@@ -347,6 +374,10 @@ class _GameNumberState extends State<GameNumber> {
 
   Widget resultCard() {
     final perfect = mistakes == 0;
+    final nextDesc = '$numCount個・${hideAllSame ? '全同色' : '有提示'}';
+    final levelText = lastLevelChange > 0
+        ? '升級 ↑ $nextDesc'
+        : (lastLevelChange < 0 ? '調整 ↓ $nextDesc' : '維持 $nextDesc');
     return Positioned(
       left: 250,
       top: 96,
@@ -366,7 +397,7 @@ class _GameNumberState extends State<GameNumber> {
             _stat('用時', '${roundSec.round()} 秒', _text),
             _stat('正確率', '${(prevNum * 100 / (prevNum + mistakes)).round()}%', _text),
             _stat('連續全對', '${perfect ? (streak == 0 ? 3 : streak) : 0}／3 回', _text),
-            _stat('難度調整', numCount > prevNum ? '升級 ↑ $numCount 個' : (numCount < prevNum ? '調整 ↓ $numCount 個' : '維持 $numCount 個'), numCount >= prevNum ? _success : _hint),
+            _stat('難度調整', levelText, lastLevelChange >= 0 ? _success : _hint),
           ]),
           const Spacer(),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -394,7 +425,7 @@ class _GameNumberState extends State<GameNumber> {
           child: Column(children: [
             Text('數字記憶', style: _t(44, serif: true)),
             const SizedBox(height: 10),
-            for (final r in const ['先看一眼九宮格裡的數字', '點下「1」，其他數字就會蓋住', '憑記憶，照 1、2、3… 的順序點', '點錯會少一條命（共 3 條）', '連續 3 回合全對，數字會多 1 個'].asMap().entries)
+            for (final r in const ['先看一眼九宮格裡的數字', '點下「1」，其他數字就會蓋住', '憑記憶，照 1、2、3… 的順序點', '點錯會少一條命（共 3 條）', '連續 3 回全對，會一步步升級難度'].asMap().entries)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(children: [
