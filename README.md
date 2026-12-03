@@ -135,7 +135,7 @@ title: 巷口健仔店－AI 樂齡復健箱｜DEMO 分工說明
 | 懷舊拼圖讀相簿 | 按一次同意，讀整個相簿 | 只能一張一張選 |
 | 畫面方向 | 鎖定橫向 | 手機直拿時畫面會跟著轉 |
 | 費用 | 免費 | 免費 |
-
+網頁網址：https://zyiczy.github.io/Project-Rehab-box/
 iPhone App 要用蘋果電腦打包，還要蘋果開發者帳號（每年約 3,000 元台幣）。程式已經寫好 iPhone 需要的權限說明，有蘋果電腦時在專案資料夾輸入 `flutter build ios` 就能打包。在那之前，iPhone 先用網頁版。
 
 自己打包 Android App：安裝 Flutter 和 Android Studio 後，在專案資料夾輸入 `flutter build apk`。
