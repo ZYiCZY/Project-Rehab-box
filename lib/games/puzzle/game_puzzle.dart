@@ -1,6 +1,12 @@
 // 【負責人：陳韋如】
 // 新增：懷舊拼圖（老師提出：照片拆成拼圖，拼完才能看下一張；拼完照片會「動起來」當獎勵）
 // DEMO 先用內建照片；正式版可改成長者自己手機裡常看的照片，並接 AI 把照片做成動態故事。
+// 12/2 改（張芷瑜，經陳韋如同意）：
+// 1. 拼完的獎勵改用回憶短片的效果：照片從黃黑色慢慢「顯影」成彩色、故事一個字一個字出來並唸出來；
+//    這張照片有家人錄音（家人頁 → 回憶短片的照片 → 錄一段話）就放家人的聲音（N20）。
+// 2. 懷舊問答從「考試」變「聊天」：選項保留（不想說話時好按），多一個「我想說給家人聽」，
+//    錄下長者自己說的話，存在這支手機，家人頁可以聽（B05–B07 懷舊在於聊回憶；N16–N18 社交動機）。
+import 'dart:async';
 import 'dart:math';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -14,6 +20,8 @@ import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
 import 'package:mystore/core/feel.dart';
+import 'package:mystore/core/voice.dart';
+import 'package:mystore/home/memory_short.dart';
 
 class _Photo {
   final String src, name, q1, q2;
@@ -67,7 +75,75 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   final start = DateTime.now();
   final answers = <String>[];
   int done = 0;
-  late final AnimationController anim = AnimationController(vsync: this, duration: const Duration(seconds: 6));
+  late final AnimationController anim = AnimationController(vsync: this, duration: const Duration(seconds: 8))..addListener(() => setState(() {}));
+
+  // 拼完的獎勵：這張照片有沒有家人錄音
+  Map<String, String>? familyVoice;
+  // 長者「說給家人聽」：錄音中、錄了幾秒、說了幾段
+  bool recording = false;
+  int recSec = 0;
+  Timer? recTimer;
+  int told = 0;
+  String? recNote;
+
+  /// 照片代號：跟回憶短片用同一套（家人錄的聲音才對得起來）
+  String _keyOf(_Photo p) => p.bytes != null ? MemoryStore.keyOf(base64Encode(p.bytes!)) : p.src;
+
+  void _startAlive() {
+    familyVoice = MemoryStore.voices[_keyOf(_photos[idx])];
+    if (!widget.game.isSoundOn) return;
+    final ph = aiPh ?? _photos[idx];
+    if (familyVoice != null) {
+      Voice.play(familyVoice!);
+    } else {
+      DeviceInput.speak(ph.story); // 拼完的故事本來就是獎勵內容，聲音開著就唸
+    }
+  }
+
+  Future<void> startTell() async {
+    Voice.stop();
+    Feel.quiet();
+    final ok = await Voice.startRecord();
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => recNote = '沒辦法用麥克風，請家人幫忙允許，或直接點上面的答案');
+      return;
+    }
+    setState(() {
+      recording = true;
+      recSec = 0;
+      recNote = null;
+    });
+    recTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() => recSec++);
+      if (recSec >= Voice.maxSec) stopTell(save: true);
+    });
+  }
+
+  Future<void> stopTell({required bool save}) async {
+    recTimer?.cancel();
+    if (!recording) return;
+    setState(() => recording = false);
+    if (!save) {
+      await Voice.cancelRecord();
+      return;
+    }
+    final v = await Voice.stopRecord();
+    if (!mounted) return;
+    if (v == null) {
+      setState(() => recNote = '好像沒有錄到，可以再說一次，或直接點上面的答案');
+      return;
+    }
+    final ph = aiPh ?? _photos[idx];
+    // 只存在這支手機；研究紀錄只記「說了幾段」，不存錄音內容
+    await MemoryStore.addTold({'time': DateTime.now().toIso8601String(), 'photo': ph.name, 'q': phase == 'q1' ? ph.q1 : ph.q2, ...v});
+    if (!mounted) return;
+    told++;
+    answers.add('說給家人聽了');
+    Feel.say(widget.game, '錄好了，家人會聽到喔');
+    setState(() => phase = phase == 'q1' ? 'q2' : 'check');
+  }
 
   // 新增：記錄長者在每張照片停留多久，停最久的那張拿來拼（停留久＝可能有感觸）
   List<double> dwell = List<double>.filled(_photos.length, 0);
@@ -104,6 +180,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     final sp = await SharedPreferences.getInstance();
     saved = sp.getStringList('puzzle_photos_${HubStore.profileId}') ?? [];
     await AiHelper.load();
+    await MemoryStore.load(); // 家人錄音、長者說的話
     keyCtl.text = AiHelper.key;
     if (!mounted) return;
     if (DeviceInput.canReadAlbum) {
@@ -192,6 +269,10 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    recTimer?.cancel();
+    if (recording) Voice.cancelRecord();
+    Voice.stop();
+    Feel.quiet();
     anim.dispose();
     keyCtl.dispose();
     super.dispose();
@@ -229,6 +310,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
         if (!mounted) return;
         setState(() => phase = 'alive');
         anim.forward(from: 0);
+        _startAlive();
       });
     }
   }
@@ -254,6 +336,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       'photos': _photos.length,
       'special': special,
       'demo': demo,
+      'told': told, // 長者說給家人聽了幾段
+      'familyVoice': familyVoice != null,
     }, (p) {
       if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
       if (sec < (p['sec'] ?? 9999)) return '比上次快了 ${(p['sec'] as int) - sec} 秒！';
@@ -400,30 +484,53 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
         ),
       ]);
     } else if (phase == 'alive') {
-      // 拼完的獎勵：照片慢慢動起來＋一段小故事（正式版換成 AI 動態影片）
+      // 拼完的獎勵：照片從黃黑色「顯影」成彩色、鏡頭慢慢推近，故事一個字一個字出來（跟回憶短片同一套效果）
+      final t = Curves.easeInOut.transform(anim.value);
+      final sec = anim.value * 8;
+      final develop = Curves.easeInOut.transform((anim.value / .5).clamp(0, 1)); // 前 4 秒慢慢顯影
+      final shown = ph.story.substring(0, (sec / .18).floor().clamp(0, ph.story.length));
       body = Column(children: [
-        AnimatedBuilder(
-          animation: anim,
-          builder: (_, __) {
-            final t = Curves.easeInOut.transform(anim.value);
-            return ClipRRect(
-              borderRadius: BorderRadius.circular(18),
-              child: SizedBox(
-                width: 600,
-                height: 300,
-                child: Transform.scale(
-                  scale: 1 + t * .18,
-                  alignment: Alignment(-.6 + t * 1.2, 0),
-                  child: _img(ph, width: 600, height: 300),
-                ),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(color: const Color(0xFFFBF6EA), borderRadius: BorderRadius.circular(8), boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 14, offset: Offset(0, 6))]),
+          child: ClipRect(
+            child: SizedBox(
+              width: 580,
+              height: 280,
+              child: ColorFiltered(
+                colorFilter: ColorFilter.matrix(developMatrix(develop)),
+                child: Transform.scale(scale: 1 + t * .1, alignment: Alignment(-.5 + t, 0), child: _img(ph, width: 580, height: 280)),
               ),
-            );
-          },
+            ),
+          ),
         ),
         const SizedBox(height: 10),
-        SizedBox(width: 820, child: Text(ph.story, textAlign: TextAlign.center, style: ts(g, 26).copyWith(height: 1.5))),
+        if (familyVoice != null)
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.graphic_eq_rounded, color: C.accent, size: 30),
+            const SizedBox(width: 8),
+            Text('家人錄給您的話', style: ts(g, 26, w: FontWeight.w800, color: C.accent)),
+          ]),
+        SizedBox(
+          width: 820,
+          // 先用透明字把位置排好，字一個一個出來時版面才不會跳
+          child: Stack(children: [
+            Text(ph.story, textAlign: TextAlign.center, style: ts(g, 26, color: Colors.transparent).copyWith(height: 1.5)),
+            Positioned.fill(child: Text(shown, textAlign: TextAlign.center, style: ts(g, 26).copyWith(height: 1.5))),
+          ]),
+        ),
         const SizedBox(height: 10),
-        BigBtn(g, '繼續', primary: true, width: 240, onTap: () => setState(() => phase = 'q1')),
+        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (familyVoice != null) ...[
+            BigBtn(g, '再聽一次', quiet: true, width: 200, onTap: () => Voice.play(familyVoice!)),
+            const SizedBox(width: 16),
+          ],
+          BigBtn(g, '繼續', primary: true, width: 240, onTap: () {
+            Voice.stop();
+            Feel.quiet();
+            setState(() => phase = 'q1');
+          }),
+        ]),
       ]);
     } else if (phase == 'check') {
       // 新增：驗證「看最久＝有感觸」準不準。記錄長者的回答，之後可以算準確率
@@ -450,19 +557,36 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       body = Column(children: [
         ClipRRect(borderRadius: BorderRadius.circular(14), child: _img(ph, width: 360, height: 200)),
         const SizedBox(height: 14),
-        Talk(g, '${HubStore.profileName ?? ''}，$q'),
+        Talk(g, recording ? '請說說看，說完按「說好了」' : '${HubStore.profileName ?? ''}，$q'),
         const SizedBox(height: 14),
-        Wrap(spacing: 16, runSpacing: 14, alignment: WrapAlignment.center, children: [
-          for (final o in opts)
-            BigBtn(g, o, width: 300, height: 72, onTap: () {
-              answers.add(o);
-              if (phase == 'q1') {
-                setState(() => phase = 'q2');
-              } else {
-                setState(() => phase = 'check');
-              }
-            }),
-        ]),
+        if (recording)
+          // 錄音中：只留兩個按鈕，不會按錯
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            const Icon(Icons.mic_rounded, color: C.accent, size: 44),
+            const SizedBox(width: 8),
+            Text('錄音中　$recSec 秒', style: ts(g, 30, w: FontWeight.w900, color: C.accent)),
+            const SizedBox(width: 24),
+            BigBtn(g, '說好了', primary: true, width: 220, height: 72, onTap: () => stopTell(save: true)),
+            const SizedBox(width: 16),
+            BigBtn(g, '不錄了', quiet: true, width: 180, height: 72, onTap: () => stopTell(save: false)),
+          ])
+        else ...[
+          // 選項是給不想說話的時候按的；想多說就按「我想說給家人聽」
+          Wrap(spacing: 16, runSpacing: 14, alignment: WrapAlignment.center, children: [
+            for (final o in opts)
+              BigBtn(g, o, width: 300, height: 72, onTap: () {
+                answers.add(o);
+                recNote = null;
+                if (phase == 'q1') {
+                  setState(() => phase = 'q2');
+                } else {
+                  setState(() => phase = 'check');
+                }
+              }),
+            BigBtn(g, '我想說給家人聽', primary: true, width: 300, height: 72, onTap: startTell),
+          ]),
+          if (recNote != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(recNote!, style: ts(g, 20, w: FontWeight.w700, color: C.accent))),
+        ],
       ]);
     }
     return Scene(

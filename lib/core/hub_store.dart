@@ -102,6 +102,11 @@ class HubStore {
     await saveProfiles();
     await p.remove('${_legacyKey}_$id');
     await p.remove('puzzle_photos_$id');
+    await p.remove('memory_photos_$id'); // 回憶短片的照片、AI 旁白、開場白
+    await p.remove('memory_ai_$id');
+    await p.remove('memory_open_$id');
+    await p.remove('memory_voice_$id'); // 家人錄音
+    await p.remove('memory_told_$id'); // 長者說給家人聽的錄音
     if (profileId == id || p.getString('hub_current') == id) await logout();
   }
 
@@ -236,7 +241,7 @@ class HubStore {
     }).length;
   }
 
-  // 「下集分享」：每練習一天就多拆一封信。正式版可換成 AI 短劇或歌曲。
+  // 「下集分享」：每練習一天就多拆一封信。現在放在回憶短片的最後一張（lib/home/memory_short.dart）。
   static const letters = [
     ['第 1 集・孫子要出遠門', '阿嬤，我下個月要去台北念書了。我會寫信給你，你每天練習，就能收到下一封喔！', 'lib/assets/images/boy_1.png'],
     ['第 2 集・第一封信', '阿嬤，台北好多人！我在宿舍樓下找到一間柑仔店，跟我們巷口那間好像。老闆問我最喜歡吃什麼……', 'lib/assets/images/boy_0.png'],

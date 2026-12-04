@@ -71,6 +71,7 @@ flutter:
     - lib/assets/images/photo_alley.jpg
     - lib/assets/images/photo_neighbor.jpg
     - lib/assets/images/photo_home.jpg
+    - lib/assets/audio/short_music.mp3
     - lib/assets/images/icon_table.png
     - lib/assets/images/icon_correct.png
     - lib/assets/images/icon_wrong.png

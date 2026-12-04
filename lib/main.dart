@@ -18,6 +18,7 @@ import 'package:mystore/games/happy_grid/store/find_recipe_detail.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/home/login_page.dart';
 import 'package:mystore/home/family_page.dart';
+import 'package:mystore/home/memory_short.dart';
 import 'package:mystore/games/happy_grid/game_mole.dart';
 import 'package:mystore/games/tea/game_tea.dart';
 import 'package:mystore/games/puzzle/game_puzzle.dart';
@@ -54,6 +55,7 @@ void main() {
             'GamePicker': (context, game) => GamePicker(game: game as MyStoreGame),
             'HubResult': (context, game) => HubResult(game: game as MyStoreGame),
             'Letters': (context, game) => Letters(game: game as MyStoreGame),
+            'MemoryShort': (context, game) => MemoryShort(key: UniqueKey(), game: game as MyStoreGame),
             'GameMole': (context, game) => GameMole(key: UniqueKey(), game: game as MyStoreGame),
             'GameTea': (context, game) => GameTea(key: UniqueKey(), game: game as MyStoreGame),
             'GamePuzzle': (context, game) => GamePuzzle(key: UniqueKey(), game: game as MyStoreGame),
@@ -62,7 +64,7 @@ void main() {
             'GameBalloon': (context, game) => GameBalloon(key: UniqueKey(), game: game as MyStoreGame),
           },
 
-          initialActiveOverlays: const ['HubMenu'], // 新增：先進四大模組首頁（快樂格在裡面）
+          initialActiveOverlays: const ['LoginPage'], // 共用平板每次啟動先選人
         ),
       ),
     ),
