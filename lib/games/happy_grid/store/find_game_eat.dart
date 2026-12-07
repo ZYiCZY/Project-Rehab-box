@@ -281,13 +281,9 @@ class _FindGameEatState extends State<FindGameEat> {
                   child: GestureDetector(
                     onTap: () {
                       widget.game.overlays.remove('FindGameEat');
-                      // 12/7：旁邊有提示時，翻牌畫面旁邊就看得到要找哪幾樣，所以跳過「○○要用這些」那頁；提示收起來才需要先記
-                      if (widget.game.sideHint) {
-                        widget.game.memorizeSeconds = 0;
-                        widget.game.overlays.add('FindGameCard');
-                      } else {
-                        widget.game.overlays.add('FindGameMemorize');
-                      }
+                      // 12/7：配對翻牌一開始就把這道菜的食材全部翻開給長者看，所以不用再先看「○○要用這些」那頁
+                      widget.game.memorizeSeconds = 0;
+                      widget.game.overlays.add('FindGameCard');
                     },
                     child: Container(
                       width: 300,

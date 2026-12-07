@@ -17,15 +17,8 @@ class MyStoreGame extends FlameGame {
   int perfectStreak = 0;
   DateTime? memorizeStart;
   double memorizeSeconds = 0;
-  // 12/7 新增：翻牌旁邊的小提示（要找哪幾樣）。長者連續 3 道菜都沒翻錯、沒看提示，孫子會問要不要收起來；收起來後隨時可以按回來
-  bool sideHint = true;
-  int hintOfferStreak = 0;
-  bool offerHintOff = false; // 下一道菜開始時問一次
-  /// 最高難度看食材圖夠不夠：12 種以上開 12 張、16 種以上開 16 張
-  int get maxFindLevel {
-    final n = allAvailableIngredients.length; // 配對翻牌：8 種開到 8 對（第 5 級）
-    return n >= 8 ? 5 : (n >= 6 ? 4 : (n >= 5 ? 3 : 2));
-  }
+  /// 配對翻牌：牌上只有這道菜的食材，難度目前只有兩級（看的時候有字／只有圖）
+  int get maxFindLevel => 2;
   int roundPairs = 3; // 這一局有幾對（升降級門檻跟著牌數調整）
   DateTime? cardStart;
   int roundWrong = 0;
@@ -49,11 +42,6 @@ class MyStoreGame extends FlameGame {
     Ingredient(name: '豆腐', imagePath: 'lib/assets/images/food_tofu.png'), 
     Ingredient(name: '茄子', imagePath: 'lib/assets/images/food_eggplant.png'),
     Ingredient(name: '玉米', imagePath: 'lib/assets/images/food_corn.png'),
-    // 12/7 從 Figma「原始素材圖」裁出來的（同一套畫風）
-    Ingredient(name: '青江菜', imagePath: 'lib/assets/images/food_bokchoy.png'),
-    // 不是食材、只當翻牌的干擾牌（店裡本來就有的東西）；湊滿 12 種才能開 12 張牌
-    Ingredient(name: '種子袋', imagePath: 'lib/assets/images/item_seed_bag.png'),
-    Ingredient(name: '澆水壺', imagePath: 'lib/assets/images/item_watering_can.png'),
   ];
   
   // 食譜資料庫
@@ -94,17 +82,6 @@ class MyStoreGame extends FlameGame {
       ],
       description: '經典家常菜，簡單又美味。'
     ),
-    // 12/7 新增：菜圖從 Figma「原始素材圖」裁出來；一道菜要找幾樣不一定是 3 樣
-    Recipe(
-      id: '004',
-      name: '炒青江菜',
-      dishImagePath: 'lib/assets/images/dish_bokchoy.png',
-      recipeImagePath: 'lib/assets/images/recipe_bokchoy.png',
-      ingredients: [
-        Ingredient(name: '青江菜', imagePath: 'lib/assets/images/food_bokchoy.png'),
-      ],
-      description: '自己種的青江菜，清炒最對味。'
-    ),
   ];
 
   // 隨機抽單
@@ -125,9 +102,7 @@ class MyStoreGame extends FlameGame {
       if (raw == null) return;
       final d = jsonDecode(raw) as Map<String, dynamic>;
       currentDay = d['day'] ?? 1;
-      findLevel = d['findLevel'] ?? 1;
-      sideHint = d['sideHint'] ?? true;
-      hintOfferStreak = d['hintOfferStreak'] ?? 0;
+      findLevel = ((d['findLevel'] ?? 1) as int).clamp(1, maxFindLevel); // 12/7 難度改成兩級，舊存檔的高級數收回來
       perfectStreak = d['perfectStreak'] ?? 0;
       isLargeFont = d['largeFont'] ?? true;
       isSoundOn = d['sound'] ?? true;
@@ -148,9 +123,6 @@ class MyStoreGame extends FlameGame {
       await prefs.setString(_key, jsonEncode({
         'day': currentDay,
         'findLevel': findLevel,
-        'sideHint': sideHint,
-      'pairs': roundPairs,
-        'hintOfferStreak': hintOfferStreak,
         'perfectStreak': perfectStreak,
         'largeFont': isLargeFont,
         'sound': isSoundOn,
@@ -176,7 +148,7 @@ class MyStoreGame extends FlameGame {
       'findSec': double.parse(findSec.toStringAsFixed(1)),
       'wrong': roundWrong,
       'hint': roundHint,
-      'sideHint': sideHint,
+      'pairs': roundPairs,
     });
     levelMessage = null;
     // 12/7 配對翻牌：配錯次數跟牌數有關，所以門檻跟著對數調整：
@@ -195,13 +167,6 @@ class MyStoreGame extends FlameGame {
         findLevel--;
         levelMessage = '這次牌少一點，慢慢來。';
       }
-    }
-    // 旁邊提示：開著提示、這道菜沒翻錯也沒看提示 → 連續 3 道就問要不要收起來
-    if (sideHint && smooth) {
-      hintOfferStreak++;
-      if (hintOfferStreak >= 3) offerHintOff = true;
-    } else {
-      hintOfferStreak = 0;
     }
     saveProgress();
   }
