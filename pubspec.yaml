@@ -120,14 +120,20 @@ flutter:
     - lib/assets/images/food_eggplant.png
     - lib/assets/images/food_mushroom.png
     - lib/assets/images/food_tofu.png
+    - lib/assets/images/food_bokchoy.png
+    - lib/assets/images/item_seed_bag.png
+    - lib/assets/images/item_watering_can.png
+    - lib/assets/images/obj_card_back.png
 
     - lib/assets/images/dish_fried_cabbage.png
     - lib/assets/images/dish_onion_egg.png
     - lib/assets/images/dish_tomato_egg.png
+    - lib/assets/images/dish_bokchoy.png
 
     - lib/assets/images/recipe_fried_cabbage.png
     - lib/assets/images/recipe_onion_egg.png
     - lib/assets/images/recipe_tomato_egg.png
+    - lib/assets/images/recipe_bokchoy.png
 
   # To add assets to your application, add an assets section, like this:
   # assets:

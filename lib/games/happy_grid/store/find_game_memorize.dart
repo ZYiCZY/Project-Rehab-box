@@ -457,178 +457,30 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                             ),
                           ),
                         ),
+                        // 12/7：食材不一定是 3 樣（2–4 樣都可以），改成依食譜排一排
                         Positioned(
-                          left: 52,
+                          left: 20,
                           top: 132,
-                          child: Container(
-                            width: 190,
-                            height: 150,
-                            child: Stack(
-                              children: [
-                                Positioned(
-                                  left: 0,
-                                  top: 0,
-                                  child: Container(
-                                    width: 190,
-                                    height: 150,
-                                    decoration: ShapeDecoration(
-                                      color: const Color(0xFFFFFDF5) /* color-card */,
-                                      shape: RoundedRectangleBorder(
-                                        side: BorderSide(
-                                          width: 3,
-                                          color: const Color(0xFF7A5233) /* color-border */,
-                                        ),
-                                        borderRadius: BorderRadius.circular(22),
-                                      ),
-                                    ),
+                          width: 690,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final ing in widget.game.currentOrder!.ingredients)
+                                Container(
+                                  width: widget.game.currentOrder!.ingredients.length >= 4 ? 150 : 190,
+                                  height: 150,
+                                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                                  decoration: ShapeDecoration(
+                                    color: const Color(0xFFFFFDF5),
+                                    shape: RoundedRectangleBorder(side: const BorderSide(width: 3, color: Color(0xFF7A5233)), borderRadius: BorderRadius.circular(22)),
                                   ),
+                                  child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                                    SizedBox(width: 58, height: 58, child: Image.asset(ing.imagePath, fit: BoxFit.contain)),
+                                    const SizedBox(height: 4),
+                                    FittedBox(fit: BoxFit.scaleDown, child: Text(ing.name, style: TextStyle(color: const Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 44 : 36, fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700, height: 1.2))),
+                                  ]),
                                 ),
-                                Positioned(
-                                  left: 66,
-                                  top: 21,
-                                  child: Container(
-                                    width: 58,
-                                    height: 58,
-                                    child: Image.asset(
-                                      widget.game.currentOrder!.ingredients[0].imagePath, 
-                                      fit: BoxFit.contain,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 0,
-                                  top: 83,
-                                  width: 190,
-                                  child: Text(
-                                    '${widget.game.currentOrder?.ingredients[0].name ?? ""}',
-                                    style: TextStyle(
-                                      color: const Color(0xFF4A3222) /* color-text */,
-                                      fontSize: widget.game.isLargeFont ? 42 : 34,
-                                      fontFamily: 'Noto Serif TC',
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.35,
-                                    ),
-                                  textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 270,
-                          top: 132,
-                          child: Container(
-                            width: 190,
-                            height: 150,
-                            child: Stack(
-                              children: [
-                                Positioned(
-                                  left: 0,
-                                  top: 0,
-                                  child: Container(
-                                    width: 190,
-                                    height: 150,
-                                    decoration: ShapeDecoration(
-                                      color: const Color(0xFFFFFDF5) /* color-card */,
-                                      shape: RoundedRectangleBorder(
-                                        side: BorderSide(
-                                          width: 3,
-                                          color: const Color(0xFF7A5233) /* color-border */,
-                                        ),
-                                        borderRadius: BorderRadius.circular(22),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 66,
-                                  top: 21,
-                                  child: Container(
-                                    width: 58,
-                                    height: 58,
-                                    child: Image.asset(
-                                      widget.game.currentOrder!.ingredients[1].imagePath, 
-                                      fit: BoxFit.contain,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 0,
-                                  top: 83,
-                                  width: 190,
-                                  child: Text(
-                                    '${widget.game.currentOrder?.ingredients[1].name ?? ""}',
-                                    style: TextStyle(
-                                      color: const Color(0xFF4A3222) /* color-text */,
-                                      fontSize: widget.game.isLargeFont ? 42 : 34,
-                                      fontFamily: 'Noto Serif TC',
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.35,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 488,
-                          top: 132,
-                          child: Container(
-                            width: 190,
-                            height: 150,
-                            child: Stack(
-                              children: [
-                                Positioned(
-                                  left: 0,
-                                  top: 0,
-                                  child: Container(
-                                    width: 190,
-                                    height: 150,
-                                    decoration: ShapeDecoration(
-                                      color: const Color(0xFFFFFDF5) /* color-card */,
-                                      shape: RoundedRectangleBorder(
-                                        side: BorderSide(
-                                          width: 3,
-                                          color: const Color(0xFF7A5233) /* color-border */,
-                                        ),
-                                        borderRadius: BorderRadius.circular(22),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 66,
-                                  top: 21,
-                                  child: Container(
-                                    width: 58,
-                                    height: 58,
-                                    child: Image.asset(
-                                      widget.game.currentOrder!.ingredients[2].imagePath, 
-                                      fit: BoxFit.contain,
-                                    ),
-                                  ),
-                                ),
-                                Positioned(
-                                  left: 0,
-                                  top: 83,
-                                  width: 190,
-                                  child: Text(
-                                    '${widget.game.currentOrder?.ingredients[2].name ?? ""}',
-                                    style: TextStyle(
-                                      color: const Color(0xFF4A3222) /* color-text */,
-                                      fontSize: widget.game.isLargeFont ? 42 : 34,
-                                      fontFamily: 'Noto Serif TC',
-                                      fontWeight: FontWeight.w700,
-                                      height: 1.35,
-                                    ),
-                                    textAlign: TextAlign.center,
-                                  ),
-                                ),
-                              ],
-                            ),
+                            ],
                           ),
                         ),
                       ],

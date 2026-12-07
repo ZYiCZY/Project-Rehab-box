@@ -280,16 +280,10 @@ class _FindGameCardState extends State<FindGameCard> {
           ),
       ]),
     );
-    final back = Container(
-      width: w,
-      height: h,
-      decoration: BoxDecoration(color: const Color(0xFFA9783F), borderRadius: BorderRadius.circular(20), border: Border.all(color: const Color(0xFF7A5233), width: 3)),
-      child: Container(
-        margin: const EdgeInsets.all(10),
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFFFFFDF5).withValues(alpha: .6), width: 2)),
-        alignment: Alignment.center,
-        child: const Text('？', style: TextStyle(color: Color(0xFFFFFDF5), fontSize: 44, fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700)),
-      ),
+    // 牌背：用 Figma「美術素材與匯出」頁的 obj_card_back（糖果紙圖案），每張一模一樣
+    final back = ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Image.asset('lib/assets/images/obj_card_back.png', width: w, height: h, fit: BoxFit.fill),
     );
     return GestureDetector(
       onTap: () => _onIngredientTap(index),

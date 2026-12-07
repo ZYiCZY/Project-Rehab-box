@@ -236,7 +236,8 @@ class FindRecipeMenu extends StatelessWidget {
                             game.overlays.add('FindRecipeDetail');
                           },
                           child: Container(
-                            width: 270,
+                            // 12/7：菜變多（4 道以上）時卡片變窄，一排排得下
+                            width: game.allRecipes.length > 3 ? 205 : 270,
                             height: 295,
                             decoration: BoxDecoration(
                               border: Border.all(color: const Color(0xFF7A5233)),
@@ -248,11 +249,11 @@ class FindRecipeMenu extends StatelessWidget {
                                 // 菜圖
                                 Opacity(
                                   opacity: isUnlocked ? 1.0 : 0.3,
-                                  child: Image.asset(isUnlocked ? recipe.dishImagePath : recipe.recipeImagePath, width: 230, height: 160), // 12/7：收錄後顯示彩色的菜圖
+                                  child: Image.asset(isUnlocked ? recipe.dishImagePath : recipe.recipeImagePath, width: game.allRecipes.length > 3 ? 180 : 230, height: 160), // 12/7：收錄後顯示彩色的菜圖
                                 ),
                                 const SizedBox(height: 10),
                                 // 菜名
-                                Text(
+                                FittedBox(fit: BoxFit.scaleDown, child: Text(
                                   recipe.name,
                                   textAlign: TextAlign.center,
                                     style: TextStyle(
@@ -262,9 +263,9 @@ class FindRecipeMenu extends StatelessWidget {
                                       fontWeight: FontWeight.w700,
                                       height: 1.35,
                                     ),
-                                ),
-                                // 狀態文字
-                                Text(
+                                )),
+                                // 狀態文字（卡片變窄時整行縮小，不會被切掉）
+                                FittedBox(fit: BoxFit.scaleDown, child: Text(
                                   isUnlocked ? '已收錄・完成 ${recipe.completedCount} 次' : '尚未完成',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
@@ -274,7 +275,7 @@ class FindRecipeMenu extends StatelessWidget {
                                     fontWeight: FontWeight.w500,
                                     height: 1.45,
                                   ),
-                                ),
+                                )),
                               ],
                             ),
                           ),

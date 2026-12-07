@@ -48,6 +48,11 @@ class MyStoreGame extends FlameGame {
     Ingredient(name: '豆腐', imagePath: 'lib/assets/images/food_tofu.png'), 
     Ingredient(name: '茄子', imagePath: 'lib/assets/images/food_eggplant.png'),
     Ingredient(name: '玉米', imagePath: 'lib/assets/images/food_corn.png'),
+    // 12/7 從 Figma「原始素材圖」裁出來的（同一套畫風）
+    Ingredient(name: '青江菜', imagePath: 'lib/assets/images/food_bokchoy.png'),
+    // 不是食材、只當翻牌的干擾牌（店裡本來就有的東西）；湊滿 12 種才能開 12 張牌
+    Ingredient(name: '種子袋', imagePath: 'lib/assets/images/item_seed_bag.png'),
+    Ingredient(name: '澆水壺', imagePath: 'lib/assets/images/item_watering_can.png'),
   ];
   
   // 食譜資料庫
@@ -87,6 +92,17 @@ class MyStoreGame extends FlameGame {
         Ingredient(name: '香菇', imagePath: 'lib/assets/images/food_mushroom.png'),
       ],
       description: '經典家常菜，簡單又美味。'
+    ),
+    // 12/7 新增：菜圖從 Figma「原始素材圖」裁出來；一道菜要找幾樣不一定是 3 樣
+    Recipe(
+      id: '004',
+      name: '炒青江菜',
+      dishImagePath: 'lib/assets/images/dish_bokchoy.png',
+      recipeImagePath: 'lib/assets/images/recipe_bokchoy.png',
+      ingredients: [
+        Ingredient(name: '青江菜', imagePath: 'lib/assets/images/food_bokchoy.png'),
+      ],
+      description: '自己種的青江菜，清炒最對味。'
     ),
   ];
 
