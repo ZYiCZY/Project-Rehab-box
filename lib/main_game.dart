@@ -17,8 +17,8 @@ class MyStoreGame extends FlameGame {
   int perfectStreak = 0;
   DateTime? memorizeStart;
   double memorizeSeconds = 0;
-  /// 配對翻牌：牌上只有這道菜的食材，難度目前只有兩級（看的時候有字／只有圖）
-  int get maxFindLevel => 2;
+  /// 配對翻牌：3 → 4 → 5 → 6 → 8 對（牌上只有這道菜的食材，份量變多）
+  int get maxFindLevel => 5;
   int roundPairs = 3; // 這一局有幾對（升降級門檻跟著牌數調整）
   DateTime? cardStart;
   int roundWrong = 0;
@@ -102,7 +102,7 @@ class MyStoreGame extends FlameGame {
       if (raw == null) return;
       final d = jsonDecode(raw) as Map<String, dynamic>;
       currentDay = d['day'] ?? 1;
-      findLevel = ((d['findLevel'] ?? 1) as int).clamp(1, maxFindLevel); // 12/7 難度改成兩級，舊存檔的高級數收回來
+      findLevel = ((d['findLevel'] ?? 1) as int).clamp(1, maxFindLevel);
       perfectStreak = d['perfectStreak'] ?? 0;
       isLargeFont = d['largeFont'] ?? true;
       isSoundOn = d['sound'] ?? true;

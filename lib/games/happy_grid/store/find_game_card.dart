@@ -96,21 +96,37 @@ class _FindGameCardState extends State<FindGameCard> {
   // ===== 配對翻牌（12/7 定案）=====
   // 玩法：先全部翻開給長者看，按「我記好了」全部蓋起來（牌背一模一樣）；
   //       一次翻兩張，一樣就配對成功、留著不蓋；不一樣就亮一下再蓋回去。全部配完，這道菜就煮得出來。
-  // 牌上只有這道菜要用的食材（每樣兩張），所以一道菜幾樣食材就是幾對；食譜最少 3 樣。
-  // 難度（findLevel）：第 1 級看的時候有圖有字；第 2 級只有圖。要再往上加，要有食材更多的菜（見修改說明）。
+  // 牌上只有這道菜要用的食材。牌要變多時不加別的東西，而是「份量」變多：
+  //   例如番茄炒蛋要 2 顆番茄、2 顆蛋、1 把蔥 → 番茄 2 對、雞蛋 2 對、蔥 1 對（同一種食材任兩張都能配）。
+  // 難度（findLevel，最少 6 張、越來越多）：
+  //   第 1 級：3 對（6 張，3×2）　第 2 級：4 對（8 張，4×2）　第 3 級：5 對（10 張，5×2）
+  //   第 4 級：6 對（12 張，4×3）　第 5 級：8 對（16 張，4×4）；第 3 級起看的時候只有圖、沒有字
   // 提醒：文獻整理裡「翻牌配對」沒有找到訓練效果的研究，報告只能寫「長者玩得來」，不能寫有效。
-  int get pairCount => neededCount;
-  int get cardCount => pairCount * 2;
+  int get pairCount {
+    final want = const {1: 3, 2: 4, 3: 5, 4: 6, 5: 8}[widget.game.findLevel] ?? 3;
+    return want < neededCount ? neededCount : want;
+  }
+  int get cardCount => gridItems.isEmpty ? pairCount * 2 : gridItems.length;
   int get cols => switch (cardCount) { <= 6 => 3, 10 => 5, _ => 4 };
   double get cardW => ((600 - 14 * (cols - 1)) / cols).floorToDouble();
   double get cardH => switch (cardCount) { <= 10 => 150, <= 12 => 112, _ => 82 };
-  bool get showNames => widget.game.findLevel < 2;
+  bool get showNames => widget.game.findLevel < 3;
   int get neededCount => widget.game.currentOrder!.ingredients.length;
   int get pairsLeft => cardState.where((s) => s != 2).length ~/ 2;
 
+  /// 這道菜每樣食材要幾份（每份＝一對牌）：先每樣 1 份，多出來的份量平均隨機分下去
+  static Map<String, int> portions = {};
+
   void _generateGridItems() {
     final kinds = widget.game.currentOrder!.ingredients;
-    gridItems = [...kinds, ...kinds]..shuffle();
+    portions = {for (final k in kinds) k.name: 1};
+    final extra = pairCount - kinds.length;
+    final order = [...kinds]..shuffle();
+    for (int i = 0; i < extra; i++) {
+      final k = order[i % order.length];
+      portions[k.name] = portions[k.name]! + 1;
+    }
+    gridItems = [for (final k in kinds) for (int n = 0; n < portions[k.name]! * 2; n++) k]..shuffle();
     cardState = List.filled(gridItems.length, 0);
     openCards = [];
   }
@@ -173,7 +189,11 @@ class _FindGameCardState extends State<FindGameCard> {
         Feel.sfx(widget.game, left == 0 ? 'clear' : 'correct');
         currentFeedback = left == 0
             ? '太棒了！全部配對完成，可以煮${widget.game.currentOrder!.name}了！'
-            : '配對成功！${item.name}找到了，還剩 $left 對。';
+            : () {
+                final need = portions[item.name] ?? 1;
+                final got = [for (int i = 0; i < gridItems.length; i++) if (gridItems[i].name == item.name && cardState[i] == 2) i].length ~/ 2;
+                return need > 1 ? '配對成功！${item.name}要 $need 份，已經有 $got 份，還剩 $left 對。' : '配對成功！${item.name}找到了，還剩 $left 對。';
+              }();
         Feel.say(widget.game, currentFeedback);
       });
       if (pairsLeft == 0) {
