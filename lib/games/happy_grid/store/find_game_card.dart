@@ -1,4 +1,4 @@
-// 【負責人：朱俞璇】
+// 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/games/happy_grid/store/recipe_data.dart'; 

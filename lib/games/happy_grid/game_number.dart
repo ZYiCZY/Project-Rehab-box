@@ -1,4 +1,4 @@
-// 【負責人：朱俞璇】
+// 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 // 新增：數字順序記憶（3×3 九宮格）——照 Figma「Number Memory Game (3x3)」頁面與 Dev Handoff Spec 實作
 // 畫面：00 Intro → 01 Memorize → 02 Recall → 03 Wrong tap → 03b Lives Used Up → 04a/04b Round Clear → 05 Session Summary
 import 'dart:async';
