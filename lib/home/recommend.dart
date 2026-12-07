@@ -33,8 +33,7 @@ class Recommend {
     'GameBalloon': 'balloon',
   };
   static const _grid = ['GameNumber', 'GameMole'];
-  // 吹氣熱氣球先不排（報告寫 6 款）；gameKey 留著，舊紀錄才讀得到
-  static const _others = ['GameTea', 'GamePuzzle', 'GameBreath'];
+  static const _others = ['GameTea', 'GamePuzzle', 'GameBreath', 'GameBalloon'];
   static bool _isBreath(String id) => id == 'GameBreath' || id == 'GameBalloon';
 
   static String _since(String k) {

@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/device_input.dart';
 import 'package:mystore/core/feel.dart';
+import 'package:mystore/core/adaptive.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
@@ -21,6 +22,7 @@ class GameBalloon extends StatefulWidget {
 class _Star {
   double x, y;
   bool got = false;
+  bool judged = false; // 已經算過「收到／沒收到」（給自動難度用）
   _Star(this.x, this.y);
 }
 
@@ -37,6 +39,15 @@ class _GameBalloonState extends State<GameBalloon> {
   String say = '對著手機麥克風吐氣，熱氣球就會往上飛。輕輕吹飛低低的，用力吹飛高高的，去收集星星！';
   double nextStar = 1.5;
 
+  // 12/7 新增：自動難度（共用 Adaptive：收到星星算對、漏掉算錯；連對 3 顆升一級、漏掉降一級）
+  // 第 1 級：星星只在低、中兩種高度，飛得慢、間隔長、範圍寬；第 5 級：低中高三種、快、間隔短、範圍窄
+  int get lv => Adaptive.level('balloon').clamp(1, 5);
+  double get starSpeed => [.12, .14, .16, .19, .22][lv - 1];
+  double get starGap => [3.2, 2.8, 2.5, 2.2, 1.9][lv - 1];
+  double get catchRange => [.18, .15, .13, .11, .09][lv - 1];
+  List<double> get heights => switch (lv) { 1 => [.25, .5], 2 => [.25, .5, .7], 5 => [.2, .5, .85], _ => [.25, .5, .8] };
+  int startLevel = 1;
+
   @override
   void dispose() {
     loop?.cancel();
@@ -51,6 +62,7 @@ class _GameBalloonState extends State<GameBalloon> {
     say = mic ? '開始囉！慢慢吐氣讓熱氣球飛起來～' : '這台裝置拿不到麥克風，先用「按住＝吐氣」按鈕玩。';
     Feel.say(widget.game, '開始囉，慢慢吐氣讓熱氣球飛起來');
     phase = 'play';
+    startLevel = lv;
     last = DateTime.now();
     loop = Timer.periodic(const Duration(milliseconds: 33), (_) => tick());
     setState(() {});
@@ -81,18 +93,23 @@ class _GameBalloonState extends State<GameBalloon> {
     // 星星：低、中、高三種高度，讓人練習輕吹和用力吹
     nextStar -= dt;
     if (nextStar <= 0 && t < total - 3) {
-      final lvls = [.25, .5, .8];
-      stars.add(_Star(1.05, lvls[rnd.nextInt(3)]));
+      final hs = heights;
+      stars.add(_Star(1.05, hs[rnd.nextInt(hs.length)]));
       seen++;
-      nextStar = 2.6;
+      nextStar = starGap;
     }
     for (final s in stars) {
-      s.x -= dt * .16;
-      if (!s.got && (s.x - .28).abs() < .05 && (s.y - h).abs() < .12) {
+      s.x -= dt * starSpeed;
+      if (!s.got && !s.judged && (s.x - .28).abs() < .05 && (s.y - h).abs() < catchRange) {
         s.got = true;
+        s.judged = true;
         got++;
         Feel.sfx(widget.game, 'star');
         say = got % 3 == 0 ? '好厲害，已經收集 $got 顆星星！' : say;
+        if (Adaptive.answer('balloon', correct: true, maxLevel: 5) > 0) say = '升級了！星星會飛快一點喔～';
+      } else if (!s.judged && s.x < .28 - .05) {
+        s.judged = true; // 星星飛過去了沒收到
+        if (Adaptive.answer('balloon', correct: false, maxLevel: 5) < 0) say = '沒關係，星星放慢一點，慢慢吹～';
       }
     }
     stars.removeWhere((s) => s.x < -.1);
@@ -111,11 +128,12 @@ class _GameBalloonState extends State<GameBalloon> {
     showResult(widget.game, 'balloon', '熱氣球回家了！', [
       ['收集星星', '$got／$seen 顆'],
       ['最長一口氣', '$b 秒'],
-      ['飛行時間', '${total.round()} 秒'],
+      ['難度', startLevel == lv ? '第 $lv 級' : '第 $startLevel → $lv 級'],
       ['操作方式', mic ? '麥克風' : '按鈕'],
     ], {
       'got': got,
-      'best': b
+      'best': b,
+      'level': lv
     }, (p) {
       if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
       if (got > (p['got'] as int? ?? 0)) return '比上次多收集了 ${got - (p['got'] as int)} 顆星星！';

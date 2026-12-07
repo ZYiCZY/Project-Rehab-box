@@ -21,7 +21,7 @@ void openGame(MyStoreGame g, String id) {
   g.overlays.add(id);
 }
 
-const gameTitles = {'GameNumber': '數字記憶', 'GameMole': '記憶打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '三球呼吸', 'GameBalloon': '吹氣熱氣球'};
+const gameTitles = {'GameNumber': '數字記憶', 'GameMole': '節奏打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '三球呼吸', 'GameBalloon': '吹氣熱氣球'};
 
 class HubMenu extends StatefulWidget {
   final MyStoreGame game;
@@ -319,7 +319,7 @@ class _HubMenuState extends State<HubMenu> {
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('自己選遊戲 ›', style: ts(g, 30, w: FontWeight.w900, serif: true)),
-                    Text('六個遊戲都在這裡', style: ts(g, 18, color: C.muted)),
+                    Text('七個遊戲都在這裡', style: ts(g, 18, color: C.muted)),
                   ]),
                 ),
               ]),
@@ -419,7 +419,7 @@ class _GridChooser extends StatelessWidget {
               openGame(g, 'GameNumber');
             }),
             const SizedBox(height: 18),
-            BigBtn(g, '記憶打地鼠', width: 440, onTap: () {
+            BigBtn(g, '節奏打地鼠', width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               openGame(g, 'GameMole');
@@ -746,7 +746,7 @@ class _HolePainter extends CustomPainter {
   bool shouldRepaint(covariant _HolePainter o) => o.hole != hole;
 }
 
-/// 自己選遊戲（另一頁）：6 個遊戲直接獨立呈現，點一下就進去，不做二層分類（N8 減少選單深度）
+/// 自己選遊戲（另一頁）：7 個遊戲直接獨立呈現，點一下就進去，不做二層分類（N8 減少選單深度）
 class GamePicker extends StatelessWidget {
   final MyStoreGame game;
   const GamePicker({super.key, required this.game});
@@ -793,26 +793,27 @@ class GamePicker extends StatelessWidget {
           right: 0,
           top: 112,
           child: Column(children: [
-            // 三個動腦一排、動手和呼吸一排；每張一樣大
+            // 上排四個動腦、下排動手和呼吸
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '巷口柑仔店', '找食材', Image.asset('lib/assets/images/food_tomato.png'), () {
+              card(context, '巷口柑仔店', '食材翻牌', Image.asset('lib/assets/images/food_tomato.png'), () {
                 HubStore.queue = [];
                 g.overlays.clear();
                 g.overlays.add('MainMenu');
-              }, width: 280),
-              const SizedBox(width: 22),
-              card(context, '數字記憶', '依序點數字', const _NumberIcon(), () => start('GameNumber'), width: 280),
-              const SizedBox(width: 22),
-              card(context, '記憶打地鼠', '反應與記憶', const _MoleIcon(), () => start('GameMole'), width: 280),
+              }),
+              const SizedBox(width: 18),
+              card(context, '數字記憶', '依序點數字', const _NumberIcon(), () => start('GameNumber')),
+              const SizedBox(width: 18),
+              card(context, '節奏打地鼠', '跟著節拍打', const _MoleIcon(), () => start('GameMole')),
+              const SizedBox(width: 18),
+              card(context, '懷舊拼圖', '老照片回憶', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle')),
             ]),
             const SizedBox(height: 22),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '懷舊拼圖', '老照片回憶', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle'), width: 280),
-              const SizedBox(width: 22),
               card(context, '泡茶', '手部穩定', Image.asset('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
               const SizedBox(width: 22),
               card(context, '三球訓練器', '慢慢吐氣', const _MiniSpiro(), () => start('GameBreath'), width: 280),
-              // 吹氣熱氣球先藏起來（報告寫 6 款）；程式還在，要用時在這裡加回 card(context, '吹氣熱氣球', ...)
+              const SizedBox(width: 22),
+              card(context, '吹氣熱氣球', '吹氣收星星', const _BalloonIcon(), () => start('GameBalloon'), width: 280),
             ]),
           ]),
         ),
@@ -876,4 +877,40 @@ class _MoleIcon extends StatelessWidget {
       ]),
     );
   }
+}
+
+
+/// 熱氣球的圖標：畫的熱氣球（原本是 emoji，每台手機長得不一樣）
+class _BalloonIcon extends StatelessWidget {
+  const _BalloonIcon();
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: const Size(96, 110), painter: _BalloonPainter());
+}
+
+class _BalloonPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    final r = Rect.fromCenter(center: Offset(w / 2, h * .36), width: w * .8, height: h * .66);
+    c.drawOval(r, Paint()..color = const Color(0xFFD94A3B));
+    // 直條紋
+    c.save();
+    c.clipPath(Path()..addOval(r));
+    final stripe = Paint()..color = const Color(0xFFE3A72F);
+    c.drawRect(Rect.fromLTWH(w * .4, 0, w * .2, h), stripe);
+    c.drawOval(Rect.fromCenter(center: Offset(w / 2, h * .36), width: w * .5, height: h * .66), Paint()
+      ..color = const Color(0x33FFFFFF)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3);
+    c.restore();
+    final rope = Paint()
+      ..color = const Color(0xFF7A5233)
+      ..strokeWidth = 2.5;
+    c.drawLine(Offset(w * .34, h * .64), Offset(w * .4, h * .8), rope);
+    c.drawLine(Offset(w * .66, h * .64), Offset(w * .6, h * .8), rope);
+    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * .36, h * .8, w * .28, h * .16), const Radius.circular(4)), Paint()..color = const Color(0xFF8A5A2B));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
 }

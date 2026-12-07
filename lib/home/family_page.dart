@@ -21,7 +21,7 @@ import 'package:mystore/home/memory_short.dart';
 
 const _games = [
   ['number', '數字記憶'],
-  ['mole', '記憶打地鼠'],
+  ['mole', '節奏打地鼠'],
   ['tea', '泡茶'],
   ['puzzle', '懷舊拼圖'],
   ['breath', '三球呼吸'],

@@ -147,18 +147,19 @@ class MyStoreGame extends FlameGame {
       'hint': roundHint,
     });
     levelMessage = null;
-    if (roundWrong == 0 && roundHint == 0) {
+    // 12/7 改成翻牌：翻牌本來就會配錯幾次，所以「配錯 1 次以內、沒看提示」算順利；配錯 4 次以上才降級
+    if (roundWrong <= 1 && roundHint == 0) {
       perfectStreak++;
       if (perfectStreak >= 2 && findLevel < 3) {
         findLevel++;
         perfectStreak = 0;
-        levelMessage = '阿嬤好厲害！下次的貨架要更仔細看喔～';
+        levelMessage = '好厲害！這次牌變多了，';
       }
     } else {
       perfectStreak = 0;
-      if (roundWrong >= 2 && findLevel > 1) {
+      if (roundWrong >= 4 && findLevel > 1) {
         findLevel--;
-        levelMessage = '下次的貨架簡單一點，慢慢來～';
+        levelMessage = '這次牌少一點，慢慢來。';
       }
     }
     saveProgress();

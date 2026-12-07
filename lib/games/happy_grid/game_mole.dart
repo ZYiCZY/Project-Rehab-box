@@ -1,7 +1,10 @@
 // 【負責人：朱俞璇】
-// 新增：記憶打地鼠（老師 10/1 提的「反應＋記憶」二合一）
-// 先打：地鼠一隻一隻冒出來，看到就點（練反應）
-// 再記：地鼠全部躲起來後，問「紅帽地鼠剛剛從哪個洞出來？」（練記憶）
+// 節奏打地鼠（12/7 由「記憶打地鼠」改成報告寫的版本；舊版在 git 紀錄裡）
+// 玩法：跟著「咚、咚」的鼓聲，地鼠在鼓聲響的時候冒出來；冒出來的前一拍，洞口會先露出帽子提醒。
+// 練的是反應力、手眼協調，以及跟上節拍（預期下一拍）。
+// 難度 1–5 級（共用 Adaptive：這一回打到 75% 以上算「對」、不到 50% 算「錯」，中間不變）：
+//   速度每分鐘 48→72 拍；洞從 3 個（中間一排）→ 5 個 → 9 個；地鼠越來越密；停留時間 0.9→0.7 拍。
+// 不扣分、沒打到也不會出局。
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -61,23 +64,35 @@ class GameMole extends StatefulWidget {
 class _GameMoleState extends State<GameMole> {
   final rnd = Random();
   static const rounds = 5;
+  static const beatsPerRound = 8;
   int round = 0;
-  String phase = 'intro'; // intro / pop / hide / ask / feedback
-  Map<int, int> placed = {}; // 洞 -> 地鼠種類
-  int? showingHole; // 打的階段：目前冒出來的洞
+  String phase = 'intro'; // intro / count / play
+  String say = '跟著「咚、咚」的鼓聲，地鼠會在鼓聲響的時候冒出來。洞口先露出帽子的時候準備好，咚一聲就打下去！';
+  int? upHole; // 這一拍冒出來的洞
+  int? warnHole; // 下一拍要冒出來的洞（先露出帽子）
+  int upKind = 0, warnKind = 0;
   bool whacked = false;
-  int? askKind;
-  int? revealGood, revealBad;
-  String say = '地鼠會一隻一隻冒出來，看到就點牠！每回合玩法不一樣：記位置、只打紅帽、記順序。';
-  Completer<int>? tapWait;
-  DateTime? popAt;
+  String? burst; // 打到時洞上方的字
+  int? earlyHole; // 鼓聲前一點點就先打了（也算準時）
+  DateTime? beatAt; // 這一拍的時間
+  DateTime? nextBeatAt;
+  int countdown = 0;
+  bool flash = false; // 鼓跳一下
+  int hits = 0, pops = 0, onBeat = 0;
   final reaction = <double>[];
-  int hits = 0, pops = 0, memRight = 0, memTotal = 0;
   bool alive = true;
 
   int get lv => Adaptive.level('mole').clamp(1, 5);
-  int get nMoles => [2, 3, 3, 4, 4][lv - 1];
-  int get showMs => [1800, 1800, 1400, 1400, 1100][lv - 1];
+  int get bpm => [48, 54, 60, 66, 72][lv - 1];
+  double get stay => [.9, .9, .9, .8, .7][lv - 1];
+  List<int> get activeHoles => switch (lv) { 1 => [3, 4, 5], 2 => [1, 3, 4, 5, 7], _ => List.generate(9, (i) => i) };
+  List<int> get pattern => const [
+        [1, 0, 1, 0, 1, 0, 1, 0],
+        [1, 0, 1, 1, 0, 1, 1, 0],
+        [1, 1, 1, 0, 1, 1, 1, 0],
+        [1, 1, 1, 1, 1, 1, 1, 0],
+        [1, 1, 1, 1, 1, 1, 1, 1],
+      ][lv - 1];
 
   @override
   void dispose() {
@@ -87,199 +102,185 @@ class _GameMoleState extends State<GameMole> {
 
   Future<void> wait(int ms) => Future.delayed(Duration(milliseconds: ms));
 
-  // 三種玩法輪流出現，每天玩起來不一樣
-  static const modes = ['where', 'red', 'order', 'where', 'order'];
-  static const modeName = {'where': '記位置', 'red': '只打紅帽', 'order': '記順序'};
-  String mode = 'where';
-  int redHits = 0, redTotal = 0, redFalse = 0;
-  final placedOrder = <int>[];
-
-  Future<void> popMoles(List<int> holes, List<int> kinds, int count) async {
-    for (int k = 0; k < count && alive; k++) {
-      final hole = holes[k];
-      placed[hole] = kinds[k];
-      placedOrder.add(hole);
-      setState(() {
-        showingHole = hole;
-        whacked = false;
-      });
-      Feel.sfx(widget.game, 'pop');
-      popAt = DateTime.now();
-      pops++;
-      if (mode == 'red' && kinds[k] == 0) redTotal++;
-      await wait(showMs);
-      if (!alive) return;
-      setState(() => showingHole = null);
-      await wait(350);
-    }
+  void _beat() {
+    Feel.sfx(widget.game, 'beat');
+    setState(() => flash = true);
+    Future.delayed(const Duration(milliseconds: 140), () {
+      if (alive && mounted) setState(() => flash = false);
+    });
   }
 
   Future<void> play() async {
     final g = widget.game;
     while (round < rounds && alive) {
       round++;
-      mode = modes[(round - 1) % modes.length];
-      final holes = List.generate(9, (i) => i)..shuffle(rnd);
-      placed = {};
-      placedOrder.clear();
-      bool allRight = true;
-      final intro = {
-        'where': '看到地鼠就點牠！等一下要記得牠們從哪個洞出來。',
-        'red': '這回合只打「紅帽」地鼠！其他顏色的不要打喔。',
-        'order': '看到地鼠就點牠！等一下要照牠們出來的順序，再點一次洞。',
-      }[mode]!;
-      setState(() {
-        phase = 'title';
-        say = intro;
-        revealGood = revealBad = null;
-      });
-      Feel.say(g, intro);
-      await wait(2600);
-      setState(() => phase = 'pop');
-      if (mode == 'red') {
-        // 只打紅帽：抑制控制（像 Stroop），紅帽約一半
-        final prevFalse = redFalse;
-        final count = nMoles + 3;
-        final kinds = List.generate(count, (k) => rnd.nextDouble() < .5 ? 0 : 1 + rnd.nextInt(3));
-        final hs = List.generate(count, (k) => rnd.nextInt(9));
-        for (int k = 0; k < count && alive; k++) {
-          placed = {hs[k]: kinds[k]};
-          await popMoles([hs[k]], [kinds[k]], 1);
-        }
-        placed = {};
-        if (redFalse > prevFalse) allRight = false;
-      } else {
-        final kinds = List.generate(4, (i) => i)..shuffle(rnd);
-        await popMoles(holes, kinds, nMoles);
-        setState(() {
-          phase = 'hide';
-          say = mode == 'where' ? '地鼠都躲起來了！想一想，誰從哪個洞出來？' : '地鼠都躲起來了！照剛才出來的順序點洞。';
-        });
-        Feel.say(g, say);
-        await wait(1600);
-        final asks = mode == 'where' ? (placed.entries.toList()..shuffle(rnd)) : placedOrder.map((h) => MapEntry(h, placed[h]!)).toList();
-        for (int q = 0; q < asks.length; q++) {
-          final e = asks[q];
-          if (!alive) return;
-          tapWait = Completer<int>();
-          setState(() {
-            phase = 'ask';
-            askKind = e.value;
-            revealGood = revealBad = null;
-            say = mode == 'where' ? '「${moleKinds[e.value][0]}地鼠」剛剛從哪個洞出來？' : '第 ${q + 1} 隻出來的地鼠在哪個洞？';
-          });
-          if (q == 0 || mode == 'where') Feel.say(g, say);
-          final pick = await tapWait!.future;
-          memTotal++;
-          final ok = pick == e.key;
-          if (ok) {
-            memRight++;
-            Feel.sfx(g, 'correct');
-          } else {
-            Feel.sfx(g, 'wrong');
-            allRight = false;
-          }
-          setState(() {
-            phase = 'feedback';
-            revealGood = e.key;
-            revealBad = ok ? null : pick;
-            say = ok ? '對了！記得真清楚～' : '沒關係！牠是從亮綠色的洞出來的喔';
-          });
-          await wait(1300);
-        }
+      final beatMs = (60000 / bpm).round();
+      final holes = activeHoles;
+      final pat = pattern;
+      // 每一拍要冒的洞（不會連續同一個洞）
+      final targets = <int>[];
+      for (int k = 0; k < beatsPerRound; k++) {
+        int h;
+        do {
+          h = holes[rnd.nextInt(holes.length)];
+        } while (targets.isNotEmpty && h == targets.last && holes.length > 1);
+        targets.add(h);
       }
-      if (allRight) Feel.sfx(g, 'clear');
-      // 統一使用共用自適應難度（C01、C02、A09）：答錯降 1 級、連對 3 回合升 1 級
-      Adaptive.answer('mole', correct: allRight, maxLevel: 5);
+      final kinds = List.generate(beatsPerRound, (_) => rnd.nextInt(4));
+      setState(() {
+        phase = 'count';
+        say = '第 $round 回，先聽節拍：預備——';
+        upHole = warnHole = null;
+      });
+      Feel.say(g, '第 $round 回，先聽節拍');
+      await wait(1800);
+      if (!alive) return;
+      // 先數 4 拍讓長者抓到速度；最後一拍，第一隻地鼠的洞口先露出帽子
+      for (int k = 0; k < 4 && alive; k++) {
+        _beat();
+        setState(() {
+          countdown = 4 - k;
+          if (k == 3 && pat[0] == 1) {
+            warnHole = targets[0];
+            warnKind = kinds[0];
+          }
+        });
+        nextBeatAt = DateTime.now().add(Duration(milliseconds: beatMs));
+        await wait(beatMs);
+      }
+      if (!alive) return;
+      setState(() {
+        phase = 'play';
+        say = '咚一聲就打！';
+      });
+      int rHits = 0, rPops = 0;
+      for (int k = 0; k < beatsPerRound && alive; k++) {
+        beatAt = DateTime.now();
+        nextBeatAt = beatAt!.add(Duration(milliseconds: beatMs));
+        _beat();
+        final hasNext = k + 1 < beatsPerRound && pat[k + 1] == 1;
+        setState(() {
+          burst = null;
+          whacked = false;
+          upHole = pat[k] == 1 ? targets[k] : null;
+          upKind = kinds[k];
+          warnHole = hasNext ? targets[k + 1] : null;
+          warnKind = hasNext ? kinds[k + 1] : 0;
+        });
+        final before = hits;
+        if (upHole != null) {
+          pops++;
+          rPops++;
+          if (earlyHole == upHole) _hit(early: true); // 鼓聲前一點點就先打到了
+        }
+        earlyHole = null;
+        final upMs = (beatMs * stay).round();
+        await wait(upMs);
+        if (!alive) return;
+        rHits += hits - before;
+        setState(() => upHole = null);
+        await wait(beatMs - upMs);
+      }
+      if (!alive) return;
+      // 這一回的表現決定難度：75% 以上算對（連對 3 回升級）；不到一半降一級；中間不變
+      final rate = rPops == 0 ? 1.0 : rHits / rPops;
+      String msg = rate >= .75 ? '這一回打到 $rHits／$rPops 隻，好厲害！' : (rate >= .5 ? '打到 $rHits／$rPops 隻，很不錯！' : '打到 $rHits／$rPops 隻，沒關係，慢慢來。');
+      int change = 0;
+      if (rate >= .75) change = Adaptive.answer('mole', correct: true, maxLevel: 5);
+      if (rate < .5) change = Adaptive.answer('mole', correct: false, maxLevel: 5);
+      if (change > 0) msg = '$msg 下一回節拍快一點囉！';
+      if (change < 0) msg = '$msg 下一回我們放慢一點。';
+      setState(() {
+        upHole = warnHole = null;
+        say = msg;
+      });
+      Feel.say(g, msg);
+      await wait(2400);
     }
     if (!alive) return;
+    final hitPct = pops == 0 ? 0 : (hits * 100 / pops).round();
+    final beatPct = hits == 0 ? 0 : (onBeat * 100 / hits).round();
     final avgRt = reaction.isEmpty ? 0.0 : reaction.reduce((a, b) => a + b) / reaction.length;
-    final acc = memTotal == 0 ? 0 : (memRight * 100 / memTotal).round();
     showResult(widget.game, 'mole', '打地鼠完成！', [
       ['打到地鼠', '$hits／$pops 隻'],
+      ['跟上節拍', hits == 0 ? '—' : '$beatPct%'],
       ['平均反應', reaction.isEmpty ? '—' : '${avgRt.toStringAsFixed(2)} 秒'],
-      ['記得位置／順序', '$memRight／$memTotal 隻'],
-      ['只打紅帽', redTotal == 0 ? '—' : '打中 $redHits／$redTotal，誤打 $redFalse'],
+      ['速度', '每分鐘 $bpm 拍（第 $lv 級）'],
     ], {
-      'acc': acc,
+      'acc': hitPct,
+      'beat': beatPct,
       'rt': double.parse(avgRt.toStringAsFixed(2)),
       'level': lv
     }, (p) {
       if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
-      if (acc > (p['acc'] ?? 0)) return '記憶比上次進步了 ${acc - (p['acc'] as int)}%！';
-      if (reaction.isNotEmpty && avgRt < (p['rt'] ?? 99)) return '反應比上次快了 ${((p['rt'] as num) - avgRt).toStringAsFixed(2)} 秒！';
+      if (hitPct > (p['acc'] as num? ?? 0)) return '打到的比上次多了 ${hitPct - (p['acc'] as num).round()}%！';
+      if (beatPct > (p['beat'] as num? ?? 0)) return '節拍比上次準了 ${beatPct - (p['beat'] as num).round()}%！';
       return '跟上次差不多，每天練習都算數！';
     });
   }
 
+  void _hit({bool early = false}) {
+    final rt = early ? 0.0 : DateTime.now().difference(beatAt!).inMilliseconds / 1000;
+    final ok = early || rt <= .3; // 鼓聲前後 0.3 秒內算「跟上節拍」
+    hits++;
+    if (ok) onBeat++;
+    if (!early) reaction.add(rt);
+    Feel.sfx(widget.game, 'whack');
+    setState(() {
+      whacked = true;
+      burst = ok ? '剛好！' : '打到了！';
+    });
+  }
+
   void onHole(int i) {
-    if (phase == 'pop' && i == showingHole && !whacked) {
-      final rt = DateTime.now().difference(popAt!).inMilliseconds / 1000;
-      final kind = placed[i];
-      if (mode == 'red' && kind != 0) {
-        redFalse++;
-        Feel.sfx(widget.game, 'wrong');
-        setState(() {
-          whacked = true;
-          say = '這隻不是紅帽喔～只打紅帽的';
-        });
-        return;
-      }
-      reaction.add(rt);
-      hits++;
-      if (mode == 'red') redHits++;
-      Feel.sfx(widget.game, 'whack');
-      setState(() {
-        whacked = true;
-        say = rt < .8 ? '好快！' : '打到了！';
-      });
-    } else if (phase == 'ask' && tapWait != null && !tapWait!.isCompleted) {
-      tapWait!.complete(i);
+    if (phase != 'play') return;
+    if (upHole == i && !whacked) {
+      _hit();
+      return;
+    }
+    // 下一拍的洞：鼓聲前 0.3 秒內先打，也算準時
+    if (warnHole == i && nextBeatAt != null && nextBeatAt!.difference(DateTime.now()).inMilliseconds <= 300) {
+      earlyHole = i;
     }
   }
 
   Widget hole(int i) {
     final g = widget.game;
-    final up = (phase == 'pop' && showingHole == i) || (phase == 'feedback' && revealGood == i);
-    final kind = placed[i];
-    Color ring = C.border;
-    if (revealGood == i) ring = C.good;
-    if (revealBad == i) ring = C.accent;
-    return GestureDetector(
-      onTap: () => onHole(i),
-      child: Container(
-        width: 150,
-        height: 124,
-        decoration: BoxDecoration(
-          color: revealGood == i ? C.goodBg : (revealBad == i ? C.warnBg : C.card),
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: ring, width: (revealGood == i || revealBad == i) ? 6 : 3),
-        ),
-        child: Stack(alignment: Alignment.bottomCenter, children: [
-          Positioned(
-            bottom: 14,
-            child: Container(width: 118, height: 36, decoration: BoxDecoration(color: const Color(0xFF6B4A2F), borderRadius: BorderRadius.circular(60))),
+    final active = activeHoles.contains(i);
+    final up = upHole == i;
+    final warn = warnHole == i && !up;
+    final kind = up ? upKind : warnKind;
+    return Opacity(
+      opacity: active ? 1 : .35,
+      child: GestureDetector(
+        onTap: () => onHole(i),
+        child: Container(
+          width: 150,
+          height: 124,
+          decoration: BoxDecoration(
+            color: C.card,
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: warn ? C.gold : C.border, width: warn ? 5 : 3),
           ),
-          AnimatedPositioned(
-            duration: const Duration(milliseconds: 160),
-            bottom: up ? 20 : -90,
-            child: kind == null
-                ? const SizedBox()
-                : AnimatedScale(
-                    scale: whacked && phase == 'pop' && showingHole == i ? .8 : 1,
-                    duration: const Duration(milliseconds: 120),
-                    child: Mole(kind, size: 88),
-                  ),
-          ),
-          if (whacked && phase == 'pop' && showingHole == i)
+          child: Stack(alignment: Alignment.bottomCenter, children: [
             Positioned(
-              top: 4,
-              child: Text(
-                mode == 'red' && placed[i] != 0 ? '不是這隻' : '★ +1',
-                style: ts(g, mode == 'red' && placed[i] != 0 ? 20 : 26, w: FontWeight.w900, color: mode == 'red' && placed[i] != 0 ? C.accent : C.gold),
+              bottom: 14,
+              child: Container(width: 118, height: 36, decoration: BoxDecoration(color: const Color(0xFF6B4A2F), borderRadius: BorderRadius.circular(60))),
+            ),
+            // 地鼠：冒出來／先露出帽子提醒／躲起來
+            AnimatedPositioned(
+              duration: const Duration(milliseconds: 140),
+              bottom: up ? 20 : (warn ? -40 : -96),
+              child: AnimatedScale(
+                scale: whacked && up ? .8 : 1,
+                duration: const Duration(milliseconds: 120),
+                child: Mole(kind, size: 88),
               ),
             ),
-        ]),
+            if (up && burst != null)
+              Positioned(top: 4, child: Text(burst!, style: ts(g, 26, w: FontWeight.w900, color: burst == '剛好！' ? C.good : C.gold))),
+          ]),
+        ),
       ),
     );
   }
@@ -289,12 +290,12 @@ class _GameMoleState extends State<GameMole> {
     final g = widget.game;
     return Scene(
       child: Stack(children: [
-        TopBar(g, '記憶打地鼠', sub: phase == 'intro' ? null : '第 $round／$rounds 回・${modeName[mode]}', onHome: () {
+        TopBar(g, '節奏打地鼠', sub: phase == 'intro' ? null : '第 $round／$rounds 回・打到 $hits 隻', onHome: () {
           alive = false;
           HubStore.queue = [];
           goHub(g);
         }),
-        // 左側：說明與目前要找的地鼠
+        // 左側：鼓（跟著節拍跳）＋難度
         Positioned(
           left: 24,
           top: 98,
@@ -306,33 +307,39 @@ class _GameMoleState extends State<GameMole> {
                   width: 290,
                   height: 250,
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                    if (phase == 'title') ...[
-                      Text('第 $round 回合', style: ts(g, 26, color: C.muted)),
-                      Text(modeName[mode]!, style: ts(g, 46, w: FontWeight.w900, serif: true, color: C.accent)),
-                      if (mode == 'red') Mole(0, size: 110),
-                    ] else if (phase == 'ask' && askKind != null && mode == 'where') ...[
-                      Mole(askKind!, size: 130),
-                      Text('${moleKinds[askKind!][0]}地鼠', style: ts(g, 32, w: FontWeight.w900)),
-                    ] else ...[
-                      Row(mainAxisAlignment: MainAxisAlignment.center, children: [for (int k = 0; k < 4; k++) Mole(k, size: 62)]),
-                      const SizedBox(height: 10),
-                      Text('難度 第 $lv 級', style: ts(g, 24, w: FontWeight.w700)),
-                      Text('每回合 $nMoles 隻地鼠', style: ts(g, 22, color: C.muted)),
-                      Text('不限時、不扣分', style: ts(g, 22, color: C.muted)),
-                    ]
+                    AnimatedScale(
+                      scale: flash ? 1.15 : 1,
+                      duration: const Duration(milliseconds: 90),
+                      child: Container(
+                        width: 130,
+                        height: 130,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: flash ? C.accent : const Color(0xFFB8432F),
+                          border: Border.all(color: C.border, width: 6),
+                          boxShadow: const [BoxShadow(color: C.border, offset: Offset(0, 6))],
+                        ),
+                        child: Text(phase == 'count' && countdown > 0 ? '$countdown' : '咚', style: const TextStyle(fontSize: 54, fontWeight: FontWeight.w900, color: C.card, fontFamily: 'Noto Serif TC')),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text('難度 第 $lv 級', style: ts(g, 24, w: FontWeight.w700)),
+                    Text('每分鐘 $bpm 拍・${activeHoles.length} 個洞', style: ts(g, 20, color: C.muted)),
+                    Text('不扣分，沒打到也沒關係', style: ts(g, 20, color: C.muted)),
                   ]),
                 ),
               ),
               const SizedBox(height: 16),
               if (phase == 'intro')
                 BigBtn(g, '開始', primary: true, width: 330, height: 84, size: 34, onTap: () {
-                  setState(() => phase = 'pop');
+                  setState(() => phase = 'count');
                   play();
                 }),
             ]),
           ),
         ),
-        // 右側：九宮格
+        // 右側：九個洞（這一級用不到的洞變淡）
         Positioned(
           left: 400,
           top: 96,
