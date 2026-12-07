@@ -21,13 +21,14 @@ class _FindGameCardState extends State<FindGameCard> {
 
   static String? _lastOrderName;
   static List<Ingredient> gridItems = [];
-  static int foundCount = 0; // 找到幾樣孫子點的食材
+  static int foundCount = 0; // 這道菜要用的食材配到幾樣
   static List<bool?> gridStatus = []; // 舊版用，翻牌版不用
-  // 翻牌狀態：0＝蓋著、1＝翻錯（亮一下再蓋回去）、2＝找到了
+  // 翻牌狀態：0＝蓋著、1＝翻開（還沒配對）、2＝配對成功
   static List<int> cardState = [];
   static bool previewing = true; // 一開始先看清楚位置，按「我記好了」才蓋牌
-  static Set<int> peek = {}; // 「看提示」暫時亮起來的那張
-  bool busy = false; // 翻錯時等一下再蓋回去，這段時間不能點
+  static Set<int> peek = {}; // 「看提示」暫時翻開的那一對
+  static List<int> openCards = []; // 目前翻開、還沒判斷的牌（最多兩張）
+  bool busy = false; // 兩張不一樣時等一下再蓋回去，這段時間不能點
   static String currentFeedback = '';
   static bool? lastClickIsCorrect;
   static int? hintIndex; // 新增：「看提示」亮起的格子
@@ -95,31 +96,34 @@ class _FindGameCardState extends State<FindGameCard> {
     super.dispose();
   }
 
-  // ===== 翻牌找食材（12/7，照 UI 需求「全部翻開看 → 蓋起來 → 翻出孫子點的食材」）=====
-  // 玩法：九宮格的食材先全部翻開給長者看；按「我記好了」全部蓋起來（牌背一模一樣）；
-  //       再一張一張翻，翻出孫子點的那幾樣。翻錯的那張亮一下（讓長者知道是什麼）再蓋回去。
-  // 不是「兩張配對」：文獻整理裡翻牌配對沒有訓練效果的研究，所以不做配對。
-  // 難度（findLevel，原本的自動升降規則照用；一道菜要找幾樣看食譜，2–4 樣都可以）：
-  //   第 1 級：6 張（3×2），看的時候有圖有字
-  //   第 2 級：9 張（3×3），看的時候有圖有字
-  //   第 3 級：9 張（3×3），看的時候只有圖、沒有字
-  //   第 4 級：12 張（4×3）、第 5 級：16 張（4×4），只有圖；要有 12／16 種以上的食材圖才會開（main_game.maxFindLevel）
-  int get cardCount {
-    final want = const {1: 6, 2: 9, 3: 9, 4: 12, 5: 16}[widget.game.findLevel] ?? 9;
-    return want.clamp(neededCount + 2, widget.game.allAvailableIngredients.length);
+  // ===== 配對翻牌（12/7 定案）=====
+  // 玩法：先全部翻開給長者看，按「我記好了」全部蓋起來（牌背一模一樣）；
+  //       一次翻兩張，一樣就配對成功、留著不蓋；不一樣就亮一下再蓋回去。全部配完，這道菜就煮得出來。
+  // 牌裡一定有這道菜要用的食材（旁邊的小提示會打勾），其他是店裡的別的東西。
+  // 難度（findLevel，最少 3 對，越來越多）：
+  //   第 1 級：3 對（6 張，3×2）　第 2 級：4 對（8 張，4×2）　第 3 級：5 對（10 張，5×2）
+  //   第 4 級：6 對（12 張，4×3）　第 5 級：8 對（16 張，4×4）；第 3 級起看的時候只有圖、沒有字
+  // 提醒：文獻整理裡「翻牌配對」沒有找到訓練效果的研究，報告只能寫「長者玩得來」，不能寫有效。
+  int get pairCount {
+    final want = const {1: 3, 2: 4, 3: 5, 4: 6, 5: 8}[widget.game.findLevel] ?? 3;
+    return want.clamp(neededCount, widget.game.allAvailableIngredients.length);
   }
-  int get cols => cardCount <= 9 ? 3 : 4;
-  double get cardW => cols == 3 ? 184 : 139;
-  double get cardH => switch (cardCount) { <= 6 => 150, <= 12 => 112, _ => 82 };
+  int get cardCount => pairCount * 2;
+  int get cols => switch (cardCount) { <= 6 => 3, 10 => 5, _ => 4 };
+  double get cardW => ((600 - 14 * (cols - 1)) / cols).floorToDouble();
+  double get cardH => switch (cardCount) { <= 10 => 150, <= 12 => 112, _ => 82 };
   bool get showNames => widget.game.findLevel < 3;
   bool _needed(Ingredient i) => widget.game.currentOrder!.ingredients.any((c) => c.name == i.name);
   int get neededCount => widget.game.currentOrder!.ingredients.length;
+  int get pairsLeft => cardState.where((s) => s != 2).length ~/ 2;
 
   void _generateGridItems() {
     final correctIngredients = widget.game.currentOrder!.ingredients;
-    final wrongIngredients = widget.game.allAvailableIngredients.where((i) => !correctIngredients.any((c) => c.name == i.name)).toList()..shuffle();
-    gridItems = [...correctIngredients, ...wrongIngredients.take(cardCount - correctIngredients.length)]..shuffle();
+    final others = widget.game.allAvailableIngredients.where((i) => !correctIngredients.any((c) => c.name == i.name)).toList()..shuffle();
+    final kinds = [...correctIngredients, ...others.take(pairCount - correctIngredients.length)];
+    gridItems = [...kinds, ...kinds]..shuffle();
     cardState = List.filled(gridItems.length, 0);
+    openCards = [];
   }
 
   // 連續 3 道菜都沒翻錯、沒看提示：問長者要不要把旁邊的提示收起來（長者自己決定，收起來也隨時能按回來）
@@ -164,7 +168,7 @@ class _FindGameCardState extends State<FindGameCard> {
     setState(() {
       currentFeedback = g.sideHint
           ? '好，提示先留著。先記住食材在哪裡，記好了按「我記好了」。'
-          : '提示收起來了！這道菜要找：${g.currentOrder!.ingredients.map((e) => e.name).join('、')}，記住位置喔。';
+          : '提示收起來了！先記住位置，再一次翻兩張找一樣的。';
     });
     Feel.say(g, currentFeedback);
   }
@@ -174,25 +178,26 @@ class _FindGameCardState extends State<FindGameCard> {
     setState(() {
       previewing = false;
       isShelfCovered = true;
-      widget.game.cardStart = DateTime.now(); // 找食材的時間從蓋牌開始算
-      currentFeedback = '牌蓋起來囉！翻出${widget.game.currentOrder!.ingredients.map((e) => e.name).join('、')}。';
+      widget.game.cardStart = DateTime.now(); // 配對的時間從蓋牌開始算
+      currentFeedback = '牌蓋起來囉！一次翻兩張，找出一樣的。';
       Feel.sfx(widget.game, 'tap');
       Feel.say(widget.game, currentFeedback);
     });
   }
 
-  // 「看提示」：一張還沒翻到、孫子點的食材亮起來一下
+  // 「看提示」：把一對還沒配到的牌翻開一下（優先這道菜要用的）
   void _showHint() {
-    if (previewing || busy) return;
-    final remaining = [for (int i = 0; i < gridItems.length; i++) if (cardState[i] == 0 && _needed(gridItems[i])) i]..shuffle();
-    if (remaining.isEmpty) return;
-    final i = remaining.first;
+    if (previewing || busy || openCards.isNotEmpty) return;
+    final left = [for (int i = 0; i < gridItems.length; i++) if (cardState[i] == 0) gridItems[i].name].toSet().toList()..shuffle();
+    if (left.isEmpty) return;
+    left.sort((x, y) => (_needed(gridItems.firstWhere((g) => g.name == y)) ? 1 : 0) - (_needed(gridItems.firstWhere((g) => g.name == x)) ? 1 : 0));
+    final name = left.first;
     setState(() {
-      peek = {i};
+      peek = {for (int i = 0; i < gridItems.length; i++) if (gridItems[i].name == name && cardState[i] == 0) i};
       widget.game.roundHint++;
       grandmaExpression = 0;
       boyExpression = 1;
-      currentFeedback = '${gridItems[i].name}在亮起來的那張喔！';
+      currentFeedback = '偷偷告訴您，$name在亮起來的這兩張！';
       Feel.say(widget.game, currentFeedback);
     });
     Timer(const Duration(milliseconds: 1600), () {
@@ -202,52 +207,66 @@ class _FindGameCardState extends State<FindGameCard> {
 
   void _onIngredientTap(int index) {
     if (previewing || busy) return;
-    if (cardState[index] != 0) return;
-    final item = gridItems[index];
-    if (_needed(item)) {
+    if (cardState[index] != 0 || openCards.contains(index)) return;
+    Feel.sfx(widget.game, 'tap');
+    setState(() {
+      peek = {};
+      cardState[index] = 1;
+      openCards.add(index);
+      if (openCards.length == 1) currentFeedback = '這張是${gridItems[index].name}，另一張${gridItems[index].name}在哪裡呢？';
+    });
+    if (openCards.length < 2) return;
+
+    final a = openCards[0], b = openCards[1];
+    final item = gridItems[a];
+    if (item.name == gridItems[b].name) {
+      final needed = _needed(item);
       setState(() {
-        peek = {};
-        cardState[index] = 2;
-        foundCount++;
+        openCards = [];
+        cardState[a] = 2;
+        cardState[b] = 2;
         lastClickIsCorrect = true;
         grandmaExpression = 1;
         boyExpression = 1;
-        final left = neededCount - foundCount;
+        if (needed) foundCount++;
+        final left = pairsLeft;
         Feel.sfx(widget.game, left == 0 ? 'clear' : 'correct');
-        currentFeedback = left > 0 ? '答對了！${item.name}找到了，再找 $left 樣。' : '太棒了！全部都找齊囉！';
+        currentFeedback = left == 0
+            ? '太棒了！全部配對完成，可以煮${widget.game.currentOrder!.name}了！'
+            : (needed ? '配對成功！${item.name}是這道菜要用的，還剩 $left 對。' : '配對成功！還剩 $left 對。');
         Feel.say(widget.game, currentFeedback);
       });
-      if (foundCount >= neededCount) {
-        Timer(const Duration(milliseconds: 900), () {
+      if (pairsLeft == 0) {
+        Timer(const Duration(milliseconds: 1100), () {
           if (!mounted) return;
           _lastOrderName = null; // 下一道菜就算同名，也重新洗牌
           final finishedRecipe = widget.game.currentOrder!;
           widget.game.cookedDishes.add(finishedRecipe);
           final isFirstTime = finishedRecipe.completedCount == 0;
           finishedRecipe.completedCount++;
+          widget.game.roundPairs = pairCount;
           widget.game.finishRound(finishedRecipe); // 記錄這一局、調整難度、存檔
           widget.game.overlays.remove('FindGameCard');
           widget.game.overlays.add(isFirstTime ? 'FindRecipeFirstUnlock' : 'FindGameCook');
         });
       }
     } else {
-      // 翻錯：亮 1.2 秒讓長者看到是什麼，再蓋回去
+      // 兩張不一樣：亮 1.2 秒讓長者看清楚，再蓋回去
       busy = true;
       widget.game.roundWrong++;
       Feel.sfx(widget.game, 'wrong');
-      final left = widget.game.currentOrder!.ingredients.where((c) => !gridItems.asMap().entries.any((e) => e.value.name == c.name && cardState[e.key] == 2)).map((c) => c.name).toList()..shuffle();
       setState(() {
-        peek = {};
-        cardState[index] = 1;
         lastClickIsCorrect = false;
         grandmaExpression = 5;
         boyExpression = 0;
-        currentFeedback = '這張是${item.name}喔，再找找看${left.isNotEmpty ? left.first : ''}在哪裡！';
+        currentFeedback = '一張${gridItems[a].name}、一張${gridItems[b].name}，不一樣喔，記住位置再試一次！';
       });
       Timer(const Duration(milliseconds: 1200), () {
         if (!mounted) return;
         setState(() {
-          cardState[index] = 0;
+          cardState[a] = 0;
+          cardState[b] = 0;
+          openCards = [];
           busy = false;
         });
       });
@@ -264,9 +283,9 @@ class _FindGameCardState extends State<FindGameCard> {
       width: w,
       height: h,
       decoration: ShapeDecoration(
-        color: st == 2 ? const Color(0xFFDCEBD3) : (st == 1 ? const Color(0xFFF3D5B5) : const Color(0xFFFFFDF5)),
+        color: st == 2 ? const Color(0xFFDCEBD3) : (st == 1 && busy ? const Color(0xFFF3D5B5) : const Color(0xFFFFFDF5)),
         shape: RoundedRectangleBorder(
-          side: BorderSide(width: (st == 2 || lit) ? 6 : 3, color: lit ? const Color(0xFFE3A72F) : (st == 2 ? const Color(0xFF3F7A4A) : (st == 1 ? const Color(0xFFB84E14) : const Color(0xFF7A5233)))),
+          side: BorderSide(width: (st == 2 || lit) ? 6 : 3, color: lit ? const Color(0xFFE3A72F) : (st == 2 ? const Color(0xFF3F7A4A) : (st == 1 && busy ? const Color(0xFFB84E14) : const Color(0xFF7A5233)))),
           borderRadius: BorderRadius.circular(20),
         ),
       ),
@@ -383,7 +402,7 @@ class _FindGameCardState extends State<FindGameCard> {
                 child: SizedBox(
                   width: 580,
                   child: Text(
-                    previewing ? '先記住食材在哪裡' : '翻出孫子點的食材',
+                    previewing ? '先記住食材在哪裡' : '一次翻兩張，找出一樣的',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: const Color(0xFF4A3222) /* color-text */,
@@ -514,7 +533,7 @@ class _FindGameCardState extends State<FindGameCard> {
                 ),
               ),
               
-              // 翻牌區：第 1 級 3×2、第 2、3 級 3×3、第 4 級 4×3、第 5 級 4×4
+              // 翻牌區：3 對 3×2、4 對 4×2、5 對 5×2、6 對 4×3、8 對 4×4
               Positioned(
                 left: 352,
                 top: 104,
@@ -672,7 +691,7 @@ class _FindGameCardState extends State<FindGameCard> {
                         left: 28,
                         top: 122,
                         child: Text(
-                          previewing ? (widget.game.sideHint ? '要記住這幾樣' : '先記住位置') : '還要找 ${neededCount - foundCount} 樣',
+                          previewing ? '先記住位置' : '還剩 $pairsLeft 對',
                           style: TextStyle(
                             color: const Color(0xFF4A3222) /* color-text */,
                             fontSize: widget.game.isLargeFont ? 36 : 30,

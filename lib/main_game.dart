@@ -23,9 +23,10 @@ class MyStoreGame extends FlameGame {
   bool offerHintOff = false; // 下一道菜開始時問一次
   /// 最高難度看食材圖夠不夠：12 種以上開 12 張、16 種以上開 16 張
   int get maxFindLevel {
-    final n = allAvailableIngredients.length;
-    return n >= 16 ? 5 : (n >= 12 ? 4 : 3);
+    final n = allAvailableIngredients.length; // 配對翻牌：8 種開到 8 對（第 5 級）
+    return n >= 8 ? 5 : (n >= 6 ? 4 : (n >= 5 ? 3 : 2));
   }
+  int roundPairs = 3; // 這一局有幾對（升降級門檻跟著牌數調整）
   DateTime? cardStart;
   int roundWrong = 0;
   int roundHint = 0;
@@ -148,6 +149,7 @@ class MyStoreGame extends FlameGame {
         'day': currentDay,
         'findLevel': findLevel,
         'sideHint': sideHint,
+      'pairs': roundPairs,
         'hintOfferStreak': hintOfferStreak,
         'perfectStreak': perfectStreak,
         'largeFont': isLargeFont,
@@ -177,8 +179,10 @@ class MyStoreGame extends FlameGame {
       'sideHint': sideHint,
     });
     levelMessage = null;
-    // 12/7 改成翻牌找食材：牌蓋起來後全靠記憶，所以「翻錯 1 次以內、沒看提示」算順利；翻錯 3 次以上才降級
-    if (roundWrong <= 1 && roundHint == 0) {
+    // 12/7 配對翻牌：配錯次數跟牌數有關，所以門檻跟著對數調整：
+    //   配錯「對數的三分之一」以內、沒看提示 → 順利（連 2 道升一級）；配錯次數比對數還多 → 降一級
+    final smooth = roundWrong <= roundPairs ~/ 3 && roundHint == 0;
+    if (smooth) {
       perfectStreak++;
       if (perfectStreak >= 2 && findLevel < maxFindLevel) {
         findLevel++;
@@ -187,16 +191,16 @@ class MyStoreGame extends FlameGame {
       }
     } else {
       perfectStreak = 0;
-      if (roundWrong >= 3 && findLevel > 1) {
+      if (roundWrong > roundPairs && findLevel > 1) {
         findLevel--;
         levelMessage = '這次牌少一點，慢慢來。';
       }
     }
     // 旁邊提示：開著提示、這道菜沒翻錯也沒看提示 → 連續 3 道就問要不要收起來
-    if (sideHint && roundWrong == 0 && roundHint == 0) {
+    if (sideHint && smooth) {
       hintOfferStreak++;
       if (hintOfferStreak >= 3) offerHintOff = true;
-    } else if (roundWrong > 0 || roundHint > 0) {
+    } else {
       hintOfferStreak = 0;
     }
     saveProgress();
