@@ -18,6 +18,7 @@
 // - 社交和樂趣是長者持續玩的主要動機（Meekes 2017、Wang 2026）；內容重複是持續使用的阻礙（Geelen 2025）。
 // 報告不能寫：「回憶短片能提高持續率」。沒有直接文獻，要用 DEMO 實測（觀看率、隔天回訪率）。
 import 'dart:convert';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -346,7 +347,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
     final open = MemoryStore.todayOpening();
     final end = _ending;
     scenes = [
-      _Scene('open', title: '今天的回憶短片', text: open),
+      _Scene('open', title: '${HubStore.profileName ?? ''}，今天辛苦了！', text: open),
       for (final p in pics)
         () {
           final a = MemoryStore.ai[p.key];
@@ -382,7 +383,10 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
     } else {
       sec = (sc.text.length + sc.ask.length) * .3 + 3.5;
     }
-    return Duration(milliseconds: (sec.clamp(8, 24) * 1000).round());
+    if (sc.kind == 'open') sec += _todayGames.length * .45 + 1.5; // 今天的成績一個一個跳出來
+    if (sc.kind == 'end') sec += 4.5; // 拆信封＋下集預告
+    if (sc.kind == 'photo') sec += 1.2; // 照片掉下來
+    return Duration(milliseconds: (sec.clamp(8, 30) * 1000).round());
   }
 
   Future<void> _show(int to) async {
@@ -470,30 +474,335 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
   }
 
 
-  /// 照片（白框，像從相簿拿出來的）
-  Widget _print(ShortPhoto p, {required double t, required int idx}) {
-    final develop = Curves.easeInOut.transform(((t - .05) / .3).clamp(0, 1));
-    final aligns = [Alignment.centerLeft, Alignment.centerRight, Alignment.topCenter];
-    return Container(
-      width: 680,
-      height: 378,
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: const Color(0xFFFBF6EA), borderRadius: BorderRadius.circular(6), boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 18, offset: Offset(0, 8))]),
-      child: ClipRect(
-        child: ColorFiltered(
-          colorFilter: ColorFilter.matrix(developMatrix(develop)),
-          child: Transform.scale(
-            scale: 1 + .12 * Curves.easeInOut.transform(t),
-            alignment: aligns[idx % 3],
-            child: SizedBox.expand(child: p.image()),
-          ),
+  // ===================== 畫面 =====================
+  // 一支短片三段：
+  // 1. 開場：孫子跑進柑仔店前，報今天練了什麼（照實際紀錄，一個一個跳出來）
+  // 2. 照片：像拍立得掉到木桌上，每張鏡頭動法不一樣（推近／橫移／拉遠），播完滑到旁邊那疊
+  // 3. 結尾：信封打開、信紙抽出來（孫子的信），最後出現「下集預告」
+  // 全部用畫的，不用 AI 改照片、不合成人臉。
+
+  static const _short = {'number': '數', 'mole': '鼠', 'tea': '茶', 'puzzle': '拼', 'breath': '球', 'balloon': '氣'};
+
+  double _bob(double sec, {double amp = 6, double speed = 3}) => math.sin(sec * speed) * amp;
+
+  /// 字幕一個字一個字出來（大約跟唸的速度一樣）
+  String _typed(String s, double sec) => s.substring(0, (sec / .22).floor().clamp(0, s.length));
+
+  /// 先用透明字排好位置，字一個一個出來時版面才不會跳
+  Widget _typing(String text, double sec, TextStyle style) => Stack(children: [
+        Text(text, style: style.copyWith(color: Colors.transparent)),
+        Text(_typed(text, sec.clamp(0, 99).toDouble()), style: style),
+      ]);
+
+  List<String> get _todayGames => MemoryStore.todayPlays().map((e) => e['game'] as String).toSet().toList();
+
+  // ---------- 1. 開場 ----------
+  Widget _chip(String k, double p) {
+    final g = widget.game;
+    if (p <= 0) return const SizedBox(width: 0, height: 0);
+    final up = HubStore.trend(k) > 0;
+    return Transform.scale(
+      scale: Curves.elasticOut.transform(p.clamp(0, 1).toDouble()),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 8, 18, 8),
+        decoration: BoxDecoration(
+          color: C.card,
+          borderRadius: BorderRadius.circular(40),
+          border: Border.all(color: C.border, width: 3),
+          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 8, offset: Offset(0, 4))],
         ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 52,
+            height: 52,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(shape: BoxShape.circle, color: C.warnBg, border: Border.all(color: C.border, width: 2)),
+            child: Text(_short[k] ?? '', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: C.border, fontFamily: 'Noto Serif TC')),
+          ),
+          const SizedBox(width: 10),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+            Text(MemoryStore.names[k] ?? '', style: ts(g, 24, w: FontWeight.w900)),
+            Text(up ? '比上次進步了！' : '完成了 ✓', style: ts(g, 18, w: FontWeight.w800, color: up ? C.good : C.muted)),
+          ]),
+        ]),
       ),
     );
   }
 
-  /// 字幕一個字一個字出來（大約跟唸的速度一樣）
-  String _typed(String s, double sec) => s.substring(0, (sec / .22).floor().clamp(0, s.length));
+  Widget _openScene(_Scene sc, double sec, double t) {
+    final g = widget.game;
+    final enter = Curves.easeOutCubic.transform((sec / .9).clamp(0, 1));
+    final boyIn = Curves.easeOutBack.transform(((sec - .2) / 1.0).clamp(0, 1));
+    final games = _todayGames;
+    final chipsAt = .9 + sc.text.length * .22;
+    return Stack(children: [
+      // 柑仔店前的巷子，鏡頭慢慢橫移
+      Positioned.fill(
+        child: ClipRect(
+          child: Transform.scale(
+            scale: 1.1 + .05 * t,
+            alignment: Alignment(-.6 + 1.2 * t, 0),
+            child: Image.asset('lib/assets/images/photo_alley.jpg', fit: BoxFit.cover),
+          ),
+        ),
+      ),
+      Positioned.fill(child: Container(color: const Color(0xFF3A2414).withValues(alpha: .38))),
+      // 孫子從右邊跑進來，說話時輕輕晃
+      Positioned(
+        right: 30 - 340 * (1 - boyIn),
+        bottom: 60 + _bob(sec),
+        child: Image.asset('lib/assets/images/boy_1.png', height: 390),
+      ),
+      Positioned(
+        left: 46,
+        top: 44,
+        width: 560,
+        child: Opacity(
+          opacity: enter,
+          child: Transform.translate(
+            offset: Offset(0, 24 * (1 - enter)),
+            child: Panel(
+              padding: const EdgeInsets.fromLTRB(26, 16, 26, 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(sc.title, style: ts(g, 30, w: FontWeight.w900, serif: true, color: C.accent)),
+                const SizedBox(height: 8),
+                _typing(sc.text, sec - .6, ts(g, 28, w: FontWeight.w700).copyWith(height: 1.5)),
+              ]),
+            ),
+          ),
+        ),
+      ),
+      // 今天的成績：照實際紀錄一個一個跳出來
+      if (games.isNotEmpty)
+        Positioned(
+          left: 46,
+          top: 330,
+          width: 600,
+          child: Wrap(spacing: 12, runSpacing: 12, children: [
+            for (int k = 0; k < games.length; k++) _chip(games[k], (sec - chipsAt - k * .45) / .6),
+          ]),
+        ),
+    ]);
+  }
+
+  // ---------- 2. 照片 ----------
+  /// 拍立得：白框、下面留白寫字、上面貼一段紙膠帶；照片裡的鏡頭每張動法不同
+  Widget _polaroid(ShortPhoto p, {required int idx, required double t, required double develop, double shadow = 24}) {
+    final g = widget.game;
+    final tt = Curves.easeInOut.transform(t.clamp(0, 1).toDouble());
+    final (double scale, Alignment align) = switch (idx % 3) {
+      0 => (1.0 + .18 * tt, const Alignment(-.5, -.4)), // 慢慢推近
+      1 => (1.22, Alignment(-1 + 2 * tt, 0)), // 從左橫移到右
+      _ => (1.32 - .32 * tt, const Alignment(.3, .2)), // 從特寫拉遠
+    };
+    return SizedBox(
+      width: 600,
+      height: 384,
+      child: Stack(clipBehavior: Clip.none, children: [
+        Positioned.fill(
+          child: Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFFBF6EA),
+              borderRadius: BorderRadius.circular(4),
+              boxShadow: [BoxShadow(color: Colors.black54, blurRadius: shadow, offset: Offset(0, shadow / 3))],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 14,
+          right: 14,
+          top: 14,
+          bottom: 50,
+          child: ClipRect(
+            child: ColorFiltered(
+              colorFilter: ColorFilter.matrix(developMatrix(develop)),
+              child: Transform.scale(scale: scale, alignment: align, child: SizedBox.expand(child: p.image())),
+            ),
+          ),
+        ),
+        Positioned(
+          left: 22,
+          bottom: 10,
+          child: Text('回憶 ${idx + 1}／${pics.length}', style: ts(g, 22, w: FontWeight.w700, serif: true, color: C.muted)),
+        ),
+        // 紙膠帶
+        Positioned(
+          top: -12,
+          left: 245,
+          child: Transform.rotate(
+            angle: idx.isEven ? -.06 : .05,
+            child: Container(width: 110, height: 28, color: (idx.isEven ? C.gold : const Color(0xFF9CC3A4)).withValues(alpha: .6)),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// 放在桌上那疊的位置（播完的照片會滑過去）
+  (double, double) _pilePose(int k) => (k.isOdd ? -80.0 : 80.0, k.isOdd ? -.08 : .07);
+
+  Widget _photoScene(_Scene sc, double sec, double t) {
+    final g = widget.game;
+    final idx = i - 1;
+    final fall = (sec / 1.1).clamp(0.0, 1.0);
+    final land = Curves.easeOutBack.transform(fall);
+    final leave = Curves.easeInCubic.transform(((t - .94) / .06).clamp(0, 1));
+    final rest = idx.isEven ? -.025 : .03;
+    final (pileDx, pileAngle) = _pilePose(idx);
+    final angle = rest + (1 - land) * (idx.isEven ? -.35 : .35) + leave * (pileAngle - rest);
+    final dy = -540 * (1 - land) + leave * 10;
+    final dx = leave * pileDx;
+    final develop = Curves.easeInOut.transform(((sec - .8) / .8).clamp(0, 1));
+
+    final hasVoice = sc.voice != null;
+    final lineSec = hasVoice ? 0.0 : sec - 1.0;
+    final askAt = hasVoice ? ((voiceLen?.inMilliseconds ?? 12000) / 1000 + .6) : sc.text.length * .22 + 1.3;
+    final subIn = Curves.easeOutCubic.transform(((sec - .6) / .6).clamp(0, 1));
+
+    return Stack(children: [
+      Positioned.fill(child: CustomPaint(painter: _TablePainter())),
+      // 之前的照片疊在旁邊
+      for (int k = math.max(0, idx - 2); k < idx; k++)
+        Positioned(
+          left: 200 + _pilePose(k).$1,
+          top: 30,
+          child: Opacity(opacity: .75, child: Transform.rotate(angle: _pilePose(k).$2, child: _polaroid(pics[k], idx: k, t: 1, develop: 1, shadow: 10))),
+        ),
+      // 這一張：掉下來、彈一下、落在桌上
+      Positioned(
+        left: 200 + dx,
+        top: 26 + dy,
+        child: Transform.rotate(
+          angle: angle,
+          child: Transform.scale(scale: 1 + .15 * (1 - Curves.easeOut.transform(fall)), child: _polaroid(sc.photo!, idx: idx, t: t, develop: develop, shadow: 6 + 20 * land)),
+        ),
+      ),
+      // 字幕：孫子的頭像跟著輕輕晃，像在講話
+      Positioned(
+        left: 24,
+        right: 24,
+        top: 412,
+        height: 134,
+        child: Opacity(
+          opacity: subIn,
+          child: Row(children: [
+            Transform.translate(offset: Offset(0, _bob(sec, amp: 4, speed: 5)), child: Image.asset('lib/assets/images/boy_1.png', height: 120)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Panel(
+                padding: const EdgeInsets.fromLTRB(22, 8, 22, 8),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: SizedBox(
+                    width: 780,
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      if (hasVoice)
+                        Row(children: [
+                          const Icon(Icons.graphic_eq_rounded, color: C.accent, size: 30),
+                          const SizedBox(width: 8),
+                          Text('家人錄給您的話', style: ts(g, 26, w: FontWeight.w800, color: C.accent)),
+                        ])
+                      else
+                        _typing(sc.text, lineSec, ts(g, 26, w: FontWeight.w700)),
+                      const SizedBox(height: 2),
+                      Opacity(opacity: (sec - askAt).clamp(0, 1).toDouble(), child: Text('想一想：${sc.ask}', style: ts(g, 24, w: FontWeight.w800, color: C.good))),
+                    ]),
+                  ),
+                ),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    ]);
+  }
+
+  // ---------- 3. 結尾：孫子的信＋下集預告 ----------
+  Widget _endScene(_Scene sc, double sec) {
+    final g = widget.game;
+    final envIn = Curves.easeOutCubic.transform((sec / .8).clamp(0, 1));
+    final flap = Curves.easeInOut.transform(((sec - .8) / .6).clamp(0, 1)); // 0 蓋著 → 1 打開
+    final rise = Curves.easeOutCubic.transform(((sec - 1.3) / .9).clamp(0, 1)); // 信紙抽出來
+    final n = HubStore.lettersUnlocked;
+    final next = n < HubStore.letters.length ? HubStore.letters[n][0] : null;
+    final teaserAt = 2.3 + sc.text.length * .22 + .8;
+    final teaser = ((sec - teaserAt) / .6).clamp(0.0, 1.0);
+    const envW = 540.0, envH = 250.0, envLeft = 230.0;
+    final envTop = 300 + 330 * (1 - envIn);
+    final paperTop = envTop + 40 - (envTop + 40 - 26) * rise;
+
+    Widget flapW() => Positioned(
+          left: envLeft,
+          top: envTop,
+          child: Transform(
+            alignment: Alignment.topCenter,
+            transform: Matrix4.identity()
+              ..setEntry(3, 2, .0015)
+              ..rotateX(math.pi * flap),
+            child: CustomPaint(size: const Size(envW, envH * .55), painter: _FlapPainter()),
+          ),
+        );
+
+    return Stack(children: [
+      Positioned.fill(child: CustomPaint(painter: _TablePainter())),
+      // 信封背面
+      Positioned(
+        left: envLeft,
+        top: envTop,
+        child: Container(width: envW, height: envH, decoration: BoxDecoration(color: const Color(0xFFC9A97A), borderRadius: BorderRadius.circular(8), boxShadow: const [BoxShadow(color: Colors.black45, blurRadius: 16, offset: Offset(0, 8))])),
+      ),
+      if (flap >= .5) flapW(),
+      // 信紙
+      if (rise > 0)
+        Positioned(
+          left: envLeft + 20,
+          top: paperTop,
+          width: envW - 40,
+          height: 290,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 14),
+            decoration: BoxDecoration(color: const Color(0xFFFFFBF0), borderRadius: BorderRadius.circular(6), border: Border.all(color: const Color(0xFFE2D3B5), width: 2)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: 452,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text(sc.title, style: ts(g, 26, w: FontWeight.w900, serif: true, color: C.accent)),
+                  const SizedBox(height: 8),
+                  _typing(sc.text, sec - 2.3, ts(g, 24, w: FontWeight.w600).copyWith(height: 1.55)),
+                  const SizedBox(height: 6),
+                  Opacity(opacity: (sec - teaserAt + .4).clamp(0, 1).toDouble(), child: Text(sc.ask, style: ts(g, 20, w: FontWeight.w800, color: C.good))),
+                ]),
+              ),
+            ),
+          ),
+        ),
+      // 信封前面的口袋（信紙從這裡抽出來）
+      Positioned(left: envLeft, top: envTop, child: CustomPaint(size: const Size(envW, envH), painter: _PocketPainter())),
+      if (flap < .5) flapW(),
+      // 寫信的人
+      Positioned(
+        right: 24,
+        bottom: 110 + _bob(sec),
+        child: Opacity(opacity: rise, child: Image.asset(sc.face, height: 230)),
+      ),
+      // 下集預告
+      Positioned(
+        left: 30 - 60 * (1 - teaser),
+        bottom: 22,
+        child: Opacity(
+          opacity: teaser,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+            decoration: BoxDecoration(color: const Color(0xFF2E2017).withValues(alpha: .85), borderRadius: BorderRadius.circular(16), border: Border.all(color: C.gold, width: 2)),
+            child: Text(next != null ? '下集預告：$next' : '明天練習完，還有新的回憶', style: ts(g, 24, w: FontWeight.w900, color: C.gold)),
+          ),
+        ),
+      ),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -502,104 +811,11 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
     final sc = scenes[i];
     final t = clock.value;
     final sec = t * (clock.duration?.inMilliseconds ?? 0) / 1000;
-    final enter = Curves.easeOutCubic.transform((sec / .9).clamp(0, 1)); // 這一幕進場（0.9 秒）
-    final List<Widget> layers = [];
-
-    if (sc.kind == 'photo') {
-      final idx = i - 1;
-      // 上一張照片留在桌上（歪歪的、暗一點），像一疊照片
-      if (idx > 0) {
-        layers.add(Positioned(
-          left: idx.isOdd ? 130 : 190,
-          top: 34,
-          child: Opacity(opacity: .6, child: Transform.rotate(angle: idx.isOdd ? -.07 : .07, child: _print(pics[idx - 1], t: 1, idx: idx - 1))),
-        ));
-      }
-      final tilt = (idx.isEven ? -.015 : .015);
-      layers.add(Positioned(
-        left: 160,
-        top: 26,
-        child: Opacity(
-          opacity: enter,
-          child: Transform.rotate(
-            angle: tilt + (1 - enter) * (idx.isEven ? -.08 : .08),
-            child: Transform.scale(scale: 1.12 - .12 * enter, child: _print(sc.photo!, t: t, idx: idx)),
-          ),
-        ),
-      ));
-      final hasVoice = sc.voice != null;
-      final lineSec = hasVoice ? 0.0 : sec - .6;
-      final askAt = hasVoice ? ((voiceLen?.inMilliseconds ?? 12000) / 1000 + .6) : sc.text.length * .22 + .9;
-      layers.add(Positioned(
-        left: 40,
-        right: 40,
-        top: 414,
-        height: 128,
-        child: Opacity(
-          opacity: enter,
-          child: Panel(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
-            // 字放大時整塊等比例縮小，不會被切掉
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 860,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                  if (hasVoice)
-                    Row(children: [
-                      const Icon(Icons.graphic_eq_rounded, color: C.accent, size: 30),
-                      const SizedBox(width: 8),
-                      Text('家人錄給您的話', style: ts(g, 26, w: FontWeight.w800, color: C.accent)),
-                    ])
-                  else
-                    // 先用透明字把位置排好，字一個一個出來時版面才不會跳
-                    Stack(children: [
-                      Text(sc.text, style: ts(g, 26, w: FontWeight.w700, color: Colors.transparent)),
-                      Text(_typed(sc.text, lineSec.clamp(0, 99)), style: ts(g, 26, w: FontWeight.w700)),
-                    ]),
-                  const SizedBox(height: 2),
-                  Opacity(opacity: (sec - askAt).clamp(0, 1).toDouble(), child: Text('想一想：${sc.ask}', style: ts(g, 24, w: FontWeight.w800, color: C.good))),
-                ]),
-              ),
-            ),
-          ),
-        ),
-      ));
-    } else {
-      layers.add(Positioned.fill(
-        bottom: 80,
-        child: Center(
-          child: Opacity(
-            opacity: enter,
-            child: Transform.translate(
-              offset: Offset(0, 30 * (1 - enter)),
-              child: Panel(
-                padding: const EdgeInsets.fromLTRB(30, 24, 36, 24),
-                child: SizedBox(
-                  width: 820,
-                  child: Row(children: [
-                    Image.asset(sc.face, height: 220),
-                    const SizedBox(width: 24),
-                    Expanded(
-                      child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(sc.title, style: ts(g, 36, w: FontWeight.w900, serif: true)),
-                        const SizedBox(height: 10),
-                        Text(_typed(sc.text, (sec - .6).clamp(0, 99)), style: ts(g, 28, w: FontWeight.w600).copyWith(height: 1.55)),
-                        if (sc.kind == 'end') ...[
-                          const SizedBox(height: 8),
-                          Opacity(opacity: (sec - sc.text.length * .22 - 1).clamp(0, 1).toDouble(), child: Text(sc.ask, style: ts(g, 24, w: FontWeight.w800, color: C.good))),
-                        ],
-                      ]),
-                    ),
-                  ]),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ));
-    }
+    final Widget body = switch (sc.kind) {
+      'open' => _openScene(sc, sec, t),
+      'photo' => _photoScene(sc, sec, t),
+      _ => _endScene(sc, sec),
+    };
 
     return Container(
       color: Colors.black.withValues(alpha: .6),
@@ -607,15 +823,15 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
         bg: null,
         veil: 0,
         child: Stack(children: [
-          // 深色木桌＋四周暗角，像在看投影
-          Positioned.fill(
-            child: Container(
-              decoration: const BoxDecoration(
-                gradient: RadialGradient(radius: 1.0, colors: [Color(0xFF5A3F2B), Color(0xFF2E2017)]),
+          Positioned.fill(child: ClipRect(child: body)),
+          // 四周暗角，像在看電影
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(gradient: RadialGradient(radius: 1.1, colors: [Colors.transparent, Color(0x88000000)], stops: [.62, 1])),
               ),
             ),
           ),
-          ...layers,
           // 上面的進度條：每一幕一段，播到哪裡就填到哪裡
           Positioned(
             left: 40,
@@ -635,7 +851,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
             ]),
           ),
           if (paused)
-            Positioned(left: 40, bottom: 26, child: Text('暫停中，按「繼續」會從這張重新播', style: ts(g, 22, w: FontWeight.w700, color: C.card))),
+            Positioned(left: 40, top: 26, child: Text('暫停中，按「繼續」會從這一段重新播', style: ts(g, 22, w: FontWeight.w700, color: C.card))),
           Positioned(
             right: 32,
             bottom: 14,
@@ -657,4 +873,78 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       ),
     );
   }
+}
+
+/// 木頭桌面：木板縫、木紋、上方一盞燈
+class _TablePainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final r = Offset.zero & s;
+    c.drawRect(r, Paint()..shader = const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFF7A5234), Color(0xFF553620)]).createShader(r));
+    final seam = Paint()
+      ..color = const Color(0x40000000)
+      ..strokeWidth = 3;
+    for (double y = 80; y < s.height; y += 110) {
+      c.drawLine(Offset(0, y), Offset(s.width, y), seam);
+    }
+    final grain = Paint()
+      ..color = const Color(0x16FFFFFF)
+      ..strokeWidth = 1.4
+      ..style = PaintingStyle.stroke;
+    for (int k = 0; k < 46; k++) {
+      final y0 = (k * 41 % s.height.toInt()).toDouble() + (k % 5) * 3;
+      final path = Path()..moveTo(0, y0);
+      for (double x = 0; x <= s.width; x += 40) {
+        path.lineTo(x, y0 + math.sin(x / 110 + k) * 5);
+      }
+      c.drawPath(path, grain);
+    }
+    c.drawRect(r, Paint()..shader = const RadialGradient(center: Alignment(0, -.45), radius: .85, colors: [Color(0x55FFE2B0), Color(0x00000000)]).createShader(r));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
+/// 信封蓋子（三角形）
+class _FlapPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Path()
+      ..moveTo(0, 0)
+      ..lineTo(s.width, 0)
+      ..lineTo(s.width / 2, s.height)
+      ..close();
+    c.drawPath(p, Paint()..color = const Color(0xFFD7B988));
+    c.drawPath(p, Paint()
+      ..color = const Color(0xFFA9875A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2);
+    c.drawCircle(Offset(s.width / 2, s.height * .78), 16, Paint()..color = const Color(0xFFB8432F)); // 封蠟
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
+/// 信封前面的口袋（V 字形）
+class _PocketPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Path()
+      ..moveTo(0, s.height * .32)
+      ..lineTo(s.width / 2, s.height * .72)
+      ..lineTo(s.width, s.height * .32)
+      ..lineTo(s.width, s.height)
+      ..lineTo(0, s.height)
+      ..close();
+    c.drawPath(p, Paint()..color = const Color(0xFFE6CD9F));
+    c.drawPath(p, Paint()
+      ..color = const Color(0xFFA9875A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
 }

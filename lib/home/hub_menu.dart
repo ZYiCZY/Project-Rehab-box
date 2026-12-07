@@ -9,6 +9,7 @@ import 'package:mystore/home/recommend.dart';
 import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/ai.dart';
 import 'package:mystore/home/memory_short.dart';
+import 'package:mystore/games/happy_grid/game_mole.dart';
 
 void goHub(MyStoreGame g) {
   g.overlays.clear();
@@ -74,22 +75,34 @@ class _HubMenuState extends State<HubMenu> {
   }
 
   // ===== 互動式教學：孫子一步一步指給長者看；看完後按「怎麼用？」可以再看 =====
+  // 只教三件最重要的事（越短越願意看完）；亮起來的框跟著真的按鈕走，首頁改版也不會跑掉
   int? tut; // 目前第幾步；null＝沒有在教學
+  final _stackKey = GlobalKey();
+  final _kStart = GlobalKey();
+  final _kPick = GlobalKey();
+  final _kHelp = GlobalKey();
+
+  Rect _rectOf(GlobalKey k, Rect fallback) {
+    final box = k.currentContext?.findRenderObject() as RenderBox?;
+    final st = _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || st == null || !box.hasSize || !st.hasSize) return fallback;
+    final o = box.localToGlobal(Offset.zero, ancestor: st);
+    return (o & box.size).inflate(8);
+  }
+
   List<(Rect, String)> get _steps {
     final n = HubStore.profileName ?? '';
     return [
-      (const Rect.fromLTWH(24, 12, 690, 88), '$n好！我是孫子，我來教您怎麼用，很簡單喔！'),
-      (const Rect.fromLTWH(24, 112, 600, 380), '這裡是今天要玩的遊戲，我已經幫您排好了。'),
-      (const Rect.fromLTWH(44, 502, 560, 92), '按這個大大的「開始練習」，就會一個一個玩下去。'),
-      (const Rect.fromLTWH(482, 180, 126, 70), '不想玩這個，按「換一個」就可以換。'),
-      (const Rect.fromLTWH(642, 108, 336, 110), '想玩別的遊戲，按這裡自己選。'),
-      (const Rect.fromLTWH(642, 226, 336, 260), '每天練習完，這裡就會有一段回憶短片，還有我寫給您的信喔！'),
-      (const Rect.fromLTWH(726, 14, 128, 70), '忘記怎麼用的話，按這個「怎麼用？」，我再說一次給您聽。'),
+      (_rectOf(_kStart, const Rect.fromLTWH(36, 498, 576, 100)), '$n好！我是孫子。每天按這個「開始練習」，我就陪您一樣一樣練。'),
+      (_rectOf(_kPick, const Rect.fromLTWH(636, 104, 348, 116)), '想玩別的，按這裡自己選。'),
+      (_rectOf(_kHelp, const Rect.fromLTWH(728, 10, 136, 78)), '忘記了就按「怎麼用？」，我再說一次給您聽。'),
     ];
   }
 
   void showTutorial() {
     setState(() => tut = 0);
+    // 第一次畫面還沒排好時先用預設位置，下一格再對準真的按鈕
+    WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? setState(() {}) : null);
     Feel.say(widget.game, _steps[0].$2);
   }
 
@@ -204,7 +217,7 @@ class _HubMenuState extends State<HubMenu> {
     return Scene(
       bg: 'lib/assets/images/photo_alley.jpg',
       veil: .65,
-      child: Stack(children: [
+      child: Stack(key: _stackKey, children: [
         // ===== 上方：長者頭像＋問候 =====
         Positioned(
           left: 24,
@@ -233,7 +246,7 @@ class _HubMenuState extends State<HubMenu> {
           right: 24,
           top: 18,
           child: Row(children: [
-            BigBtn(g, '怎麼用？', width: 120, height: 62, size: 22, onTap: showTutorial),
+            KeyedSubtree(key: _kHelp, child: BigBtn(g, '怎麼用？', width: 120, height: 62, size: 22, onTap: showTutorial)),
             const SizedBox(width: 10),
             // 長者不會自己調設定，所以首頁不放「設定」；聲音、AI 金鑰、管理長者都在家人頁
             BigBtn(g, '家人', quiet: true, width: 110, height: 62, size: 24, onTap: () => g.overlays.add('FamilyPage')),
@@ -281,12 +294,13 @@ class _HubMenuState extends State<HubMenu> {
             ]),
           ),
         ),
-        Positioned(left: 44, top: 506, child: BigBtn(g, '開始練習', primary: true, width: 560, height: 84, size: 36, onTap: _today)),
+        Positioned(left: 44, top: 506, child: KeyedSubtree(key: _kStart, child: BigBtn(g, '開始練習', primary: true, width: 560, height: 84, size: 36, onTap: _today))),
         // ===== 右邊：自己選遊戲（另一頁）、本週集點＋回憶短片 =====
         Positioned(
           left: 644,
           top: 112,
           child: GestureDetector(
+            key: _kPick,
             onTap: () {
               g.overlays.clear();
               g.overlays.add('GamePicker');
@@ -305,7 +319,7 @@ class _HubMenuState extends State<HubMenu> {
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('自己選遊戲 ›', style: ts(g, 30, w: FontWeight.w900, serif: true)),
-                    Text('七個遊戲都在這裡', style: ts(g, 18, color: C.muted)),
+                    Text('六個遊戲都在這裡', style: ts(g, 18, color: C.muted)),
                   ]),
                 ),
               ]),
@@ -490,12 +504,42 @@ void showResult(MyStoreGame g, String game, String title, List<List<String>> sta
   g.overlays.add('HubResult');
 }
 
-class HubResult extends StatelessWidget {
+/// 孫子在成果頁說的話：先講評（只跟自己比），再問要繼續還是今天先到這裡。
+/// 台詞都是寫好的（不用 AI），每一句都幫長者做一個決定，而且可以不照做（Zhang et al. 2025）。
+String coachLine() {
+  final praise = switch (ResultData.level) {
+    'first' => '第一次玩就完成了，好厲害！',
+    'better' => '${ResultData.compare}，有進步喔！',
+    _ => '跟上次一樣穩，很棒！',
+  };
+  if (HubStore.queue.isNotEmpty) return '$praise接下來要${gameTitles[HubStore.queue.first]}，還是今天先到這裡？';
+  final done = <String>[];
+  for (final e in MemoryStore.todayPlays()) {
+    final n = MemoryStore.names[e['game']];
+    if (n != null && !done.contains(n)) done.add(n);
+  }
+  return '$praise今天完成了${done.join('、')}，辛苦了！';
+}
+
+class HubResult extends StatefulWidget {
   final MyStoreGame game;
   const HubResult({super.key, required this.game});
   @override
+  State<HubResult> createState() => _HubResultState();
+}
+
+class _HubResultState extends State<HubResult> {
+  late final String line = coachLine();
+
+  @override
+  void initState() {
+    super.initState();
+    Feel.say(widget.game, line);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final g = game;
+    final g = widget.game;
     final hasNext = HubStore.queue.isNotEmpty;
     return Scene(
       child: Center(
@@ -504,13 +548,7 @@ class HubResult extends StatelessWidget {
           child: SizedBox(
             width: 760,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset('lib/assets/images/grandma_1.png', height: 92),
-                const SizedBox(width: 16),
-                Text(ResultData.title, style: ts(g, 40, w: FontWeight.w900, serif: true)),
-                const SizedBox(width: 16),
-                Image.asset('lib/assets/images/boy_1.png', height: 86),
-              ]),
+              Text(ResultData.title, style: ts(g, 38, w: FontWeight.w900, serif: true)),
               const SizedBox(height: 6),
               // 量表（像油錶）：N15 Snyder 2022 長者最容易看懂、也最喜歡的呈現方式
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
@@ -544,16 +582,29 @@ class HubResult extends StatelessWidget {
                 const SizedBox(height: 8),
                 Text('今天的章蓋好了！回憶短片和孫子的新信都準備好了', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
+              // 孫子講評＋問下一步
+              Row(children: [
+                Image.asset('lib/assets/images/boy_1.png', height: 96),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.accent.withValues(alpha: .5), width: 2)),
+                    child: Text(line, style: ts(g, 25, w: FontWeight.w800)),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 14),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (hasNext) BigBtn(g, '下一個：${gameTitles[HubStore.queue.first]}', primary: true, width: 400, onTap: () => openGame(g, HubStore.queue.removeAt(0))),
+                if (hasNext) BigBtn(g, '好，繼續', primary: true, width: 300, onTap: () => openGame(g, HubStore.queue.removeAt(0))),
                 // 今天的練習都做完了：獎勵是回憶短片（最後一張是孫子的信）
                 if (!hasNext) BigBtn(g, '看回憶短片 ▶', primary: true, width: 300, onTap: () {
                   goHub(g);
                   g.overlays.add('MemoryShort');
                 }),
                 const SizedBox(width: 20),
-                BigBtn(g, '回首頁', quiet: hasNext, width: 220, onTap: () {
+                BigBtn(g, hasNext ? '今天先到這裡' : '回首頁', quiet: hasNext, width: hasNext ? 260 : 220, onTap: () {
                   HubStore.queue = [];
                   goHub(g);
                 }),
@@ -695,7 +746,7 @@ class _HolePainter extends CustomPainter {
   bool shouldRepaint(covariant _HolePainter o) => o.hole != hole;
 }
 
-/// 自己選遊戲（另一頁）：全部 7 個遊戲直接獨立呈現，點一下就進去，不做二層分類（N8 減少選單深度）
+/// 自己選遊戲（另一頁）：6 個遊戲直接獨立呈現，點一下就進去，不做二層分類（N8 減少選單深度）
 class GamePicker extends StatelessWidget {
   final MyStoreGame game;
   const GamePicker({super.key, required this.game});
@@ -724,14 +775,6 @@ class GamePicker extends StatelessWidget {
     );
   }
 
-  Widget _badgeIcon(String text, Color bg) => Container(
-        width: 96,
-        height: 96,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(24), border: Border.all(color: C.border, width: 3)),
-        child: Text(text, style: const TextStyle(fontSize: 38, fontWeight: FontWeight.w900, color: C.card, fontFamily: 'Noto Serif TC')),
-      );
-
   @override
   Widget build(BuildContext context) {
     final g = game;
@@ -750,29 +793,86 @@ class GamePicker extends StatelessWidget {
           right: 0,
           top: 112,
           child: Column(children: [
+            // 三個動腦一排、動手和呼吸一排；每張一樣大
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               card(context, '巷口柑仔店', '找食材', Image.asset('lib/assets/images/food_tomato.png'), () {
                 HubStore.queue = [];
                 g.overlays.clear();
                 g.overlays.add('MainMenu');
-              }),
-              const SizedBox(width: 18),
-              card(context, '數字記憶', '依序點數字', _badgeIcon('1·2·3', const Color(0xFFB84E14)), () => start('GameNumber')),
-              const SizedBox(width: 18),
-              card(context, '記憶打地鼠', '反應與記憶', _badgeIcon('打地鼠', const Color(0xFF8A5A2B)), () => start('GameMole')),
-              const SizedBox(width: 18),
-              card(context, '泡茶', '手部穩定', Image.asset('lib/assets/images/icon_table.png'), () => start('GameTea')),
+              }, width: 280),
+              const SizedBox(width: 22),
+              card(context, '數字記憶', '依序點數字', const _NumberIcon(), () => start('GameNumber'), width: 280),
+              const SizedBox(width: 22),
+              card(context, '記憶打地鼠', '反應與記憶', const _MoleIcon(), () => start('GameMole'), width: 280),
             ]),
             const SizedBox(height: 22),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '懷舊拼圖', '老照片回憶', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle'), width: 256),
-              const SizedBox(width: 24),
-              card(context, '三球訓練器', '慢慢吐氣', const _MiniSpiro(), () => start('GameBreath'), width: 256),
-              const SizedBox(width: 24),
-              card(context, '吹氣熱氣球', '吹氣收星星', _badgeIcon('🎈', const Color(0xFF3F8BD0)), () => start('GameBalloon'), width: 256),
+              card(context, '懷舊拼圖', '老照片回憶', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle'), width: 280),
+              const SizedBox(width: 22),
+              card(context, '泡茶', '手部穩定', Image.asset('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
+              const SizedBox(width: 22),
+              card(context, '三球訓練器', '慢慢吐氣', const _MiniSpiro(), () => start('GameBreath'), width: 280),
+              // 吹氣熱氣球先藏起來（報告寫 6 款）；程式還在，要用時在這裡加回 card(context, '吹氣熱氣球', ...)
             ]),
           ]),
         ),
+      ]),
+    );
+  }
+}
+
+
+/// 數字記憶的圖標：三張數字牌（跟遊戲裡的牌一樣是米白底、深棕字）
+class _NumberIcon extends StatelessWidget {
+  const _NumberIcon();
+  @override
+  Widget build(BuildContext context) {
+    Widget tile(String n, double angle, double dy, {bool lit = false}) => Transform.translate(
+          offset: Offset(0, dy),
+          child: Transform.rotate(
+            angle: angle,
+            child: Container(
+              width: 46,
+              height: 60,
+              margin: const EdgeInsets.symmetric(horizontal: 2),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: lit ? const Color(0xFFB84E14) : C.card,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: C.border, width: 3),
+                boxShadow: const [BoxShadow(color: C.border, offset: Offset(0, 3))],
+              ),
+              child: Text(n, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: lit ? C.card : C.border)),
+            ),
+          ),
+        );
+    return SizedBox(
+      width: 160,
+      height: 96,
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+        tile('1', -.12, 6, lit: true),
+        tile('2', 0, -4),
+        tile('3', .12, 6),
+      ]),
+    );
+  }
+}
+
+/// 打地鼠的圖標：戴紅帽的地鼠從洞裡探出頭（用遊戲裡同一隻地鼠）
+class _MoleIcon extends StatelessWidget {
+  const _MoleIcon();
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 150,
+      height: 112,
+      child: Stack(alignment: Alignment.bottomCenter, children: [
+        Positioned(bottom: 0, child: Container(width: 140, height: 30, decoration: BoxDecoration(color: const Color(0xFF5B3A24), borderRadius: BorderRadius.circular(70)))),
+        Positioned(
+          bottom: 10,
+          child: ClipRect(child: Align(alignment: Alignment.topCenter, heightFactor: .8, child: Mole(0, size: 124))),
+        ),
+        Positioned(bottom: 0, child: Container(width: 140, height: 12, decoration: BoxDecoration(color: const Color(0xFF7A5236), borderRadius: const BorderRadius.vertical(bottom: Radius.circular(70))))),
       ]),
     );
   }
