@@ -795,7 +795,7 @@ class GamePicker extends StatelessWidget {
           child: Column(children: [
             // 上排四個動腦、下排動手和呼吸
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '巷口柑仔店', '食材翻牌', Image.asset('lib/assets/images/food_tomato.png'), () {
+              card(context, '巷口柑仔店', '翻牌找食材', Image.asset('lib/assets/images/food_tomato.png'), () {
                 HubStore.queue = [];
                 g.overlays.clear();
                 g.overlays.add('MainMenu');

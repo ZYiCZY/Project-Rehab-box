@@ -147,7 +147,7 @@ class MyStoreGame extends FlameGame {
       'hint': roundHint,
     });
     levelMessage = null;
-    // 12/7 改成翻牌：翻牌本來就會配錯幾次，所以「配錯 1 次以內、沒看提示」算順利；配錯 4 次以上才降級
+    // 12/7 改成翻牌找食材：牌蓋起來後全靠記憶，所以「翻錯 1 次以內、沒看提示」算順利；翻錯 3 次以上才降級
     if (roundWrong <= 1 && roundHint == 0) {
       perfectStreak++;
       if (perfectStreak >= 2 && findLevel < 3) {
@@ -157,7 +157,7 @@ class MyStoreGame extends FlameGame {
       }
     } else {
       perfectStreak = 0;
-      if (roundWrong >= 4 && findLevel > 1) {
+      if (roundWrong >= 3 && findLevel > 1) {
         findLevel--;
         levelMessage = '這次牌少一點，慢慢來。';
       }
