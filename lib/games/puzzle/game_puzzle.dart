@@ -591,7 +591,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     }
     return Scene(
       child: Stack(children: [
-        TopBar(g, '懷舊拼圖', sub: phase == 'play' ? '點兩塊交換位置' : null, onHome: () {
+        TopBar(g, '懷舊拼圖', howToKey: 'puzzle', howTo: const ['先選一張照片。', '點兩塊，它們就會交換位置，把照片拼回來。', '拼好之後，聊聊這張照片的故事。'], sub: phase == 'play' ? '點兩塊交換位置' : null, onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),

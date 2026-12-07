@@ -17,6 +17,15 @@ class MyStoreGame extends FlameGame {
   int perfectStreak = 0;
   DateTime? memorizeStart;
   double memorizeSeconds = 0;
+  // 12/7 新增：翻牌旁邊的小提示（要找哪幾樣）。長者連續 3 道菜都沒翻錯、沒看提示，孫子會問要不要收起來；收起來後隨時可以按回來
+  bool sideHint = true;
+  int hintOfferStreak = 0;
+  bool offerHintOff = false; // 下一道菜開始時問一次
+  /// 最高難度看食材圖夠不夠：12 種以上開 12 張、16 種以上開 16 張
+  int get maxFindLevel {
+    final n = allAvailableIngredients.length;
+    return n >= 16 ? 5 : (n >= 12 ? 4 : 3);
+  }
   DateTime? cardStart;
   int roundWrong = 0;
   int roundHint = 0;
@@ -100,6 +109,8 @@ class MyStoreGame extends FlameGame {
       final d = jsonDecode(raw) as Map<String, dynamic>;
       currentDay = d['day'] ?? 1;
       findLevel = d['findLevel'] ?? 1;
+      sideHint = d['sideHint'] ?? true;
+      hintOfferStreak = d['hintOfferStreak'] ?? 0;
       perfectStreak = d['perfectStreak'] ?? 0;
       isLargeFont = d['largeFont'] ?? true;
       isSoundOn = d['sound'] ?? true;
@@ -120,6 +131,8 @@ class MyStoreGame extends FlameGame {
       await prefs.setString(_key, jsonEncode({
         'day': currentDay,
         'findLevel': findLevel,
+        'sideHint': sideHint,
+        'hintOfferStreak': hintOfferStreak,
         'perfectStreak': perfectStreak,
         'largeFont': isLargeFont,
         'sound': isSoundOn,
@@ -145,12 +158,13 @@ class MyStoreGame extends FlameGame {
       'findSec': double.parse(findSec.toStringAsFixed(1)),
       'wrong': roundWrong,
       'hint': roundHint,
+      'sideHint': sideHint,
     });
     levelMessage = null;
     // 12/7 改成翻牌找食材：牌蓋起來後全靠記憶，所以「翻錯 1 次以內、沒看提示」算順利；翻錯 3 次以上才降級
     if (roundWrong <= 1 && roundHint == 0) {
       perfectStreak++;
-      if (perfectStreak >= 2 && findLevel < 3) {
+      if (perfectStreak >= 2 && findLevel < maxFindLevel) {
         findLevel++;
         perfectStreak = 0;
         levelMessage = '好厲害！這次牌變多了，';
@@ -161,6 +175,13 @@ class MyStoreGame extends FlameGame {
         findLevel--;
         levelMessage = '這次牌少一點，慢慢來。';
       }
+    }
+    // 旁邊提示：開著提示、這道菜沒翻錯也沒看提示 → 連續 3 道就問要不要收起來
+    if (sideHint && roundWrong == 0 && roundHint == 0) {
+      hintOfferStreak++;
+      if (hintOfferStreak >= 3) offerHintOff = true;
+    } else if (roundWrong > 0 || roundHint > 0) {
+      hintOfferStreak = 0;
     }
     saveProgress();
   }

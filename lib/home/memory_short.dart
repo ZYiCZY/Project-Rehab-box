@@ -240,7 +240,7 @@ class MemoryStore {
     if (owner == HubStore.profileId) await prepare();
   }
 
-  static const names = {'number': '數字記憶', 'mole': '節奏打地鼠', 'tea': '泡茶', 'puzzle': '懷舊拼圖', 'breath': '三球呼吸', 'balloon': '吹氣熱氣球'};
+  static const names = {'store': '巷口柑仔店', 'number': '數字記憶', 'mole': '節奏打地鼠', 'tea': '泡茶', 'puzzle': '懷舊拼圖', 'breath': '三球呼吸', 'balloon': '吹氣熱氣球'};
 
   static List<Map<String, dynamic>> todayPlays() {
     final now = DateTime.now();
@@ -481,7 +481,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
   // 3. 結尾：信封打開、信紙抽出來（孫子的信），最後出現「下集預告」
   // 全部用畫的，不用 AI 改照片、不合成人臉。
 
-  static const _short = {'number': '數', 'mole': '鼠', 'tea': '茶', 'puzzle': '拼', 'breath': '球', 'balloon': '氣'};
+  static const _short = {'store': '菜', 'number': '數', 'mole': '鼠', 'tea': '茶', 'puzzle': '拼', 'breath': '球', 'balloon': '氣'};
 
   double _bob(double sec, {double amp = 6, double speed = 3}) => math.sin(sec * speed) * amp;
 

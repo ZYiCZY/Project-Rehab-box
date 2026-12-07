@@ -163,7 +163,7 @@ class _GameBreathState extends State<GameBreath> {
             : '準備好了嗎？';
     return Scene(
       child: Stack(children: [
-        TopBar(g, '三球呼吸', sub: '第 ${lv + 1}／4 關・第 ${min(reps + 1, 5)}／5 次', onHome: () {
+        TopBar(g, '三球呼吸', howToKey: 'breath', howTo: const ['噘起嘴，對著手機下方的麥克風。', '慢慢、長長地吐氣，球就會升起來。', '照畫面的提示吸氣、吐氣，一關一關練。'], sub: '第 ${lv + 1}／4 關・第 ${min(reps + 1, 5)}／5 次', onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),

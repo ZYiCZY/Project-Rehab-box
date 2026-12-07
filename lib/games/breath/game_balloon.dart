@@ -150,7 +150,7 @@ class _GameBalloonState extends State<GameBalloon> {
       veil: .15,
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _SkyPainter(h, stars, t, flow))),
-        TopBar(g, '吹氣熱氣球', sub: phase == 'play' ? '剩 ${(total - t).ceil()} 秒・⭐ $got' : null, onHome: () {
+        TopBar(g, '吹氣熱氣球', howToKey: 'balloon', howTo: const ['對著手機麥克風吐氣，熱氣球就往上飛。', '輕輕吹飛低低的，用力吹飛高高的。', '碰到星星就收起來；不吹會慢慢降下來。'], sub: phase == 'play' ? '剩 ${(total - t).ceil()} 秒・⭐ $got' : null, onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),

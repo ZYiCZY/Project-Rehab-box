@@ -6,6 +6,7 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:math' as math;
 import 'package:mystore/core/feel.dart'; // 新增：音效與語音
+import 'package:mystore/core/ui.dart';
 
 class FindGameCard extends StatefulWidget {
   
@@ -58,6 +59,9 @@ class _FindGameCardState extends State<FindGameCard> {
 
       _generateGridItems();
       Feel.say(widget.game, currentFeedback);
+      if (widget.game.offerHintOff && widget.game.sideHint) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _askHintOff());
+      }
     }
 
     void scheduleGrandmaNext() {
@@ -95,11 +99,18 @@ class _FindGameCardState extends State<FindGameCard> {
   // 玩法：九宮格的食材先全部翻開給長者看；按「我記好了」全部蓋起來（牌背一模一樣）；
   //       再一張一張翻，翻出孫子點的那幾樣。翻錯的那張亮一下（讓長者知道是什麼）再蓋回去。
   // 不是「兩張配對」：文獻整理裡翻牌配對沒有訓練效果的研究，所以不做配對。
-  // 難度（findLevel，原本的自動升降規則照用）：
+  // 難度（findLevel，原本的自動升降規則照用；一道菜要找幾樣看食譜，2–4 樣都可以）：
   //   第 1 級：6 張（3×2），看的時候有圖有字
   //   第 2 級：9 張（3×3），看的時候有圖有字
   //   第 3 級：9 張（3×3），看的時候只有圖、沒有字
-  int get cardCount => widget.game.findLevel <= 1 ? 6 : 9;
+  //   第 4 級：12 張（4×3）、第 5 級：16 張（4×4），只有圖；要有 12／16 種以上的食材圖才會開（main_game.maxFindLevel）
+  int get cardCount {
+    final want = const {1: 6, 2: 9, 3: 9, 4: 12, 5: 16}[widget.game.findLevel] ?? 9;
+    return want.clamp(neededCount + 2, widget.game.allAvailableIngredients.length);
+  }
+  int get cols => cardCount <= 9 ? 3 : 4;
+  double get cardW => cols == 3 ? 184 : 139;
+  double get cardH => switch (cardCount) { <= 6 => 150, <= 12 => 112, _ => 82 };
   bool get showNames => widget.game.findLevel < 3;
   bool _needed(Ingredient i) => widget.game.currentOrder!.ingredients.any((c) => c.name == i.name);
   int get neededCount => widget.game.currentOrder!.ingredients.length;
@@ -109,6 +120,53 @@ class _FindGameCardState extends State<FindGameCard> {
     final wrongIngredients = widget.game.allAvailableIngredients.where((i) => !correctIngredients.any((c) => c.name == i.name)).toList()..shuffle();
     gridItems = [...correctIngredients, ...wrongIngredients.take(cardCount - correctIngredients.length)]..shuffle();
     cardState = List.filled(gridItems.length, 0);
+  }
+
+  // 連續 3 道菜都沒翻錯、沒看提示：問長者要不要把旁邊的提示收起來（長者自己決定，收起來也隨時能按回來）
+  Future<void> _askHintOff() async {
+    final g = widget.game;
+    g.offerHintOff = false;
+    if (!mounted) return;
+    const ask = '好厲害！連續 3 道菜都找得很順。要不要把旁邊的提示收起來，挑戰看看？收起來之後，想看隨時按「顯示提示」。';
+    Feel.say(g, ask);
+    await canvasDialog(
+      context,
+      Panel(
+        padding: const EdgeInsets.fromLTRB(26, 18, 26, 22),
+        child: SizedBox(
+          width: 720,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Image.asset('lib/assets/images/boy_1.png', height: 140),
+              const SizedBox(width: 16),
+              Expanded(child: Text(ask, style: ts(g, 28, w: FontWeight.w800).copyWith(height: 1.5))),
+            ]),
+            const SizedBox(height: 16),
+            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              BigBtn(g, '好，收起來', primary: true, width: 280, onTap: () {
+                g.sideHint = false;
+                g.hintOfferStreak = 0;
+                g.saveProgress();
+                Navigator.of(context).pop();
+              }),
+              const SizedBox(width: 20),
+              BigBtn(g, '先留著', quiet: true, width: 240, onTap: () {
+                g.hintOfferStreak = 0;
+                g.saveProgress();
+                Navigator.of(context).pop();
+              }),
+            ]),
+          ]),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    setState(() {
+      currentFeedback = g.sideHint
+          ? '好，提示先留著。先記住食材在哪裡，記好了按「我記好了」。'
+          : '提示收起來了！這道菜要找：${g.currentOrder!.ingredients.map((e) => e.name).join('、')}，記住位置喔。';
+    });
+    Feel.say(g, currentFeedback);
   }
 
   // 「我記好了」：全部蓋起來，開始翻
@@ -218,7 +276,7 @@ class _FindGameCardState extends State<FindGameCard> {
         if (showNames || st != 0)
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(item.name, style: TextStyle(color: const Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 30 : 26, fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700, height: 1.2)),
+            child: Text(item.name, style: TextStyle(color: const Color(0xFF4A3222), fontSize: h < 100 ? 20 : (widget.game.isLargeFont ? 30 : 26), fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700, height: 1.2)),
           ),
       ]),
     );
@@ -462,7 +520,7 @@ class _FindGameCardState extends State<FindGameCard> {
                 ),
               ),
               
-              // 翻牌區：第 1 級 3×2、第 2、3 級 3×3（牌跟原本九宮格一樣大）
+              // 翻牌區：第 1 級 3×2、第 2、3 級 3×3、第 4 級 4×3、第 5 級 4×4
               Positioned(
                 left: 352,
                 top: 104,
@@ -475,7 +533,7 @@ class _FindGameCardState extends State<FindGameCard> {
                       runSpacing: 14,
                       children: [
                         for (int i = 0; i < gridItems.length; i++)
-                          _card(i, 184, cardCount == 6 ? 150 : 112),
+                          _card(i, cardW, cardH),
                       ],
                     ),
                   ),
@@ -620,7 +678,7 @@ class _FindGameCardState extends State<FindGameCard> {
                         left: 28,
                         top: 122,
                         child: Text(
-                          previewing ? '要記住這幾樣' : '還要找 ${neededCount - foundCount} 樣',
+                          previewing ? (widget.game.sideHint ? '要記住這幾樣' : '先記住位置') : '還要找 ${neededCount - foundCount} 樣',
                           style: TextStyle(
                             color: const Color(0xFF4A3222) /* color-text */,
                             fontSize: widget.game.isLargeFont ? 36 : 30,
@@ -630,18 +688,20 @@ class _FindGameCardState extends State<FindGameCard> {
                           ),
                         ),
                       ),
-                      // 旁邊的小提示：要記、要找的是哪幾樣（找到的變綠色打勾）
+                      // 旁邊的小提示：要記、要找的是哪幾樣（找到的變綠色打勾）；收起來時換成「顯示提示」按鈕
                       Positioned(
                         left: 22,
                         top: 170,
-                        child: Row(
+                        child: widget.game.sideHint ? Row(
                           children: [
                             for (final ing in widget.game.currentOrder!.ingredients)
                               () {
+                                final n = neededCount;
+                                final w = ((256 - 8 * (n - 1)) / n).clamp(56.0, 78.0);
                                 final found = gridItems.asMap().entries.any((e) => e.value.name == ing.name && cardState.length > e.key && cardState[e.key] == 2);
                                 return Container(
                                   margin: const EdgeInsets.only(right: 8),
-                                  width: 78,
+                                  width: w,
                                   height: 92,
                                   decoration: BoxDecoration(
                                     color: found ? const Color(0xFFDCEBD3) : const Color(0xFFFFFDF5),
@@ -661,6 +721,30 @@ class _FindGameCardState extends State<FindGameCard> {
                                 );
                               }(),
                           ],
+                        ) : GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              widget.game.sideHint = true;
+                              widget.game.hintOfferStreak = 0;
+                              currentFeedback = '好，提示開回來了，旁邊看得到要找哪幾樣。';
+                            });
+                            widget.game.saveProgress();
+                            Feel.say(widget.game, currentFeedback);
+                          },
+                          child: Container(
+                            width: 256,
+                            height: 86,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFFDF5),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(width: 3, color: const Color(0xFF7A5233)),
+                            ),
+                            child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                              Text('顯示提示', style: TextStyle(color: Color(0xFF4A3222), fontSize: 28, fontFamily: 'Noto Sans TC', fontWeight: FontWeight.w700)),
+                              Text('旁邊列出要找哪幾樣', style: TextStyle(color: Color(0xFF7A5233), fontSize: 18, fontFamily: 'Noto Sans TC')),
+                            ]),
+                          ),
                         ),
                       ),
                       Positioned(

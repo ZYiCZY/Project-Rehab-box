@@ -1,6 +1,7 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
+import 'package:mystore/home/hub_menu.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -384,12 +385,31 @@ class _FindGameFinishState extends State<FindGameFinish> {
                           top: 288,
                           child: GestureDetector(
                             onTap: () {
-                              widget.game.cookedDishes.clear();
-                              widget.game.currentDay++; 
-                              widget.game.saveProgress(); // 新增：存檔
-                              
-                              widget.game.overlays.remove('FindGameFinish');
-                              widget.game.overlays.add('MainMenu');
+                              // 12/7：做完不回柑仔店選單，改成跟其他遊戲一樣：孫子講評的成果頁 → 回首頁，也算進今天的集點
+                              final g = widget.game;
+                              final dishes = g.cookedDishes.map((r) => r.name).toList();
+                              final rounds = g.playLog.length >= dishes.length ? g.playLog.sublist(g.playLog.length - dishes.length) : g.playLog;
+                              final secs = rounds.map((e) => (e['findSec'] as num?)?.toDouble() ?? 0).toList();
+                              final avg = secs.isEmpty ? 0.0 : secs.reduce((a, b) => a + b) / secs.length;
+                              final wrong = rounds.fold<int>(0, (a, e) => a + ((e['wrong'] as num?)?.toInt() ?? 0));
+                              g.cookedDishes.clear();
+                              g.currentDay++;
+                              g.saveProgress(); // 新增：存檔
+                              showResult(g, 'store', '今天的菜都煮好了！', [
+                                ['煮好的菜', dishes.isEmpty ? '—' : dishes.join('、')],
+                                ['找食材平均', '${avg.toStringAsFixed(1)} 秒'],
+                                ['翻錯', '$wrong 次'],
+                                ['難度', '第 ${g.findLevel} 級'],
+                              ], {
+                                'sec': double.parse(avg.toStringAsFixed(1)),
+                                'wrong': wrong,
+                                'level': g.findLevel,
+                              }, (p) {
+                                if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
+                                if (avg > 0 && avg < ((p['sec'] as num?)?.toDouble() ?? 999)) return '找食材比上次快了 ${(((p['sec'] as num).toDouble()) - avg).toStringAsFixed(1)} 秒！';
+                                if (wrong < ((p['wrong'] as num?)?.toInt() ?? 0)) return '翻錯比上次少了 ${(p['wrong'] as num).toInt() - wrong} 次！';
+                                return '跟上次差不多，每天練習都算數！';
+                              });
                             },
                             child: Container(
                               width: 270,
@@ -422,7 +442,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                                     child: Container(
                                       alignment: Alignment.center,
                                       child: Text(
-                                        '明天見',
+                                        '完成',
                                         style: TextStyle(
                                           color: const Color(0xFFFFFDF5) /* color-card */,
                                           fontSize: widget.game.isLargeFont ? 38 : 30,

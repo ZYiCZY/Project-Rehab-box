@@ -2,6 +2,8 @@
 // 新增：四大模組共用的介面元件（顏色沿用原本柑仔店的設計）
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
+import 'package:mystore/core/hub_store.dart';
+import 'package:mystore/core/feel.dart';
 
 class C {
   static const wall = Color(0xFFEBDAB6);
@@ -104,7 +106,10 @@ class TopBar extends StatelessWidget {
   final String title;
   final String? sub;
   final VoidCallback onHome;
-  const TopBar(this.g, this.title, {super.key, this.sub, required this.onHome});
+  /// 「怎麼玩？」的步驟（12/7 新增）；有給就在右上角放按鈕，第一次玩會自動跳出來
+  final List<String>? howTo;
+  final String? howToKey;
+  const TopBar(this.g, this.title, {super.key, this.sub, required this.onHome, this.howTo, this.howToKey});
   @override
   Widget build(BuildContext context) => Positioned(
         left: 24,
@@ -119,6 +124,7 @@ class TopBar extends StatelessWidget {
             ]),
           ),
           const Spacer(),
+          if (howTo != null) ...[HowToBtn(g, howToKey ?? title, title, howTo!), const SizedBox(width: 12)],
           BigBtn(g, '回首頁', onTap: onHome, width: 170, height: 62, size: 26),
         ]),
       );
@@ -162,4 +168,75 @@ class LandscapeGuard extends StatelessWidget {
         if (c.maxHeight <= c.maxWidth) return child;
         return RotatedBox(quarterTurns: 1, child: child);
       });
+}
+
+
+/// 每個遊戲的「怎麼玩？」：孫子用三句話說明，並唸出來（12/7 新增）
+/// 第一次玩（每位長者各自記）會自動跳出來；之後按右上角「怎麼玩？」可以再看。
+Future<void> showHowTo(BuildContext context, MyStoreGame g, String title, List<String> steps) {
+  Feel.say(g, steps.asMap().entries.map((e) => '第${e.key + 1}，${e.value}').join('。'));
+  return canvasDialog(
+    context,
+    Panel(
+      padding: const EdgeInsets.fromLTRB(28, 18, 28, 22),
+      child: SizedBox(
+        width: 760,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Row(children: [
+            Image.asset('lib/assets/images/boy_1.png', height: 120),
+            const SizedBox(width: 16),
+            Text('怎麼玩：$title', style: ts(g, 36, w: FontWeight.w900, serif: true)),
+          ]),
+          const SizedBox(height: 8),
+          for (final e in steps.asMap().entries)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  alignment: Alignment.center,
+                  decoration: const BoxDecoration(color: C.accent, shape: BoxShape.circle),
+                  child: Text('${e.key + 1}', style: ts(g, 26, w: FontWeight.w900, color: C.card)),
+                ),
+                const SizedBox(width: 14),
+                Expanded(child: Text(e.value, style: ts(g, 28, w: FontWeight.w700))),
+              ]),
+            ),
+          const SizedBox(height: 12),
+          BigBtn(g, '我知道了', primary: true, width: 300, onTap: () {
+            Feel.quiet();
+            Navigator.of(context).pop();
+          }),
+        ]),
+      ),
+    ),
+  );
+}
+
+class HowToBtn extends StatefulWidget {
+  final MyStoreGame g;
+  final String gameKey;
+  final String title;
+  final List<String> steps;
+  const HowToBtn(this.g, this.gameKey, this.title, this.steps, {super.key});
+  @override
+  State<HowToBtn> createState() => _HowToBtnState();
+}
+
+class _HowToBtnState extends State<HowToBtn> {
+  @override
+  void initState() {
+    super.initState();
+    if (!HubStore.howtoSeen.contains(widget.gameKey)) {
+      HubStore.howtoSeen.add(widget.gameKey);
+      HubStore.save();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showHowTo(context, widget.g, widget.title, widget.steps);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => BigBtn(widget.g, '怎麼玩？', quiet: true, width: 150, height: 62, size: 24, onTap: () => showHowTo(context, widget.g, widget.title, widget.steps));
 }

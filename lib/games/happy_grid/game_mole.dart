@@ -290,7 +290,7 @@ class _GameMoleState extends State<GameMole> {
     final g = widget.game;
     return Scene(
       child: Stack(children: [
-        TopBar(g, '節奏打地鼠', sub: phase == 'intro' ? null : '第 $round／$rounds 回・打到 $hits 隻', onHome: () {
+        TopBar(g, '節奏打地鼠', howToKey: 'mole', howTo: const ['先聽「咚、咚」的鼓聲，跟著數 4 拍。', '洞口先露出帽子，就準備好。', '「咚」一聲地鼠冒出來，就點牠！'], sub: phase == 'intro' ? null : '第 $round／$rounds 回・打到 $hits 隻', onHome: () {
           alive = false;
           HubStore.queue = [];
           goHub(g);

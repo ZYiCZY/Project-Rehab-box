@@ -140,7 +140,7 @@ class _GameTeaState extends State<GameTea> {
     final c = cup.clamp(0, cups.length - 1);
     return Scene(
       child: Stack(children: [
-        TopBar(g, '泡茶', sub: phase == 'intro' ? null : '第 ${c + 1}／3 杯', onHome: () {
+        TopBar(g, '泡茶', howToKey: 'tea', howTo: const ['把手機橫拿，像拿茶壺一樣。', '慢慢往前傾斜，把茶倒到杯子上的那條線。', '倒到線就把手機轉回來。手越穩，茶面越平。'], sub: phase == 'intro' ? null : '第 ${c + 1}／3 杯', onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),
