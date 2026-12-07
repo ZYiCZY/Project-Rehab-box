@@ -248,7 +248,7 @@ class FindRecipeMenu extends StatelessWidget {
                                 // 菜圖
                                 Opacity(
                                   opacity: isUnlocked ? 1.0 : 0.3,
-                                  child: Image.asset(recipe.recipeImagePath, width: 230, height: 160),
+                                  child: Image.asset(isUnlocked ? recipe.dishImagePath : recipe.recipeImagePath, width: 230, height: 160), // 12/7：收錄後顯示彩色的菜圖
                                 ),
                                 const SizedBox(height: 10),
                                 // 菜名

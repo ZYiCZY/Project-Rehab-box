@@ -111,7 +111,7 @@ class FindRecipeFirstUnlock extends StatelessWidget {
                             height: 230,
                             decoration: ShapeDecoration(
                               image: DecorationImage(
-                                image: AssetImage(currentRecipe.recipeImagePath),
+                                image: AssetImage(currentRecipe.dishImagePath), // 12/7：recipe_ 圖本身是淡淡的（給圖鑑未收錄用），解鎖畫面改用彩色的菜圖
                                 fit: BoxFit.contain, 
                               ),
                               shape: RoundedRectangleBorder(

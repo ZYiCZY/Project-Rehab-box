@@ -194,8 +194,8 @@ class FindRecipeDetail extends StatelessWidget {
                             height: 300,
                             decoration: ShapeDecoration(
                               image: DecorationImage(
-                                image: AssetImage(recipe.recipeImagePath),
-                                fit: BoxFit.fill,
+                                image: AssetImage(isUnlocked ? recipe.dishImagePath : recipe.recipeImagePath), // 12/7：收錄後顯示彩色的菜圖
+                                fit: isUnlocked ? BoxFit.contain : BoxFit.fill,
                                 opacity: isUnlocked ? 1.0 : 0.4,
                               ),
                               shape: RoundedRectangleBorder(

@@ -620,7 +620,7 @@ class _FindGameCardState extends State<FindGameCard> {
                         left: 28,
                         top: 122,
                         child: Text(
-                          previewing ? '先記住位置' : '還要找 ${neededCount - foundCount} 樣',
+                          previewing ? '要記住這幾樣' : '還要找 ${neededCount - foundCount} 樣',
                           style: TextStyle(
                             color: const Color(0xFF4A3222) /* color-text */,
                             fontSize: widget.game.isLargeFont ? 36 : 30,
@@ -630,35 +630,45 @@ class _FindGameCardState extends State<FindGameCard> {
                           ),
                         ),
                       ),
+                      // 旁邊的小提示：要記、要找的是哪幾樣（找到的變綠色打勾）
                       Positioned(
-                        left: 30,
-                        top: 176,
+                        left: 22,
+                        top: 170,
                         child: Row(
-                          children: List.generate(3, (index) {
-                            bool isFound = index < foundCount;
-                            return Container(
-                              margin: const EdgeInsets.only(right: 12), 
-                              width: 30,
-                              height: 30,
-                              decoration: ShapeDecoration(
-                                color: isFound ? const Color(0xFF3F7A4A) : const Color(0xFFFFFDF5),
-                                shape: OvalBorder(
-                                  side: BorderSide(
-                                    width: 3,
-                                    color: isFound ? const Color(0xFF3F7A4A) : const Color(0xFF7A5233),
+                          children: [
+                            for (final ing in widget.game.currentOrder!.ingredients)
+                              () {
+                                final found = gridItems.asMap().entries.any((e) => e.value.name == ing.name && cardState.length > e.key && cardState[e.key] == 2);
+                                return Container(
+                                  margin: const EdgeInsets.only(right: 8),
+                                  width: 78,
+                                  height: 92,
+                                  decoration: BoxDecoration(
+                                    color: found ? const Color(0xFFDCEBD3) : const Color(0xFFFFFDF5),
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(width: found ? 4 : 2, color: found ? const Color(0xFF3F7A4A) : const Color(0xFF7A5233)),
                                   ),
-                                ),
-                              ),
-                            );
-                          }),
+                                  child: Stack(clipBehavior: Clip.none, children: [
+                                    Center(
+                                      child: Column(mainAxisSize: MainAxisSize.min, children: [
+                                        SizedBox(width: 46, height: 46, child: Image.asset(ing.imagePath, fit: BoxFit.contain)),
+                                        FittedBox(fit: BoxFit.scaleDown, child: Text(ing.name, style: const TextStyle(color: Color(0xFF4A3222), fontSize: 20, fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700))),
+                                      ]),
+                                    ),
+                                    if (found)
+                                      const Positioned(right: -6, top: -8, child: CircleAvatar(radius: 13, backgroundColor: Color(0xFF3F7A4A), child: Text('✓', style: TextStyle(color: Color(0xFFFFFDF5), fontSize: 16, fontWeight: FontWeight.w700)))),
+                                  ]),
+                                );
+                              }(),
+                          ],
                         ),
                       ),
                       Positioned(
-                        left: 84.88,
-                        top: 325.86,
+                        left: 92,
+                        top: 356,
                         child: Container(
-                          width: 130.24,
-                          height: 156.14,
+                          width: 116,
+                          height: 128,
                           child: Image.asset(
                             'lib/assets/images/grandma_$grandmaExpression.png', 
                             fit: BoxFit.contain,
@@ -667,7 +677,7 @@ class _FindGameCardState extends State<FindGameCard> {
                       ),
                       Positioned(
                         left: 28,
-                        top: 228,
+                        top: 274,
                         child: GestureDetector(
                           onTap: previewing ? _coverShelf : _showHint,
                           child: Container(
