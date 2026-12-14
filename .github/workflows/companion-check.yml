@@ -16,5 +16,5 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter test test/companion_activity_test.dart
+      - run: flutter test
       - run: flutter build web --release

@@ -29,6 +29,20 @@ void main() {
     await tester.tap(find.text('阿秀'));
     await waitForText('阿秀，您好！');
     expect(HubStore.profileId, 'A');
+    await tester.tap(find.text('試翻牌'));
+    await waitForText('試翻牌・不計分');
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('？').first);
+    await tester.pump();
+    await tester.tap(find.text('？').last);
+    await waitForText('兩張都是番茄，配對成功！');
+    expect(HubStore.log, isEmpty);
+    await tester.tap(find.text('回首頁'));
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(find.text('家人'));
+    await waitForText('家人近況');
+    await tester.tap(find.text('據點紀錄'));
+    await waitForText('近七天沒有完成紀錄。');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

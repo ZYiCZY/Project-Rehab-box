@@ -165,7 +165,7 @@ class _FamilyPageState extends State<FamilyPage> {
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
         width: 440,
-        child: Column(children: [
+        child: ListView(padding: EdgeInsets.zero, children: [
           Panel(
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -174,7 +174,7 @@ class _FamilyPageState extends State<FamilyPage> {
               Text('每天玩了幾個遊戲：', style: ts(g, 18, color: C.muted)),
               const SizedBox(height: 8),
               SizedBox(
-                height: 150,
+                height: 112,
                 child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   for (int i = 0; i < 14; i++)
                     Expanded(
@@ -182,7 +182,7 @@ class _FamilyPageState extends State<FamilyPage> {
                         padding: const EdgeInsets.symmetric(horizontal: 3),
                         child: Column(mainAxisAlignment: MainAxisAlignment.end, children: [
                           if (days14[i] > 0) Text('${days14[i]}', style: ts(g, 14, color: C.muted)),
-                          Container(height: days14[i] == 0 ? 3 : 115 * days14[i] / maxC, decoration: BoxDecoration(color: i == 13 ? C.accent : C.good, borderRadius: BorderRadius.circular(4))),
+                          Container(height: days14[i] == 0 ? 3 : 80 * days14[i] / maxC, decoration: BoxDecoration(color: i == 13 ? C.accent : C.good, borderRadius: BorderRadius.circular(4))),
                         ]),
                       ),
                     ),
