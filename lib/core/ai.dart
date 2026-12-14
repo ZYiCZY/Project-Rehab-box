@@ -97,6 +97,18 @@ class AiHelper {
     return null;
   }
 
+  // Send a catalog title and completion count only. Never send profile or photos.
+  static Future<String?> encouragement(String activity, int count) async {
+    if (key.isEmpty) return null;
+    final message = await _call(models.first, [
+      {'text': '長輩今天完成了 $count 次活動，剛玩完「$activity」。以孫子口吻用繁體中文寫一句感謝陪伴的話，提到「$activity」，最多 24 字。不提數字、能力、健康、進步、療效或建議。'}
+    ], json: false).timeout(const Duration(seconds: 4), onTimeout: () => null);
+    final line = message?.trim();
+    if (line == null || line.length > 24 || !line.contains(activity) ||
+        RegExp(r'[0-9\\n]|療|病|改善|進步|退步|健康|能力').hasMatch(line)) return null;
+    return line;
+  }
+
   static Future<Map<String, dynamic>?> _ask(String model, String prompt, String jpegB64) async {
     final txt = await _call(model, [
       {'text': prompt},
