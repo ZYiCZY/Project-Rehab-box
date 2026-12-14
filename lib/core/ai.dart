@@ -6,7 +6,7 @@
 // 3. 回憶短片（練習完的獎勵）：AI 看長者的照片寫旁白和聊天問題，再依今天的練習寫開場白。
 //    家人加照片時就先在背景寫好存起來，長者看短片時不用等 AI。
 // 沒有金鑰、沒網路、或 AI 出錯時，回傳 null，遊戲自動改用一般問題，不會卡住。
-// 金鑰由家人／組員在「家人設定」輸入，只存在這支手機，不要寫進程式或上傳 GitHub。
+// Only explicitly enabled local team builds can read a device key.
 // 注意：Gemini 免費版，Google 可能會用傳過去的內容改進產品；正式研究要先取得長者同意，或改用付費版。
 import 'dart:async';
 import 'dart:convert';
@@ -14,16 +14,19 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class AiHelper {
+  static const teamMode = bool.fromEnvironment('TEAM_DEMO');
   // Google 免費版有提供、可以看圖的模型；第一個不能用就換下一個
   static const models = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
   static String key = '';
 
   static Future<void> load() async {
+    if (!teamMode) { key = ''; return; }
     final sp = await SharedPreferences.getInstance();
     key = sp.getString('ai_key') ?? '';
   }
 
   static Future<void> setKey(String k) async {
+    if (!teamMode) return;
     key = k.trim();
     final sp = await SharedPreferences.getInstance();
     await sp.setString('ai_key', key);
@@ -46,7 +49,7 @@ class AiHelper {
   static Future<String?> weeklyReport(String facts) async {
     if (key.isEmpty) return null;
     final prompt = '你是長照據點的復健小幫手。下面是一位長者這週用「巷口健仔店」復健遊戲的紀錄。'
-        '請用繁體中文、溫和口語，寫一段給家屬看的週報（150 字以內），分三點：1. 這週練習得怎麼樣 2. 哪個遊戲有進步或需要多練 3. 家人可以怎麼陪他練。\n'
+        '請用繁體中文、溫和口語，寫一段給家屬看的週報（150 字以內），描述參與天數與活動，提供一個陪伴建議，不推論健康或能力變化。\n'
         '規則：只能根據下面的數字說話，不要編造；不可以做醫療診斷、不可以說能治療或改善任何疾病；不要提到病名；用「長輩」稱呼。\n\n$facts';
     for (final model in models) {
       final r = await _call(model, [
