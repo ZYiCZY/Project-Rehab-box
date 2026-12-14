@@ -259,8 +259,10 @@ class _HubMenuState extends State<HubMenu> {
                 ])),
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  BigBtn(g, '再聽一次', width: 230, height: 68, size: 27, onTap: _invite),
-                  BigBtn(g, '換個活動', width: 230, height: 68, size: 27, onTap: () {
+                  BigBtn(g, '再聽一次', width: 172, height: 68, size: 26, onTap: _invite),
+                  if (activity.id == 'FindGameEat')
+                    BigBtn(g, '試翻牌', width: 148, height: 68, size: 26, onTap: _previewPair),
+                  BigBtn(g, '換個活動', width: 172, height: 68, size: 26, onTap: () {
                     setState(() => plan[0] = Recommend.swap(plan, 0));
                     _invite();
                   }),
@@ -363,6 +365,44 @@ class _HubMenuState extends State<HubMenu> {
         if (tut != null) tutorialLayer(),
       ]),
     );
+  }
+
+  Future<void> _previewPair() async {
+    final g = widget.game;
+    final flipped = <int>{};
+    String prompt() => const ['點一張牌，看看是什麼。', '再點另一張牌。', '兩張都是番茄，配對成功！'][flipped.length];
+    Feel.say(g, prompt());
+    await canvasDialog(context, StatefulBuilder(builder: (ctx, update) {
+      return Panel(child: SizedBox(width: 720, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('試翻牌・不計分', style: ts(g, 30, w: FontWeight.w800)),
+        Text(prompt(), style: ts(g, 32, w: FontWeight.w800)),
+        const SizedBox(height: 24),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          for (final i in [0, 1])
+            Semantics(button: true, label: flipped.contains(i) ? '番茄' : '翻開第${i + 1}張牌',
+              child: GestureDetector(onTap: () {
+                if (flipped.contains(i)) return;
+                update(() { flipped.add(i); });
+                Feel.say(g, prompt());
+              }, child: SizedBox(width: 200, height: 180,
+                child: Panel(color: flipped.contains(i) ? C.goodBg : C.warnBg, child: Center(
+                  child: flipped.contains(i) ? Image.asset('lib/assets/images/food_tomato.png')
+                    : Text('？', style: ts(g, 70, w: FontWeight.w900)),
+                )),
+              )),
+            ),
+        ]),
+        const SizedBox(height: 24),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          BigBtn(g, '回首頁', width: 250, onTap: () => Navigator.pop(ctx)),
+          BigBtn(g, '去買菜', primary: true, width: 250, onTap: () {
+            Navigator.pop(ctx);
+            _today();
+          }),
+        ]),
+      ])));
+    }));
+    Feel.quiet();
   }
 
   void _today() {
@@ -512,11 +552,22 @@ class HubResult extends StatefulWidget {
 
 class _HubResultState extends State<HubResult> {
   late final String line = coachLine();
+  String? extra;
+
+  Future<void> _thank() async {
+    final plays = MemoryStore.todayPlays();
+    if (plays.isEmpty || AiHelper.key.isEmpty) return;
+    final name = MemoryStore.names[plays.last['game']];
+    if (name == null) return;
+    final text = await AiHelper.encouragement(name, plays.length);
+    if (mounted && text != null) setState(() => extra = text);
+  }
 
   @override
   void initState() {
     super.initState();
     Feel.say(widget.game, line);
+    _thank();
   }
 
   @override
@@ -573,7 +624,7 @@ class _HubResultState extends State<HubResult> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                     decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.accent.withValues(alpha: .5), width: 2)),
-                    child: Text(line, style: ts(g, 25, w: FontWeight.w800)),
+                    child: Text(extra == null ? line : 'AI：$extra', style: ts(g, 25, w: FontWeight.w800)),
                   ),
                 ),
               ]),
