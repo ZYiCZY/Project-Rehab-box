@@ -180,6 +180,7 @@ class HubStore {
   // ===== 給推薦和家人頁用的統計 =====
   /// 每個遊戲用哪個數字看表現（true＝越大越好）
   static const metric = {
+    'store': ['sec', false],
     'number': ['score', true],
     'mole': ['acc', true],
     'tea': ['steady', true],

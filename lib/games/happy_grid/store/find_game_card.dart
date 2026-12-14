@@ -19,20 +19,21 @@ class FindGameCard extends StatefulWidget {
 
 class _FindGameCardState extends State<FindGameCard> {
 
-  static String? _lastOrderName;
-  static List<Ingredient> gridItems = [];
-  static int foundCount = 0; // 這道菜要用的食材配到幾樣
-  static List<bool?> gridStatus = []; // 舊版用，翻牌版不用
+  Timer? _hintTimer;
+  Timer? _turnTimer;
+  List<Ingredient> gridItems = [];
+  int foundCount = 0; // 這道菜要用的食材配到幾樣
+  List<bool?> gridStatus = []; // 舊版用，翻牌版不用
   // 翻牌狀態：0＝蓋著、1＝翻開（還沒配對）、2＝配對成功
-  static List<int> cardState = [];
-  static bool previewing = true; // 一開始先看清楚位置，按「我記好了」才蓋牌
-  static Set<int> peek = {}; // 「看提示」暫時翻開的那一對
-  static List<int> openCards = []; // 目前翻開、還沒判斷的牌（最多兩張）
+  List<int> cardState = [];
+  bool previewing = true; // 一開始先看清楚位置，按「我記好了」才蓋牌
+  Set<int> peek = {}; // 「看提示」暫時翻開的那一對
+  List<int> openCards = []; // 目前翻開、還沒判斷的牌（最多兩張）
   bool busy = false; // 兩張不一樣時等一下再蓋回去，這段時間不能點
-  static String currentFeedback = '';
-  static bool? lastClickIsCorrect;
-  static int? hintIndex; // 新增：「看提示」亮起的格子
-  static bool isShelfCovered = false; // 新增：進階難度（findLevel >= 3）貨架蓋牌記位置（A07）
+  String currentFeedback = '';
+  bool? lastClickIsCorrect;
+  int? hintIndex; // 新增：「看提示」亮起的格子
+  bool isShelfCovered = false; // 新增：進階難度（findLevel >= 3）貨架蓋牌記位置（A07）
 
   int grandmaExpression = 0;
   int boyExpression = 0;
@@ -44,23 +45,14 @@ class _FindGameCardState extends State<FindGameCard> {
   @override
   void initState() {
     super.initState();
-    final currentOrder = widget.game.currentOrder!;
-
-    if (_lastOrderName != currentOrder.name) {
-      _lastOrderName = currentOrder.name;
-      foundCount = 0;
-      isShelfCovered = false;
-      previewing = true;
-      peek = {};
-      final lv = widget.game.levelMessage;
-      currentFeedback = '${lv ?? ''}先記住食材在哪裡，記好了按「我記好了」。';
-      widget.game.levelMessage = null;
-      lastClickIsCorrect = null;
-      hintIndex = null;
-
-      _generateGridItems();
-      Feel.say(widget.game, currentFeedback);
-    }
+    final game = widget.game;
+    game.roundWrong = 0;
+    game.roundHint = 0;
+    game.cardStart = null;
+    currentFeedback = '${game.levelMessage ?? ''}先記住食材的位置，再按「我記好了」。';
+    game.levelMessage = null;
+    _generateGridItems();
+    Feel.say(game, currentFeedback);
 
     void scheduleGrandmaNext() {
       if (grandmaExpression == 5) {
@@ -90,6 +82,8 @@ class _FindGameCardState extends State<FindGameCard> {
   @override
   void dispose() {
     _grandmaTimer?.cancel();
+    _turnTimer?.cancel();
+    _hintTimer?.cancel();
     super.dispose();
   }
 
@@ -115,7 +109,7 @@ class _FindGameCardState extends State<FindGameCard> {
   int get pairsLeft => cardState.where((s) => s != 2).length ~/ 2;
 
   /// 這道菜每樣食材要幾份（每份＝一對牌）：先每樣 1 份，多出來的份量平均隨機分下去
-  static Map<String, int> portions = {};
+  Map<String, int> portions = {};
 
   void _generateGridItems() {
     final kinds = widget.game.currentOrder!.ingredients;
@@ -132,6 +126,39 @@ class _FindGameCardState extends State<FindGameCard> {
   }
 
   // 「我記好了」：全部蓋起來，開始翻
+  Future<void> _pause() async {
+    if (pairsLeft == 0) return;
+    final g = widget.game;
+    final pausedAt = DateTime.now();
+    final hasDishes = g.cookedDishes.isNotEmpty;
+    var leave = false;
+    Feel.quiet();
+    await canvasDialog(context, Builder(builder: (ctx) => Panel(
+      child: SizedBox(width: 760, child: Column(mainAxisSize: MainAxisSize.min, children: [
+        Text('休息一下', style: ts(g, 36, w: FontWeight.w900)),
+        Text('牌的位置會保留，準備好再繼續。', style: ts(g, 27)),
+        Text('結束時，沒做完的這道菜不計分。', style: ts(g, 24)),
+        const SizedBox(height: 24),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          BigBtn(g, '繼續翻牌', primary: true, onTap: () => Navigator.pop(ctx)),
+          BigBtn(g, hasDishes ? '結算已完成的菜' : '結束回首頁', onTap: () {
+            leave = true;
+            Navigator.pop(ctx);
+          }),
+        ]),
+      ])),
+    )));
+    if (!mounted) return;
+    if (leave) {
+      g.cardStart = null;
+      g.overlays.clear();
+      g.overlays.add(hasDishes ? 'FindGameFinish' : 'HubMenu');
+      return;
+    }
+    g.cardStart = g.cardStart?.add(DateTime.now().difference(pausedAt));
+    Feel.say(g, currentFeedback);
+  }
+
   void _coverShelf() {
     setState(() {
       previewing = false;
@@ -145,20 +172,39 @@ class _FindGameCardState extends State<FindGameCard> {
 
   // 「看提示」：把一對還沒配到的牌翻開一下
   void _showHint() {
-    if (previewing || busy || openCards.isNotEmpty) return;
+    if (previewing || busy || peek.isNotEmpty) return;
+    if (openCards.isNotEmpty) {
+      final name = gridItems[openCards.first].name;
+      final match = gridItems.asMap().entries.firstWhere(
+        (e) => e.value.name == name && cardState[e.key] == 0,
+      );
+      _highlight({match.key}, '另一張${name}亮起來了，點它試試看。');
+      return;
+    }
     final left = [for (int i = 0; i < gridItems.length; i++) if (cardState[i] == 0) gridItems[i].name].toSet().toList()..shuffle();
     if (left.isEmpty) return;
     final name = left.first;
+    final indices = Iterable<int>.generate(gridItems.length, (i) => i)
+        .where((i) => gridItems[i].name == name && cardState[i] == 0);
+    _highlight(indices.take(2).toSet(), '這兩張都是$name，一起找找看。');
+  }
+
+  void _highlight(Set<int> indices, String message) {
+    _hintTimer?.cancel();
     setState(() {
-      peek = {for (int i = 0; i < gridItems.length; i++) if (gridItems[i].name == name && cardState[i] == 0) i};
+      peek = indices;
       widget.game.roundHint++;
       grandmaExpression = 0;
       boyExpression = 1;
-      currentFeedback = '偷偷告訴您，$name在亮起來的這兩張！';
+      currentFeedback = message;
       Feel.say(widget.game, currentFeedback);
     });
-    Timer(const Duration(milliseconds: 1600), () {
-      if (mounted) setState(() => peek = {});
+    _hintTimer = Timer(const Duration(seconds: 4), () {
+      if (!mounted || peek.isEmpty) return;
+      setState(() {
+        peek = {};
+        currentFeedback = openCards.isEmpty ? '翻兩張相同的食材。' : '找找另一張${gridItems[openCards.first].name}。';
+      });
     });
   }
 
@@ -197,9 +243,9 @@ class _FindGameCardState extends State<FindGameCard> {
         Feel.say(widget.game, currentFeedback);
       });
       if (pairsLeft == 0) {
-        Timer(const Duration(milliseconds: 1100), () {
+        _turnTimer = Timer(const Duration(milliseconds: 1100), () {
           if (!mounted) return;
-          _lastOrderName = null; // 下一道菜就算同名，也重新洗牌
+
           final finishedRecipe = widget.game.currentOrder!;
           widget.game.cookedDishes.add(finishedRecipe);
           final isFirstTime = finishedRecipe.completedCount == 0;
@@ -221,7 +267,7 @@ class _FindGameCardState extends State<FindGameCard> {
         boyExpression = 0;
         currentFeedback = '一張${gridItems[a].name}、一張${gridItems[b].name}，不一樣喔，記住位置再試一次！';
       });
-      Timer(const Duration(milliseconds: 1200), () {
+      _turnTimer = Timer(const Duration(milliseconds: 1200), () {
         if (!mounted) return;
         setState(() {
           cardState[a] = 0;
@@ -265,6 +311,7 @@ class _FindGameCardState extends State<FindGameCard> {
       child: Image.asset('lib/assets/images/obj_card_back.png', width: w, height: h, fit: BoxFit.fill),
     );
     return GestureDetector(
+      key: ValueKey("ingredient-$index"),
       onTap: () => _onIngredientTap(index),
       child: Stack(clipBehavior: Clip.none, children: [
         TweenAnimationBuilder<double>(
@@ -375,7 +422,12 @@ class _FindGameCardState extends State<FindGameCard> {
                 ),
               ),
               Positioned(
-                left: 456,
+                left: 350, top: 10,
+                child: BigBtn(widget.game, '休息一下', width: 196, size: 26,
+                  onTap: pairsLeft == 0 ? null : _pause),
+              ),
+              Positioned(
+                left: 558,
                 top: 10,
                 child: GestureDetector(
                   onTap: () {

@@ -6,7 +6,7 @@ import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/home/hub_menu.dart';
 
 void main() {
-  testWidgets('成果頁：孫子講評＋繼續／今天先到這裡，版面不會超出畫面', (tester) async {
+  testWidgets('成果頁：孫子講評＋繼續／休息一下，版面不會超出畫面', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(1000, 625));
     final g = MyStoreGame();
@@ -23,14 +23,15 @@ void main() {
     HubStore.queue = ['GamePuzzle'];
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: HubResult(game: g))));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('好，繼續'), findsOneWidget);
-    expect(find.text('今天先到這裡'), findsOneWidget);
+    expect(find.text('繼續'), findsOneWidget);
+    expect(find.text('休息一下'), findsOneWidget);
     expect(find.textContaining('接下來要懷舊拼圖'), findsOneWidget);
 
     HubStore.queue = [];
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: HubResult(key: UniqueKey(), game: g))));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('看回憶短片 ▶'), findsOneWidget);
-    expect(find.textContaining('辛苦了'), findsOneWidget);
+    expect(find.text('看回憶短片'), findsOneWidget);
+    expect(find.text('再選一個'), findsOneWidget);
+    expect(find.text('休息一下'), findsOneWidget);
   });
 }

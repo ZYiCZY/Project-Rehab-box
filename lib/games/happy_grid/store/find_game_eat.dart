@@ -27,7 +27,9 @@ class _FindGameEatState extends State<FindGameEat> {
   void initState() {
     super.initState();
     // 新增：孫子用語音說今天想吃什麼
-    Future.delayed(const Duration(milliseconds: 600), () => Feel.say(widget.game, '阿嬤，我回來了！今天想吃${widget.game.currentOrder?.name ?? ''}'));
+    Future.delayed(const Duration(milliseconds: 600), () {
+      if (mounted) Feel.say(widget.game, '我回來了！今天想吃${widget.game.currentOrder?.name ?? ''}');
+    });
     
     void scheduleGrandmaNext() {
       if (grandmaExpression == 0) {
@@ -316,7 +318,7 @@ class _FindGameEatState extends State<FindGameEat> {
                             child: Container(
                               alignment: Alignment.center,
                               child: Text(
-                                '好，阿嬤來煮',
+                                '好，一起找食材',
                                 style: TextStyle(
                                   color: const Color(0xFFFFFDF5) /* color-card */,
                                   fontSize: widget.game.isLargeFont ? 38 : 30,
@@ -405,7 +407,7 @@ class _FindGameEatState extends State<FindGameEat> {
                           child: SizedBox(
                             width: 400,
                             child: Text(
-                              '阿嬤，我回來了！\n今天想吃「${widget.game.currentOrder?.name ?? ""}」～',
+                              '我回來了！\n今天想吃「${widget.game.currentOrder?.name ?? ""}」～',
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: widget.game.isLargeFont ? 35 : 30,

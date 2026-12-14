@@ -392,6 +392,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                               final secs = rounds.map((e) => (e['findSec'] as num?)?.toDouble() ?? 0).toList();
                               final avg = secs.isEmpty ? 0.0 : secs.reduce((a, b) => a + b) / secs.length;
                               final wrong = rounds.fold<int>(0, (a, e) => a + ((e['wrong'] as num?)?.toInt() ?? 0));
+                              final hints = rounds.fold<int>(0, (a, e) => a + ((e['hint'] as num?)?.toInt() ?? 0));
                               g.cookedDishes.clear();
                               g.currentDay++;
                               g.saveProgress(); // 新增：存檔
@@ -402,6 +403,8 @@ class _FindGameFinishState extends State<FindGameFinish> {
                                 ['難度', '第 ${g.findLevel} 級'],
                               ], {
                                 'sec': double.parse(avg.toStringAsFixed(1)),
+                                'dishes': dishes,
+                                'hints': hints,
                                 'wrong': wrong,
                                 'level': g.findLevel,
                               }, (p) {
