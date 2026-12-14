@@ -21,7 +21,7 @@ void openGame(MyStoreGame g, String id) {
   g.overlays.add(id);
 }
 
-const gameTitles = {'GameNumber': '數字記憶', 'GameMole': '節奏打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '三球呼吸', 'GameBalloon': '吹氣熱氣球'};
+const gameTitles = {'FindGameEat': '柑仔店找食材', 'GameNumber': '數字記憶', 'GameMole': '節奏打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '三球呼吸', 'GameBalloon': '吹氣熱氣球'};
 
 class HubMenu extends StatefulWidget {
   final MyStoreGame game;
@@ -70,7 +70,7 @@ class _HubMenuState extends State<HubMenu> {
       showTutorial();
     } else if (!_greeted) {
       _greeted = true;
-      Feel.say(g, Recommend.greeting(HubStore.profileName ?? ''));
+      _invite();
     }
   }
 
@@ -93,7 +93,7 @@ class _HubMenuState extends State<HubMenu> {
   List<(Rect, String)> get _steps {
     final n = HubStore.profileName ?? '';
     return [
-      (_rectOf(_kStart, const Rect.fromLTWH(36, 498, 576, 100)), '$n好！我是孫子。每天按這個「開始練習」，我就陪您一樣一樣練。'),
+      (_rectOf(_kStart, const Rect.fromLTWH(36, 498, 576, 100)), '$n好！按橘色按鈕，我陪您玩一個活動。'),
       (_rectOf(_kPick, const Rect.fromLTWH(636, 104, 348, 116)), '想玩別的，按這裡自己選。'),
       (_rectOf(_kHelp, const Rect.fromLTWH(728, 10, 136, 78)), '忘記了就按「怎麼用？」，我再說一次給您聽。'),
     ];
@@ -112,7 +112,7 @@ class _HubMenuState extends State<HubMenu> {
       setState(() => tut = null);
       HubStore.tutorialSeen = true;
       HubStore.save();
-      Feel.quiet();
+      _invite();
       return;
     }
     setState(() => tut = i);
@@ -167,15 +167,9 @@ class _HubMenuState extends State<HubMenu> {
     );
   }
 
-  static const _short = {'GameNumber': '數', 'GameMole': '鼠', 'GameTea': '茶', 'GamePuzzle': '拼', 'GameBreath': '球', 'GameBalloon': '氣'};
-  Widget badge(String id, {double size = 64}) => Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        // 統一米白底、深棕字：一個遊戲一個顏色會讓畫面太花
-        decoration: BoxDecoration(color: C.card, shape: BoxShape.circle, border: Border.all(color: C.border, width: 3)),
-        child: Text(_short[id] ?? '', style: TextStyle(fontSize: size * .48, fontWeight: FontWeight.w900, color: C.border, fontFamily: 'Noto Serif TC')),
-      );
+  void _invite() {
+    Feel.say(widget.game, Recommend.greeting(HubStore.profileName ?? '') + plan.first.reason);
+  }
 
   Widget tile(String title, Widget icon, VoidCallback onTap) {
     final g = widget.game;
@@ -206,7 +200,7 @@ class _HubMenuState extends State<HubMenu> {
     final week = HubStore.weekCount();
     final d = DateTime.now();
     const wd = '一二三四五六日';
-    final mins = plan.length * 10;
+    final activity = plan.first;
     final practiced = HubStore.stamps.contains(HubStore.today());
     final thumb = MemoryStore.todayPick().first;
     // 減法版首頁（對齊 Figma 數字記憶的風格）：
@@ -248,53 +242,35 @@ class _HubMenuState extends State<HubMenu> {
           child: Row(children: [
             KeyedSubtree(key: _kHelp, child: BigBtn(g, '怎麼用？', width: 120, height: 62, size: 22, onTap: showTutorial)),
             const SizedBox(width: 10),
-            // 長者不會自己調設定，所以首頁不放「設定」；聲音、AI 金鑰、管理長者都在家人頁
             BigBtn(g, '家人', quiet: true, width: 110, height: 62, size: 24, onTap: () => g.overlays.add('FamilyPage')),
           ]),
         ),
-        // ===== 左邊：今天的練習（AI 推薦，附理由，可以換） =====
-        Positioned(
-          left: 24,
-          top: 112,
-          width: 600,
-          child: Panel(
-            padding: const EdgeInsets.fromLTRB(20, 10, 20, 14),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text('今天的練習', style: ts(g, 34, w: FontWeight.w900, serif: true)),
-                const Spacer(),
-                // 推薦清單來自本機規則
-                Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  Text('約 $mins 分鐘', style: ts(g, 19, color: C.muted)),
-                  Text('依練習紀錄安排', style: ts(g, 16, color: C.muted)),
+          Positioned(
+            left: 24, top: 112, width: 600,
+            child: Panel(
+              padding: const EdgeInsets.all(22),
+              child: Column(children: [
+                Text(gameTitles[activity.id]!, style: ts(g, 36, w: FontWeight.w900, serif: true)),
+                const SizedBox(height: 12),
+                SizedBox(height: 158, child: Row(children: [
+                  Image.asset('lib/assets/images/boy_1.png', width: 142, fit: BoxFit.contain),
+                  const SizedBox(width: 14),
+                  Expanded(child: Text(activity.reason, style: ts(g, 31, w: FontWeight.w800))),
+                ])),
+                const SizedBox(height: 14),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  BigBtn(g, '再聽一次', width: 230, height: 68, size: 27, onTap: _invite),
+                  BigBtn(g, '換個活動', width: 230, height: 68, size: 27, onTap: () {
+                    setState(() => plan[0] = Recommend.swap(plan, 0));
+                    _invite();
+                  }),
                 ]),
               ]),
-              const SizedBox(height: 6),
-              for (int i = 0; i < plan.length; i++)
-                Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(color: C.wall.withValues(alpha: .45), borderRadius: BorderRadius.circular(18)),
-                  child: Row(children: [
-                    badge(plan[i].id, size: 62),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(gameTitles[plan[i].id] ?? '', style: ts(g, 29, w: FontWeight.w900)),
-                        Text(plan[i].reason, maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 19, color: C.muted)),
-                      ]),
-                    ),
-                    if (HubStore.playedToday(Recommend.gameKey[plan[i].id]!)) Text('✓ 玩過', style: ts(g, 18, w: FontWeight.w700, color: C.good)),
-                    if (plan.length > 1) ...[
-                      const SizedBox(width: 8),
-                      BigBtn(g, '換一個', quiet: true, width: 112, height: 54, size: 21, onTap: () => setState(() => plan[i] = Recommend.swap(plan, i))),
-                    ],
-                  ]),
-                ),
-            ]),
+            ),
           ),
-        ),
-        Positioned(left: 44, top: 506, child: KeyedSubtree(key: _kStart, child: BigBtn(g, '開始練習', primary: true, width: 560, height: 84, size: 36, onTap: _today))),
+          Positioned(left: 44, top: 506, child: KeyedSubtree(key: _kStart,
+            child: BigBtn(g, activity.id == 'FindGameEat' ? '好，一起去買菜！' : '好，一起開始！',
+              primary: true, width: 560, height: 84, size: 36, onTap: _today))),
         // ===== 右邊：自己選遊戲（另一頁）、本週集點＋回憶短片 =====
         Positioned(
           left: 644,
@@ -302,6 +278,7 @@ class _HubMenuState extends State<HubMenu> {
           child: GestureDetector(
             key: _kPick,
             onTap: () {
+                Feel.quiet();
               g.overlays.clear();
               g.overlays.add('GamePicker');
             },
@@ -389,9 +366,11 @@ class _HubMenuState extends State<HubMenu> {
   }
 
   void _today() {
-    // AI 推薦的清單（長者可能換過）依序玩，玩完一個成果頁會接下一個
-    HubStore.queue = plan.map((e) => e.id).toList();
-    openGame(widget.game, HubStore.queue.removeAt(0));
+    final g = widget.game;
+    Feel.quiet();
+    HubStore.queue = [];
+    if (plan.first.id == 'FindGameEat') g.generateNewOrder();
+    openGame(g, plan.first.id);
   }
 }
 
@@ -513,12 +492,15 @@ String coachLine() {
     _ => '跟上次一樣穩，很棒！',
   };
   if (HubStore.queue.isNotEmpty) return '$praise接下來要${gameTitles[HubStore.queue.first]}，還是今天先到這裡？';
-  final done = <String>[];
-  for (final e in MemoryStore.todayPlays()) {
-    final n = MemoryStore.names[e['game']];
-    if (n != null && !done.contains(n)) done.add(n);
+  final plays = MemoryStore.todayPlays();
+  if (plays.isEmpty) return praise;
+  final last = plays.last;
+  final dishes = last['dishes'];
+  if (last['game'] == 'store' && dishes is List && dishes.isNotEmpty) {
+    return '${dishes.last}做好了！謝謝您陪我找食材。';
   }
-  return '$praise今天完成了${done.join('、')}，辛苦了！';
+  final name = MemoryStore.names[last['game']] ?? '活動';
+  return '$name完成了！謝謝您陪我玩，想休息也可以。';
 }
 
 class HubResult extends StatefulWidget {
@@ -597,16 +579,22 @@ class _HubResultState extends State<HubResult> {
               ]),
               const SizedBox(height: 14),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                if (hasNext) BigBtn(g, '好，繼續', primary: true, width: 300, onTap: () => openGame(g, HubStore.queue.removeAt(0))),
-                // 今天的練習都做完了：獎勵是回憶短片（最後一張是孫子的信）
-                if (!hasNext) BigBtn(g, '看回憶短片 ▶', primary: true, width: 300, onTap: () {
-                  goHub(g);
-                  g.overlays.add('MemoryShort');
-                }),
-                const SizedBox(width: 20),
-                BigBtn(g, hasNext ? '今天先到這裡' : '回首頁', quiet: hasNext, width: hasNext ? 260 : 220, onTap: () {
+                BigBtn(g, '休息一下', primary: true, width: 230, size: 28, onTap: () {
+                  Feel.quiet();
                   HubStore.queue = [];
                   goHub(g);
+                }),
+                const SizedBox(width: 14),
+                BigBtn(g, hasNext ? '繼續' : '再選一個', width: 220, size: 27, onTap: () {
+                  Feel.quiet();
+                  openGame(g, hasNext ? HubStore.queue.removeAt(0) : 'GamePicker');
+                }),
+                const SizedBox(width: 14),
+                BigBtn(g, '看回憶短片', width: 240, size: 27, onTap: () {
+                  Feel.quiet();
+                  HubStore.queue = [];
+                  goHub(g);
+                  g.overlays.add('MemoryShort');
                 }),
               ]),
             ]),
