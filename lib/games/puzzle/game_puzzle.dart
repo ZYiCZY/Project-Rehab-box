@@ -168,7 +168,6 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   List<String> saved = [];
   bool demo = false; // 是不是在看示範照片
   _Photo? aiPh; // AI 針對這張照片產生的問題
-  final keyCtl = TextEditingController();
 
   @override
   void initState() {
@@ -181,7 +180,6 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     saved = sp.getStringList('puzzle_photos_${HubStore.profileId}') ?? [];
     await AiHelper.load();
     await MemoryStore.load(); // 家人錄音、長者說的話
-    keyCtl.text = AiHelper.key;
     if (!mounted) return;
     if (DeviceInput.canReadAlbum) {
       // App 版：同意過就直接讀相簿；還沒同意就先問一次
@@ -274,7 +272,6 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     Voice.stop();
     Feel.quiet();
     anim.dispose();
-    keyCtl.dispose();
     super.dispose();
   }
 
@@ -379,7 +376,6 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
         BigBtn(g, '家人：放照片', width: 460, onTap: () => setState(() => phase = 'family')),
       ]);
     } else if (phase == 'family') {
-      // 家人設定：幫長者選照片、（選填）輸入 AI 金鑰
       body = SizedBox(
         width: 820,
         child: Column(children: [
@@ -403,21 +399,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
             BigBtn(g, '全部清除', width: 200, height: 64, onTap: saved.isEmpty ? null : clearPhotos),
           ]),
           const SizedBox(height: 8),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text('AI 金鑰（選填）', style: ts(g, 20)),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 420,
-              child: TextField(
-                controller: keyCtl,
-                obscureText: true,
-                onChanged: AiHelper.setKey,
-                style: ts(g, 20),
-                decoration: const InputDecoration(isDense: true, border: OutlineInputBorder(), hintText: 'Google AI Studio 的免費金鑰'),
-              ),
-            ),
-          ]),
-          Text('有填金鑰：AI 會看長者拼的那張照片，想出專屬的問題（照片會傳給 Google）。沒填：用一般問題。', style: ts(g, 18, color: C.muted)),
+          Text(AiHelper.key.isEmpty ? '照片會留在這台裝置，使用一般聊天問題。' : '已啟用 AI，照片會傳給 Google。請只使用已獲同意的照片。', style: ts(g, 18, color: C.muted)),
           const SizedBox(height: 8),
           BigBtn(g, '好了，開始看照片', primary: true, width: 400, height: 64, onTap: saved.isEmpty ? null : browseSaved),
         ]),
