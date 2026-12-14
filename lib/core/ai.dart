@@ -105,7 +105,7 @@ class AiHelper {
     ], json: false).timeout(const Duration(seconds: 4), onTimeout: () => null);
     final line = message?.trim();
     if (line == null || line.length > 24 || !line.contains(activity) ||
-        RegExp(r'[0-9\\n]|療|病|改善|進步|退步|健康|能力').hasMatch(line)) return null;
+        RegExp(r'[0-9\r\n]|療|病|改善|進步|退步|健康|能力').hasMatch(line)) return null;
     return line;
   }
 
