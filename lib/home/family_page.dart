@@ -1,12 +1,4 @@
-// 【負責人：張芷瑜】
-// 家人／照顧者看的頁面（長者不用看），分三頁：練習紀錄／週報／設定與管理
-// - 最近 14 天練習了幾個遊戲、這週練了幾天（建議一週 2–3 天，C13）
-// - 每個遊戲：玩過幾次、最近一次是哪天、進步或退步、現在的難度
-// - 週報：系統先用規則寫一段；有 AI 金鑰時，可以請 AI 寫得更口語（只傳數字，不傳照片和真名）
-// - 懷舊拼圖驗證：看最久的照片，長者說「很特別」的比例（驗證「看最久＝有感觸」準不準）
-// - 研究資料：顯示這位長者的完整紀錄（只有編號），可以複製出來分析
-// - 回憶短片：看了幾次、看完幾次、隔天有沒有回來練習（獎勵有沒有用，要靠這個實測）
-// - 設定與管理：聲音、唸題目、AI 金鑰、回憶照片（AI 先寫好旁白）、管理長者（刪除）、全部重設
+// Family overview and same-device participation summary. Team tools are opt-in.
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
@@ -48,42 +40,38 @@ class _FamilyPageState extends State<FamilyPage> {
     MemoryStore.load().then((_) => mounted ? setState(() {}) : null);
   }
 
+  List<Map<String, dynamic>> get recent {
+    final now = DateTime.now();
+    final start = DateTime(now.year, now.month, now.day - 6);
+    return HubStore.log.where((e) {
+      final t = DateTime.tryParse(e['time'] ?? '');
+      return t != null && !t.isBefore(start) && !t.isAfter(now) && HubStore.metric.containsKey(e['game']);
+    }).toList();
+  }
+
+  String get tip {
+    final plays = recent;
+    if (plays.isEmpty) return '可以先陪長輩選一個喜歡的活動，一起試一次。';
+    final last = plays.last;
+    final dishes = last['dishes'];
+    if (dishes is List && dishes.isNotEmpty) return '一起聊聊「${dishes.last}」在家裡通常怎麼煮。';
+    if (last['game'] == 'puzzle') return '可以請長輩挑一張喜歡的照片，一起聊聊。';
+    return '可以問問長輩，下次想再玩${MemoryStore.names[last['game']]}嗎？';
+  }
+
   /// 這週（最近 7 天）的統計，週報和 AI 都用這份
   List<String> facts() {
-    final now = DateTime.now();
-    final weekAgo = now.subtract(const Duration(days: 7));
-    final recent = HubStore.log.where((e) {
-      final t = DateTime.tryParse(e['time'] ?? '');
-      return t != null && t.isAfter(weekAgo) && HubStore.metric[e['game']] != null;
-    }).toList();
-    final days = HubStore.dailyCounts(7).where((c) => c > 0).length;
-    final out = <String>['最近 7 天有練習的天數：$days 天（建議一週 2–3 天）', '最近 7 天玩了 ${recent.length} 個遊戲'];
+    final counts = HubStore.dailyCounts(7);
+    final out = <String>['近 7 天參與 ${counts.where((n) => n > 0).length} 天'];
     for (final gm in _games) {
       final n = recent.where((e) => e['game'] == gm[0]).length;
-      if (n == 0) continue;
-      final t = HubStore.trend(gm[0]);
-      out.add('${gm[1]}：玩 $n 次，最近一次${t > 0 ? '比上次進步' : (t < 0 ? '比上次退步' : '跟上次差不多')}');
+      if (n > 0) out.add('${gm[1]}：$n 次');
     }
-    final none = _games.where((gm) => recent.every((e) => e['game'] != gm[0])).map((gm) => gm[1]).toList();
-    if (none.isNotEmpty) out.add('這週沒玩：${none.join('、')}');
     return out;
   }
 
   /// 不用 AI 的週報（規則寫的），AI 連不上時也看得到
-  String ruleReport() {
-    final days = HubStore.dailyCounts(7).where((c) => c > 0).length;
-    final up = _games.where((gm) => HubStore.trend(gm[0]) > 0).map((gm) => gm[1]).toList();
-    final down = _games.where((gm) => HubStore.trend(gm[0]) < 0).map((gm) => gm[1]).toList();
-    final b = StringBuffer();
-    if (days == 0) {
-      b.write('這週還沒有練習。可以陪長輩一起打開，先玩一個簡單的。');
-    } else {
-      b.write('這週練習了 $days 天${days >= 2 ? '，有達到建議的一週 2–3 天，很棒！' : '，建議一週 2–3 天。'}');
-    }
-    if (up.isNotEmpty) b.write('\n進步的：${up.join('、')}。');
-    if (down.isNotEmpty) b.write('\n上次比較吃力的：${down.join('、')}，系統已經把難度調低，可以多陪著玩。');
-    return b.toString();
-  }
+  String ruleReport() => "${facts().join('、')}。\n\n陪伴小建議\n$tip";
 
   Future<void> askAi() async {
     setState(() => asking = true);
@@ -91,7 +79,7 @@ class _FamilyPageState extends State<FamilyPage> {
     if (!mounted) return;
     setState(() {
       asking = false;
-      aiText = r ?? '（AI 現在連不上，先看上面系統整理的內容）';
+      aiText = r;
     });
   }
 
@@ -141,26 +129,39 @@ class _FamilyPageState extends State<FamilyPage> {
           left: 24,
           top: 86,
           child: Row(children: [
-            tabBtn('練習紀錄', 0),
+          tabBtn('家人近況', 0),
             const SizedBox(width: 12),
             tabBtn('週報', 1),
             const SizedBox(width: 12),
             tabBtn('設定與管理', 2),
+          const SizedBox(width: 12),
+          tabBtn('據點紀錄', 3),
           ]),
         ),
-        Positioned(left: 24, right: 24, top: 158, bottom: 18, child: [records, report, manage][tab](context)),
+        Positioned(left: 24, right: 24, top: 158, bottom: 18, child: [records, report, manage, centerSummary][tab](context)),
       ]),
     );
   }
 
-  // ===== 第 1 頁：練習紀錄 =====
+  Widget centerSummary(BuildContext context) {
+    final g = widget.game;
+    final plays = recent.reversed.toList();
+    return Panel(child: ListView(children: [
+      Text('本機紀錄・目前選取的長者・未同步至中心', style: ts(g, 24, w: FontWeight.w800)),
+      Text(facts().join('　'), style: ts(g, 23)),
+      if (plays.isEmpty) Text('近七天沒有完成紀錄。', style: ts(g, 24)),
+      for (final p in plays)
+        ListTile(
+          title: Text(MemoryStore.names[p['game']] ?? '活動', style: ts(g, 24)),
+          trailing: Text((p['time'] as String).split('T').first, style: ts(g, 22)),
+        ),
+    ]));
+  }
+
   Widget records(BuildContext context) {
     final g = widget.game;
     final days14 = HubStore.dailyCounts(14);
     final maxC = days14.fold<int>(1, (a, b) => b > a ? b : a);
-    // 懷舊拼圖驗證：只算「真的靠停留時間選出來、不是示範照片」的那幾次
-    final checks = HubStore.plays('puzzle').where((e) => e['byDwell'] == true && e['demo'] != true && e['special'] != null).toList();
-    final hit = checks.where((e) => e['special'] == true).length;
     return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       SizedBox(
         width: 440,
@@ -187,7 +188,7 @@ class _FamilyPageState extends State<FamilyPage> {
                     ),
                 ]),
               ),
-              Row(children: [Text('14 天前', style: ts(g, 15, color: C.muted)), const Spacer(), Text('今天', style: ts(g, 15, color: C.muted))]),
+                    Row(children: [Text('13 天前', style: ts(g, 17)), const Spacer(), Text('今天', style: ts(g, 17))]),
             ]),
           ),
           const SizedBox(height: 12),
@@ -196,20 +197,8 @@ class _FamilyPageState extends State<FamilyPage> {
             child: SizedBox(
               width: double.infinity,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('懷舊拼圖：「看最久的照片」準不準？', style: ts(g, 19, w: FontWeight.w800)),
-                Text(checks.isEmpty ? '還沒有資料（用自己的照片玩才算）' : '長者說「很特別」：$hit／${checks.length} 次（${(hit * 100 / checks.length).round()}%）',
-                    style: ts(g, 20, w: FontWeight.w700, color: C.accent)),
-                const SizedBox(height: 8),
-                // 回憶短片有沒有用：沒有直接文獻，所以用觀看紀錄實測
-                Text('回憶短片：有沒有吸引長者？', style: ts(g, 19, w: FontWeight.w800)),
-                Builder(builder: (_) {
-                  final v = MemoryStore.views();
-                  final done = v.where((e) => e['done'] == true).length;
-                  final (back, total) = MemoryStore.nextDayReturn();
-                  return Text(
-                      v.isEmpty ? '還沒看過' : '看了 ${v.length} 次、看完 $done 次${total == 0 ? '' : '；看完隔天回來練 $back／$total 天'}',
-                      style: ts(g, 20, w: FontWeight.w700, color: C.accent));
-                }),
+                    Text('陪伴小建議', style: ts(g, 24, w: FontWeight.w800)),
+                    Text(tip, style: ts(g, 22)),
               ]),
             ),
           ),
@@ -224,7 +213,6 @@ class _FamilyPageState extends State<FamilyPage> {
               Expanded(flex: 4, child: Text('遊戲', style: ts(g, 18, color: C.muted))),
               Expanded(flex: 2, child: Text('次數', style: ts(g, 18, color: C.muted))),
               Expanded(flex: 3, child: Text('最近', style: ts(g, 18, color: C.muted))),
-              Expanded(flex: 3, child: Text('上次比前次', style: ts(g, 18, color: C.muted))),
             ]),
             for (final gm in _games)
               Padding(
@@ -233,14 +221,6 @@ class _FamilyPageState extends State<FamilyPage> {
                   Expanded(flex: 4, child: Text(gm[1], style: ts(g, 22, w: FontWeight.w700))),
                   Expanded(flex: 2, child: Text('${HubStore.plays(gm[0]).length}', style: ts(g, 22))),
                   Expanded(flex: 3, child: Text(_ago(HubStore.daysSince(gm[0])), style: ts(g, 22))),
-                  Expanded(
-                    flex: 3,
-                    child: Builder(builder: (_) {
-                      final t = HubStore.trend(gm[0]);
-                      final n = HubStore.plays(gm[0]).length;
-                      return Text(n < 2 ? '—' : (t > 0 ? '↑ 進步' : (t < 0 ? '↓ 多練一下' : '→ 差不多')), style: ts(g, 22, w: FontWeight.w700, color: t > 0 ? C.good : (t < 0 ? C.accent : C.muted)));
-                    }),
-                  ),
                 ]),
               ),
           ]),
@@ -260,11 +240,12 @@ class _FamilyPageState extends State<FamilyPage> {
         Row(children: [
           Text(aiText == null ? '這週的週報（系統整理）' : '這週的週報（AI 寫的）', style: ts(g, 28, w: FontWeight.w900, serif: true)),
           const Spacer(),
+            if (AiHelper.key.isNotEmpty)
           BigBtn(g, asking ? 'AI 寫作中…' : '請 AI 寫得更口語', width: 250, height: 56, size: 22, onTap: AiHelper.key.isEmpty || asking ? null : askAi),
         ]),
         const SizedBox(height: 10),
         Expanded(child: SingleChildScrollView(child: Text(aiText ?? ruleReport(), style: ts(g, 26).copyWith(height: 1.6)))),
-        Text(AiHelper.key.isEmpty ? '要用 AI 寫週報，先到「設定與管理」填 AI 金鑰。' : 'AI 只收到練習次數和進步退步，不會收到照片和名字；內容是練習建議，不是醫療建議。', style: ts(g, 17, color: C.muted)),
+          Text(AiHelper.key.isEmpty ? '由這台裝置的活動紀錄整理，無須連網。' : 'AI 僅使用活動次數和天數。', style: ts(g, 19, color: C.muted)),
       ]),
     );
   }
@@ -298,6 +279,7 @@ class _FamilyPageState extends State<FamilyPage> {
             const SizedBox(height: 4),
             Text('字一律是大字，長者不用調。', style: ts(g, 16, color: C.muted)),
             const SizedBox(height: 12),
+              if (AiHelper.teamMode)
             Row(children: [
               BigBtn(g, 'AI 金鑰', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _KeyDialog(g: g)).then((_) => setState(() {}))),
               const SizedBox(width: 12),
@@ -444,8 +426,14 @@ class _DataDialog extends StatelessWidget {
   const _DataDialog({required this.g});
   @override
   Widget build(BuildContext context) {
-    // 研究用：只放編號，不放名字
-    final data = const JsonEncoder.withIndent(' ').convert({'id': HubStore.profileId, 'stamps': HubStore.stamps, 'level': HubStore.level, 'log': HubStore.log});
+    final checks = HubStore.plays('puzzle').where((e) => e['byDwell'] == true && e['demo'] != true && e['special'] != null);
+    final (back, total) = MemoryStore.nextDayReturn();
+    final data = const JsonEncoder.withIndent('  ').convert({
+      'id': HubStore.profileId, 'stamps': HubStore.stamps, 'level': HubStore.level,
+      'special': checks.where((e) => e['special'] == true).length, 'checks': checks.length,
+      'views': MemoryStore.views().length, 'completed': MemoryStore.views().where((e) => e['done'] == true).length,
+      'nextDayReturns': back, 'eligibleDays': total, 'log': HubStore.log,
+    });
     return SizedBox(
       width: 820,
       child: Panel(
@@ -622,7 +610,7 @@ class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
           const SizedBox(height: 8),
           Text(
               AiHelper.key.isEmpty
-                  ? '沒有 AI 金鑰：旁白用固定的句子。填了金鑰，AI 會看照片寫專屬的旁白和問題。'
+                  ? '目前使用本機旁白，照片不會傳給 AI。'
                   : 'AI 旁白已寫好 ${MemoryStore.readyCount}／$n 張。AI 只看照片、寫字，不改照片、不合成人臉或聲音。',
               textAlign: TextAlign.center,
               style: ts(g, 17, color: C.muted)),
@@ -640,6 +628,7 @@ class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
                     writeAi(); // 加好就在背景請 AI 寫旁白
                   }),
             const SizedBox(width: 12),
+                if (AiHelper.key.isNotEmpty)
             BigBtn(g, working ? 'AI 寫作中…' : '請 AI 寫旁白', width: 210, height: 60, size: 22, onTap: AiHelper.key.isEmpty || working || n == 0 || MemoryStore.readyCount == n ? null : writeAi),
             const SizedBox(width: 12),
             BigBtn(g, '全部清除', quiet: true, width: 160, height: 60, size: 22, onTap: n == 0
