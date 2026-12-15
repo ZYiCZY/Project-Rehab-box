@@ -150,19 +150,30 @@ class DeviceInput {
     } catch (_) {}
   }
 
-  // ===== 語音唸題目：瀏覽器內建的中文語音 =====
-  static void speak(String text) {
+  // ===== 語音唸題目：優先挑瀏覽器裡最自然的台灣國語（依孫子／孫女性別） =====
+  static void speak(String text, {bool female = false}) {
     try {
       final s = web.window.speechSynthesis;
       s.cancel();
       final u = web.SpeechSynthesisUtterance(text);
       u.lang = 'zh-TW';
-      u.rate = .85;
-      for (final v in s.getVoices().toDart) {
-        if (v.lang.startsWith('zh-TW') || v.lang.startsWith('zh_TW')) {
-          u.voice = v;
-          break;
+      u.rate = .88;
+      final tw = s.getVoices().toDart.where((v) => v.lang.startsWith('zh-TW') || v.lang.startsWith('zh_TW')).toList();
+      if (tw.isNotEmpty) {
+        final prefs = female
+            ? ['hsiaochen', 'hsiaoyu', 'meijia', 'yating', 'google', 'female', '女']
+            : ['yunjhe', 'zhiwei', 'han', 'google', 'male', '男'];
+        web.SpeechSynthesisVoice? picked;
+        for (final p in prefs) {
+          for (final v in tw) {
+            if (v.name.toLowerCase().contains(p)) {
+              picked = v;
+              break;
+            }
+          }
+          if (picked != null) break;
         }
+        u.voice = picked ?? tw.first;
       }
       s.speak(u);
     } catch (_) {}

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/ai.dart';
 import 'package:mystore/core/hub_store.dart';
+import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/ui.dart';
 import 'package:mystore/core/voice.dart';
 import 'package:mystore/core/device_input.dart';
@@ -293,9 +294,24 @@ class _FamilyPageState extends State<FamilyPage> {
                   g.isReadAloudOn = v;
                   g.saveProgress();
                 })),
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: Text('陪練語音', style: ts(g, 24, w: FontWeight.w700))),
+              BigBtn(g, '孫子', primary: !HubStore.isGirlCompanion, width: 96, height: 54, size: 22, onTap: () {
+                setState(() => HubStore.companion = 'boy');
+                HubStore.save();
+                Feel.say(g, '您好！我是孫子，今天我來陪您一起練習喔！');
+              }),
+              const SizedBox(width: 8),
+              BigBtn(g, '孫女', primary: HubStore.isGirlCompanion, width: 96, height: 54, size: 22, onTap: () {
+                setState(() => HubStore.companion = 'girl');
+                HubStore.save();
+                Feel.say(g, '您好！我是孫女，今天我來陪您一起練習喔！');
+              }),
+            ]),
             const SizedBox(height: 4),
-            Text('字一律是大字，長者不用調。', style: ts(g, 16, color: C.muted)),
-            const SizedBox(height: 12),
+            Text('選孫子用台灣男聲，選孫女用台灣女聲。', style: ts(g, 16, color: C.muted)),
+            const SizedBox(height: 10),
               if (AiHelper.teamMode)
             Row(children: [
               BigBtn(g, 'AI 金鑰', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _KeyDialog(g: g)).then((_) => setState(() {}))),

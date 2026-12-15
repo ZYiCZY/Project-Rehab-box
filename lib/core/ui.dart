@@ -312,7 +312,7 @@ class Companion extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: reduced ? 0 : (cheer ? 950 : 1600)),
-      child: Image.asset('lib/assets/images/boy_1.png', height: height, semanticLabel: '陪練孫子'),
+      child: Image.asset(HubStore.companionAsset(1), height: height, semanticLabel: '陪練${HubStore.companionLabel}'),
       builder: (_, t, child) {
         final wave = Curves.easeInOut.transform((1 - (t * 2 - 1).abs()).clamp(0.0, 1.0));
         return Transform.translate(

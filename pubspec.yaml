@@ -129,6 +129,8 @@ flutter:
     - lib/assets/images/recipe_fried_cabbage.png
     - lib/assets/images/recipe_onion_egg.png
     - lib/assets/images/recipe_tomato_egg.png
+    - lib/assets/audio/voice/boy/
+    - lib/assets/audio/voice/girl/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

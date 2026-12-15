@@ -174,13 +174,14 @@ class DeviceInput {
 
   // ===== 唸題目 =====
   static FlutterTts? _tts;
-  static Future<void> speak(String text) async {
+  static Future<void> speak(String text, {bool female = false}) async {
     try {
       if (_tts == null) {
         _tts = FlutterTts();
         await _tts!.setLanguage('zh-TW');
         await _tts!.setSpeechRate(.45);
       }
+      await _tts!.setPitch(female ? 1.08 : 0.94);
       await _tts!.stop();
       await _tts!.speak(text);
     } catch (_) {}

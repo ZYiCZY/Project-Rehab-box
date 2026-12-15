@@ -22,6 +22,11 @@ class HubStore {
   static Set<String> howtoSeen = {}; // 看過哪些遊戲的「怎麼玩？」（每位長者各自記）
   static String? profileName; // 怎麼稱呼（只存在手機）
   static String? profileId; // 系統自動產生的編號
+  static String companion = 'boy'; // 陪練角色與語音：'boy'（孫子男聲）或 'girl'（孫女女聲）
+
+  static bool get isGirlCompanion => companion == 'girl';
+  static String get companionLabel => isGirlCompanion ? '孫女' : '孫子';
+  static String companionAsset([int expr = 1]) => 'lib/assets/images/${isGirlCompanion ? 'girl' : 'boy'}_$expr.png';
 
   // 「今天練習」排好的順序
   static List<String> queue = [];
@@ -90,6 +95,7 @@ class HubStore {
     puzzleUnlocked = 1;
     tutorialSeen = false;
     howtoSeen = {};
+    companion = 'boy';
     queue = [];
     profileId = id;
     profileName = pr['name'];
@@ -142,6 +148,7 @@ class HubStore {
     lettersUnlocked = 0;
     last = {};
     log = [];
+    companion = 'boy';
     queue = [];
   }
 
@@ -167,6 +174,7 @@ class HubStore {
       profileId = d['id'];
       tutorialSeen = d['tutorial'] ?? false;
       howtoSeen = Set<String>.from(d['howto'] ?? const []);
+      companion = d['companion'] == 'girl' ? 'girl' : 'boy';
     } catch (_) {}
   }
 
@@ -174,7 +182,7 @@ class HubStore {
     try {
       final p = await SharedPreferences.getInstance();
       if (log.length > 2000) log = log.sublist(log.length - 2000); // 避免存太多
-      await p.setString(_key, jsonEncode({'stamps': stamps, 'letters': lettersUnlocked, 'last': last, 'level': level, 'log': log, 'puzzleUnlocked': puzzleUnlocked, 'name': profileName, 'id': profileId, 'tutorial': tutorialSeen, 'howto': howtoSeen.toList()}));
+      await p.setString(_key, jsonEncode({'stamps': stamps, 'letters': lettersUnlocked, 'last': last, 'level': level, 'log': log, 'puzzleUnlocked': puzzleUnlocked, 'name': profileName, 'id': profileId, 'tutorial': tutorialSeen, 'howto': howtoSeen.toList(), 'companion': companion}));
     } catch (_) {}
   }
 

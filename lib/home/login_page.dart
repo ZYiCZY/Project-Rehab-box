@@ -199,18 +199,32 @@ class _LoginPageState extends State<LoginPage> {
         break;
       case 'done':
         body = Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(HubStore.profileFace ?? faces[0], height: 130),
-          Text('${HubStore.profileName}，設定好了！', style: ts(g, 38, w: FontWeight.w900, serif: true)),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
-            decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(18)),
-            child: Text('編號：${HubStore.profileId}', style: ts(g, 34, w: FontWeight.w900, color: C.accent)),
-          ),
+          Image.asset(HubStore.profileFace ?? faces[0], height: 100),
+          Text('${HubStore.profileName}，設定好了！', style: ts(g, 34, w: FontWeight.w900, serif: true)),
           const SizedBox(height: 8),
-          Text('請照顧者記下這個編號。研究紀錄只用編號，不用真名。', style: ts(g, 20, color: C.muted)),
-          const SizedBox(height: 16),
-          BigBtn(g, '開始', primary: true, width: 260, onTap: goHome),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 6),
+            decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(16)),
+            child: Text('編號：${HubStore.profileId}', style: ts(g, 28, w: FontWeight.w900, color: C.accent)),
+          ),
+          const SizedBox(height: 10),
+          Text('選一位陪您練習（點一下聽聽聲音）：', style: ts(g, 22, w: FontWeight.w700)),
+          const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            BigBtn(g, '孫子（男聲）', primary: !HubStore.isGirlCompanion, width: 220, height: 64, size: 24, onTap: () {
+              setState(() => HubStore.companion = 'boy');
+              HubStore.save();
+              Feel.say(g, '您好！我是孫子，今天我來陪您一起練習喔！');
+            }),
+            const SizedBox(width: 16),
+            BigBtn(g, '孫女（女聲）', primary: HubStore.isGirlCompanion, width: 220, height: 64, size: 24, onTap: () {
+              setState(() => HubStore.companion = 'girl');
+              HubStore.save();
+              Feel.say(g, '您好！我是孫女，今天我來陪您一起練習喔！');
+            }),
+          ]),
+          const SizedBox(height: 14),
+          BigBtn(g, '開始', primary: true, width: 260, height: 68, onTap: goHome),
         ]);
         break;
       default:
