@@ -1,11 +1,16 @@
 // 【負責人：張芷瑜（共用檔案，大家都可以改，改之前在群組說一聲）】
 // 新增：音效與語音（依設定「聲音」「幫我唸出題目」與「陪練角色：孫子／孫女」決定播放男聲或女聲）
-// 內建所有固定台詞皆由台灣國語真人級神經語音包（edge-tts 預生成，離線秒播）播放；僅真正客製化／AI 生成的句子才退回系統語音。
+// 內建所有固定台詞皆由台灣國語真人級神經語音包（edge-tts 預生成，離線秒播）播放。
+// 12/15 改：AI 寫的句子（回憶短片旁白、拼圖 AI 故事、AI 開場白）改用 Gemini 語音模型唸成真人聲（AiHelper.speech），
+// 在 AI 寫好時就先在背景生成；而且「不再退回瀏覽器的機械音」：找不到真人聲音的句子就只顯示字幕、不唸。
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/device_input.dart';
 import 'package:mystore/core/hub_store.dart';
+import 'package:mystore/core/ai.dart';
+import 'package:flutter/foundation.dart';
+import 'dart:convert';
 
 class Feel {
   static AudioPlayer? _voicePlayer;
@@ -150,22 +155,68 @@ class Feel {
     _speakResolved(text);
   }
 
-  /// 獎勵內容（回憶短片旁白、懷舊拼圖故事）：只要「聲音」開著就唸
-  static void sayAlways(MyStoreGame g, String text) {
+  /// 獎勵內容（回憶短片旁白、懷舊拼圖故事）：只要「聲音」開著就唸。
+  /// [ai] 為 true 表示這句是 AI 寫的：只接受「一字不差」的內建錄音，否則用 Gemini 真人語音，
+  /// 不用關鍵字去套「意思接近」的錄音（避免字幕和聲音講的不一樣）。
+  static void sayAlways(MyStoreGame g, String text, {bool ai = false}) {
     if (!g.isSoundOn) return;
-    _speakResolved(text);
+    _speakResolved(text, ai: ai);
   }
 
-  static void _speakResolved(String text) {
+  static void _speakResolved(String text, {bool ai = false}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
-    final key = resolveClip(trimmed);
+    final key = clipFor(trimmed, ai: ai);
     if (key != null) {
       unawaited(playVoiceClip(key));
       return;
     }
-    _stopClip();
-    DeviceInput.speak(trimmed, female: HubStore.isGirlCompanion);
+    unawaited(_playTts(trimmed));
+  }
+
+  /// 這句話要播哪個內建錄音：AI 寫的句子只接受一字不差的錄音
+  static String? clipFor(String text, {bool ai = false}) => ai ? _clips[_normalize(text)] : resolveClip(text);
+
+  // ===== AI 寫的句子：Gemini 真人語音（先生成、存在記憶體，播的時候不用等） =====
+  static final _tts = <String, List<int>>{};
+  static final _ttsPending = <String, Future<List<int>?>>{};
+  static String _ttsKey(String text) => '${HubStore.isGirlCompanion ? 'girl' : 'boy'}|${_normalize(text)}';
+
+  /// 在背景先請 Gemini 唸好（AI 剛寫好句子時呼叫）；已經有內建錄音的句子不用
+  static Future<List<int>?> prefetch(String text, {bool ai = true}) {
+    final t = text.trim();
+    if (t.isEmpty || AiHelper.key.isEmpty) return Future.value(null);
+    if (clipFor(t, ai: ai) != null) return Future.value(null);
+    final k = _ttsKey(t);
+    final done = _tts[k];
+    if (done != null) return Future.value(done);
+    return _ttsPending.putIfAbsent(k, () async {
+      final wav = await AiHelper.speech(t, female: HubStore.isGirlCompanion);
+      _ttsPending.remove(k);
+      if (wav != null) {
+        if (_tts.length >= 24) _tts.remove(_tts.keys.first); // 只留最近 24 句，避免吃太多記憶體
+        _tts[k] = wav;
+      }
+      return wav;
+    });
+  }
+
+  static bool hasTts(String text) => _tts.containsKey(_ttsKey(text.trim()));
+
+  static Future<void> _playTts(String text) async {
+    final seq = ++_playSeq;
+    DeviceInput.stopSpeak();
+    try {
+      await _voicePlayer?.stop();
+    } catch (_) {}
+    // 還沒生成好就等一下（最多 12 秒）；沒有金鑰或失敗就不唸，只看字幕（絕不退回機械音）
+    final wav = await prefetch(text, ai: true).timeout(const Duration(seconds: 12), onTimeout: () => null);
+    if (wav == null || seq != _playSeq) return;
+    try {
+      _voicePlayer ??= AudioPlayer()..audioCache = AudioCache(prefix: '');
+      final src = kIsWeb ? UrlSource('data:audio/wav;base64,${base64Encode(wav)}') : BytesSource(Uint8List.fromList(wav), mimeType: 'audio/wav');
+      await _voicePlayer!.play(src);
+    } catch (_) {}
   }
 
   /// 循序播放內建語音檔（先 await stop 再 play 避免網頁 AbortError，絕不回退到機械音）

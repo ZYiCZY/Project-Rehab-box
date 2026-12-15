@@ -237,6 +237,7 @@ class MemoryStore {
       } catch (_) {}
     }
     if (owner == HubStore.profileId) await prepare();
+    if (owner == HubStore.profileId) prefetchTodaySpeech();
   }
 
   static const names = {'store': '巷口柑仔店', 'number': '數字記憶', 'mole': '節奏打地鼠', 'tea': '泡茶', 'puzzle': '懷舊拼圖', 'breath': '三球呼吸', 'balloon': '吹氣熱氣球'};
@@ -267,6 +268,17 @@ class MemoryStore {
     if (n == 0) return '謝謝您今天來練習，送您一段回憶。';
     if (up.isNotEmpty) return '今天練了 $n 個遊戲，${up.first}還比上次進步了！送您一段回憶。';
     return '今天練了 $n 個遊戲，辛苦了！送您一段回憶。';
+  }
+
+  static bool get aiOpeningToday => openingDate == HubStore.today() && opening != null;
+
+  /// 練習完、AI 寫好今天的開場白和旁白後，順便請 Gemini 唸好（存在記憶體，等一下看短片直接播）
+  static void prefetchTodaySpeech() {
+    if (aiOpeningToday) Feel.prefetch(opening!);
+    for (final p in todayPick()) {
+      final a = ai[p.key];
+      if (a != null && !voices.containsKey(p.key)) Feel.prefetch('${a['line']} ${a['ask']}');
+    }
   }
 
   static String todayOpening() => (openingDate == HubStore.today() && opening != null) ? opening! : ruleOpening();
@@ -303,7 +315,11 @@ class _Scene {
   final String ask; // 照片：聊天問題
   final String? face;
   final Map<String, String>? voice; // 家人錄音
-  _Scene(this.kind, {this.photo, this.title = '', this.text = '', this.ask = '', this.face, this.voice});
+  final bool ai; // 旁白／開場白是 AI 寫的（用 Gemini 真人語音唸，不套內建錄音）
+  _Scene(this.kind, {this.photo, this.title = '', this.text = '', this.ask = '', this.face, this.voice, this.ai = false});
+
+  /// 這一幕要唸的話（有家人錄音時只唸聊天問題）
+  String get spoken => voice != null ? ask : (kind == 'photo' ? '$text $ask' : text);
 }
 
 /// 回憶短片（全畫面、自動播放）
@@ -346,14 +362,18 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
     final open = MemoryStore.todayOpening();
     final end = _ending;
     scenes = [
-      _Scene('open', title: '${HubStore.profileName ?? ''}，今天辛苦了！', text: open),
+      _Scene('open', title: '${HubStore.profileName ?? ''}，今天辛苦了！', text: open, ai: MemoryStore.aiOpeningToday),
       for (final p in pics)
         () {
           final a = MemoryStore.ai[p.key];
-          return _Scene('photo', photo: p, text: a?['line'] ?? p.line, ask: a?['ask'] ?? p.ask, voice: MemoryStore.voices[p.key]);
+          return _Scene('photo', photo: p, text: a?['line'] ?? p.line, ask: a?['ask'] ?? p.ask, voice: MemoryStore.voices[p.key], ai: a != null);
         }(),
       _Scene('end', title: end.$1, text: end.$2, face: end.$3, ask: '跟家人聊聊：今天哪一張照片最有感覺？'),
     ];
+    // AI 寫的旁白：開場那一幕播放時，在背景先請 Gemini 唸好（通常在練習完就已經唸好了）
+    for (final sc in scenes) {
+      if (sc.ai) Feel.prefetch(sc.spoken);
+    }
     // 先把照片載好，照片出場時才不會先出現一個空白框
     for (final p in pics) {
       if (!mounted) return;
@@ -407,12 +427,12 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       Future.delayed(wait + const Duration(milliseconds: 600), () {
         if (!mounted || i != to || paused) return;
         Voice.musicVolume(.2);
-        Feel.sayAlways(widget.game, sc.ask);
+        Feel.sayAlways(widget.game, sc.ask, ai: sc.ai);
       });
     } else if (_sound) {
       Voice.musicVolume(.2);
       // 短片的旁白本來就是內容，只要「聲音」開著就唸（不看「唸題目」的設定）
-      Feel.sayAlways(widget.game, sc.kind == 'photo' ? '${sc.text} ${sc.ask}' : sc.text);
+      Feel.sayAlways(widget.game, sc.spoken, ai: sc.ai);
     }
     clock.duration = _lengthOf(sc);
     clock.forward(from: 0);

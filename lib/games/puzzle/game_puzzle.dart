@@ -97,7 +97,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     if (familyVoice != null) {
       Voice.play(familyVoice!);
     } else {
-      Feel.sayAlways(widget.game, ph.story); // 拼完的故事本來就是獎勵內容，聲音開著就唸
+      Feel.sayAlways(widget.game, ph.story, ai: aiPh != null); // 拼完的故事本來就是獎勵內容，聲音開著就唸；AI 寫的用 Gemini 真人語音
     }
   }
 
@@ -240,6 +240,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     if (m == null || !mounted || idx != i) return;
     aiPh = _Photo('', '${m['name'] ?? p.name}', '${m['q1']}', [for (final o in m['a1'] as List) '$o'], '${m['q2']}', [for (final o in m['a2'] as List) '$o'],
         '${m['story'] ?? p.story}', p.bytes);
+    // 長者還在拼的時候，就先請 Gemini 把 AI 寫的故事唸成真人聲，拼完直接播
+    Feel.prefetch(aiPh!.story);
   }
 
   void nextPhoto() {

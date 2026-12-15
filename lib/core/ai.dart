@@ -5,6 +5,7 @@
 // 2. 家人頁的週報：把這週的練習數字寫成家屬看得懂的一段話（只傳數字，不傳照片和真名）。
 // 3. 回憶短片（練習完的獎勵）：AI 看長者的照片寫旁白和聊天問題，再依今天的練習寫開場白。
 //    家人加照片時就先在背景寫好存起來，長者看短片時不用等 AI。
+// 4. AI 寫的句子用 Gemini 語音模型唸成真人聲（12/15 新增，見 speech()）；固定台詞用事先錄好的真人語音包。
 // 沒有金鑰、沒網路、或 AI 出錯時，回傳 null，遊戲自動改用一般問題，不會卡住。
 // Only explicitly enabled local team builds can read a device key.
 // 注意：Gemini 免費版，Google 可能會用傳過去的內容改進產品；正式研究要先取得長者同意，或改用付費版。
@@ -124,6 +125,74 @@ class AiHelper {
     } catch (_) {
       return null;
     }
+  }
+
+  /// AI 寫的句子（每次都不一樣，沒辦法事先錄）：請 Gemini 語音模型唸成真人聲，回傳 WAV；失敗回傳 null。
+  /// 模型與格式依官方文件（2026/12/15 查閱 ai.google.dev 的 Text-to-speech generation）：
+  /// POST v1beta/interactions，回傳 24 kHz 單聲道 16-bit WAV（base64）；免費版不收費，但 Google 可能拿內容改進產品。
+  /// 只傳要唸的那句話（AI 自己寫的旁白、故事），不傳長者的名字和照片。
+  static const ttsModels = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts'];
+  static Future<List<int>?> speech(String text, {required bool female}) async {
+    if (key.isEmpty || text.trim().isEmpty) return null;
+    final style = female
+        ? '台灣國語口音，像孫女跟阿嬤聊天：溫柔、親切、慢慢地說，咬字清楚'
+        : '台灣國語口音，像孫子跟阿嬤聊天：溫柔、親切、慢慢地說，咬字清楚';
+    for (final model in ttsModels) {
+      try {
+        final r = await http
+            .post(Uri.parse('https://generativelanguage.googleapis.com/v1beta/interactions'),
+                headers: {'Content-Type': 'application/json', 'x-goog-api-key': key},
+                body: jsonEncode({
+                  'model': model,
+                  'input': [
+                    {
+                      'type': 'user_input',
+                      'content': [
+                        {
+                          'type': 'text',
+                          'text': text.trim(),
+                          'annotations': [
+                            {'type': 'speech_metadata', 'style': style}
+                          ],
+                        }
+                      ],
+                    }
+                  ],
+                  'response_format': {'type': 'audio', 'mime_type': 'audio/wav'},
+                  'generation_config': {
+                    'speech_config': [
+                      // 預設聲音：Leda（年輕女聲）當孫女、Puck（年輕男聲）當孫子
+                      {'voice': female ? 'Leda' : 'Puck'}
+                    ]
+                  },
+                }))
+            .timeout(const Duration(seconds: 30));
+        if (r.statusCode != 200) continue;
+        final b64 = findAudio(jsonDecode(utf8.decode(r.bodyBytes)));
+        if (b64 != null) return base64Decode(b64);
+      } catch (_) {}
+    }
+    return null;
+  }
+
+  /// 回應裡找最後一段音訊：steps[].content[] 中 type 為 audio 的 data（也接受 output_audio.data）
+  static String? findAudio(dynamic j) {
+    String? found;
+    void walk(dynamic v) {
+      if (v is Map) {
+        if ((v['type'] == 'audio' || v.containsKey('mime_type')) && v['data'] is String && (v['data'] as String).length > 100) found = v['data'];
+        for (final x in v.values) {
+          walk(x);
+        }
+      } else if (v is List) {
+        for (final x in v) {
+          walk(x);
+        }
+      }
+    }
+
+    walk(j);
+    return found;
   }
 
   static Future<String?> _call(String model, List<Map<String, dynamic>> parts, {required bool json}) async {
