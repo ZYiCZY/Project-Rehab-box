@@ -85,7 +85,10 @@ class _FamilyPageState extends State<FamilyPage> {
 
   String _ago(int? d) => d == null ? '沒玩過' : (d == 0 ? '今天' : '$d 天前');
 
-  void close() => widget.game.overlays.remove('FamilyPage');
+  void close() {
+    widget.game.overlays.remove('FamilyPage');
+    widget.game.overlays.add('HubMenu');
+  }
 
   Widget tabBtn(String label, int i) {
     final g = widget.game;

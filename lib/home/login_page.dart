@@ -48,6 +48,7 @@ class _LoginPageState extends State<LoginPage> {
     widget.game.overlays.add('HubMenu');
   }
 
+  int page = 0;
   bool choosing = false;
 
   Future<void> pick(String id) async {
@@ -109,20 +110,31 @@ class _LoginPageState extends State<LoginPage> {
     switch (phase) {
       case 'who':
         final list = HubStore.profiles;
+        const perPage = 4;
+        final pages = (list.length / perPage).ceil();
+        final index = page.clamp(0, pages > 0 ? pages - 1 : 0);
         body = Column(mainAxisSize: MainAxisSize.min, children: [
           Text('誰要練習呢？', style: ts(g, 42, w: FontWeight.w900, serif: true)),
           Text('點自己的頭像', style: ts(g, 24, color: C.muted)),
           const SizedBox(height: 16),
           SizedBox(
-            height: 256,
-            child: ListView(scrollDirection: Axis.horizontal, shrinkWrap: true, children: [
-              for (final p in list)
+            height: 236,
+            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+              for (final p in list.skip(index * perPage).take(perPage))
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                  child: faceCard(p['face'] ?? faces[0], p['name'] ?? '', '編號 ${p['id']}', () => pick(p['id'])),
+                  child: faceCard(p['face'] ?? faces[0], p['name'] ?? '', '編號 ${p['id']}', () => pick(p['id']), w: 184),
                 ),
             ]),
           ),
+          if (pages > 1)
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              BigBtn(g, '上一頁', width: 190, height: 62, size: 26,
+                onTap: index == 0 ? null : () => setState(() => page = index - 1)),
+              Text('第 ${index + 1}／$pages 頁', style: ts(g, 24)),
+              BigBtn(g, '下一頁', width: 190, height: 62, size: 26,
+                onTap: index + 1 >= pages ? null : () => setState(() => page = index + 1)),
+            ]),
           const SizedBox(height: 12),
           TextButton(
             onPressed: () => setState(() {

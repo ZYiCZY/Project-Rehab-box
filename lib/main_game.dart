@@ -3,6 +3,7 @@ import 'package:flame/game.dart';
 import 'dart:math'; 
 import 'package:mystore/games/happy_grid/store/recipe_data.dart'; 
 import 'dart:convert';
+import 'package:mystore/core/hub_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MyStoreGame extends FlameGame {
@@ -93,20 +94,33 @@ class MyStoreGame extends FlameGame {
   }
 
   // ===== 新增：存檔 =====
-  static const _key = 'mystore_progress_v1';
+  String? _owner;
 
-  Future<void> loadProgress() async {
+  Future<void> loadProgress(String id) async {
+    final prefs = await SharedPreferences.getInstance();
+    if (HubStore.profileId != id) return;
+    _owner = id;
+    currentOrder = selectedRecipe = null;
+    cookedDishes.clear();
+    currentDay = findLevel = 1;
+    perfectStreak = roundWrong = roundHint = 0;
+    levelMessage = null;
+    cardStart = memorizeStart = null;
+    isLargeFont = isSoundOn = isReadAloudOn = true;
+    playLog = [];
+    for (final recipe in allRecipes) {
+      recipe.completedCount = 0;
+    }
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key);
-      if (raw == null) return;
-      final d = jsonDecode(raw) as Map<String, dynamic>;
+      final raw = prefs.getString(HubStore.cookingKey(id));
+      final d = jsonDecode(raw ?? '{}') as Map<String, dynamic>;
+      final defaults = jsonDecode(prefs.getString('cooking_device') ?? '{}') as Map;
       currentDay = d['day'] ?? 1;
       findLevel = ((d['findLevel'] ?? 1) as int).clamp(1, maxFindLevel);
       perfectStreak = d['perfectStreak'] ?? 0;
-      isLargeFont = d['largeFont'] ?? true;
-      isSoundOn = d['sound'] ?? true;
-      isReadAloudOn = d['readAloud'] ?? true;
+      isLargeFont = d['largeFont'] ?? defaults['largeFont'] ?? true;
+      isSoundOn = d['sound'] ?? defaults['sound'] ?? true;
+      isReadAloudOn = d['readAloud'] ?? defaults['readAloud'] ?? true;
       final counts = Map<String, dynamic>.from(d['counts'] ?? {});
       for (final r in allRecipes) {
         r.completedCount = counts[r.id] ?? 0;
@@ -119,8 +133,9 @@ class MyStoreGame extends FlameGame {
 
   Future<void> saveProgress() async {
     try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_key, jsonEncode({
+      final id = _owner;
+      if (id == null || id != HubStore.profileId) return;
+      final snapshot = jsonEncode({
         'day': currentDay,
         'findLevel': findLevel,
         'perfectStreak': perfectStreak,
@@ -129,7 +144,11 @@ class MyStoreGame extends FlameGame {
         'readAloud': isReadAloudOn,
         'counts': {for (final r in allRecipes) r.id: r.completedCount},
         'log': playLog,
-      }));
+      });
+      final prefs = await SharedPreferences.getInstance();
+      if (HubStore.profiles.any((p) => p['id'] == id)) {
+        await prefs.setString(HubStore.cookingKey(id), snapshot);
+      }
     } catch (e) {
       print('存檔失敗：$e');
     }
@@ -173,10 +192,5 @@ class MyStoreGame extends FlameGame {
 
   String exportLog() => const JsonEncoder.withIndent('  ').convert(playLog);
 
-  @override
-  Future<void> onLoad() async {
-    super.onLoad();
-    await loadProgress();
-    // 其他初始化...
-  }
+
 }

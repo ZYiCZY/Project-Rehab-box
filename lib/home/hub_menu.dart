@@ -32,7 +32,7 @@ class HubMenu extends StatefulWidget {
 
 class _HubMenuState extends State<HubMenu> {
   bool loaded = false;
-  static bool _greeted = false; // 每次打開 App 只唸一次問候
+  static String? _greeted;
   List<PlanItem> plan = [];
 
   @override
@@ -46,7 +46,7 @@ class _HubMenuState extends State<HubMenu> {
     if (HubStore.profileId == null) {
       await HubStore.loadProfiles();
       final id = await HubStore.currentId();
-      if (id == null || !HubStore.profiles.any((p) => p['id'] == id)) {
+      if (HubStore.profiles.length > 1 || id == null || !HubStore.profiles.any((p) => p['id'] == id)) {
         // 還沒選人：到登入頁（選人或第一次設定）
         g.overlays.clear();
         g.overlays.add('LoginPage');
@@ -54,6 +54,8 @@ class _HubMenuState extends State<HubMenu> {
       }
       await HubStore.use(id);
     }
+    await g.loadProgress(HubStore.profileId!);
+    if (!mounted) return;
     await MemoryStore.load();
     // 背景先請 AI 寫好今天回憶短片的旁白（有金鑰才會做；長者看短片時不用等）
     AiHelper.load().then((_) {
@@ -66,10 +68,10 @@ class _HubMenuState extends State<HubMenu> {
     });
     if (!HubStore.tutorialSeen) {
       // 第一次進首頁：孫子帶著看一遍怎麼用
-      _greeted = true;
+      _greeted = HubStore.profileId;
       showTutorial();
-    } else if (!_greeted) {
-      _greeted = true;
+    } else if (_greeted != HubStore.profileId) {
+      _greeted = HubStore.profileId;
       _invite();
     }
   }
@@ -242,7 +244,7 @@ class _HubMenuState extends State<HubMenu> {
           child: Row(children: [
             KeyedSubtree(key: _kHelp, child: BigBtn(g, '怎麼用？', width: 120, height: 62, size: 22, onTap: showTutorial)),
             const SizedBox(width: 10),
-            BigBtn(g, '家人', quiet: true, width: 110, height: 62, size: 24, onTap: () => g.overlays.add('FamilyPage')),
+            BigBtn(g, '家人', quiet: true, width: 110, height: 62, size: 24, onTap: () { Feel.quiet(); openGame(g, 'FamilyPage'); }),
           ]),
         ),
           Positioned(
@@ -259,7 +261,13 @@ class _HubMenuState extends State<HubMenu> {
                 ])),
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  BigBtn(g, '再聽一次', width: 172, height: 68, size: 26, onTap: _invite),
+                  BigBtn(g, g.isReadAloudOn ? '再聽一次' : '開啟語音', width: 172, height: 68, size: 26, onTap: () {
+                    if (!g.isReadAloudOn) {
+                      setState(() => g.isReadAloudOn = true);
+                      g.saveProgress();
+                    }
+                    _invite();
+                  }),
                   if (activity.id == 'FindGameEat')
                     BigBtn(g, '試翻牌', width: 148, height: 68, size: 26, onTap: _previewPair),
                   BigBtn(g, '換個活動', width: 172, height: 68, size: 26, onTap: () {

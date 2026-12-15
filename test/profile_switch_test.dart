@@ -1,3 +1,4 @@
+import 'package:mystore/home/family_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mystore/core/hub_store.dart';
@@ -7,11 +8,12 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   testWidgets('a shared tablet opens the chooser and can switch profiles from home', (tester) async {
     SharedPreferences.setMockInitialValues({
-      'hub_profiles': '[{"id":"A","name":"阿秀"},{"id":"B","name":"阿明"}]',
+      'hub_profiles': '[{"id":"A","name":"阿秀"},{"id":"C","name":"阿芬"},{"id":"D","name":"阿花"},{"id":"E","name":"阿春"},{"id":"B","name":"阿明"}]',
       'hub_current': 'A',
       'mystore_hub_v1_A': '{"id":"A","tutorial":true}',
       'mystore_hub_v1_B': '{"id":"B","tutorial":true}',
     });
+    await tester.binding.setSurfaceSize(const Size(390, 844));
     app.main();
     Future<void> waitForText(String label) async {
       for (var frame = 0; frame < 100 && find.text(label).evaluate().isEmpty; frame++) {
@@ -21,6 +23,8 @@ void main() {
     }
 
     await waitForText('誰要練習呢？');
+    await tester.tap(find.text('下一頁'));
+    await waitForText('阿明');
     await tester.tap(find.text('阿明'));
     await waitForText('阿明，您好！');
     expect(HubStore.profileId, 'B');
@@ -39,10 +43,19 @@ void main() {
     expect(HubStore.log, isEmpty);
     await tester.tap(find.text('回首頁'));
     await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
     await tester.tap(find.text('家人'));
     await waitForText('家人近況');
     await tester.tap(find.text('據點紀錄'));
     await waitForText('近七天沒有完成紀錄。');
+    await tester.tap(find.text('設定與管理'));
+    await tester.pump();
+    await tester.tap(find.text('關').last);
+    await tester.pump();
+    await tester.tap(find.descendant(of: find.byType(FamilyPage), matching: find.text('回首頁')));
+    await waitForText('開啟語音');
+    await tester.tap(find.text('開啟語音'));
+    await waitForText('再聽一次');
     await tester.pumpWidget(const SizedBox.shrink());
   });
 }

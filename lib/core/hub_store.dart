@@ -31,6 +31,8 @@ class HubStore {
     return '${d.year}-${d.month}-${d.day}';
   }
 
+  static String cookingKey(String id) => 'cooking_v2_$id';
+
   /// 讀長者清單；舊版只有一個人的資料會自動變成第一位長者
   static Future<void> loadProfiles() async {
     try {
@@ -49,6 +51,21 @@ class HubStore {
             await p.setString('hub_current', d['id']);
           }
         }
+      }
+      // Only attribute the old shared save when there is a single known owner.
+      final oldGame = p.getString('mystore_progress_v1');
+      if (oldGame != null) {
+        final data = jsonDecode(oldGame) as Map<String, dynamic>;
+        if (profiles.length == 1) {
+          final key = cookingKey(profiles.single['id']);
+          if (!p.containsKey(key)) await p.setString(key, oldGame);
+        } else {
+          await p.setString('cooking_legacy_unassigned', oldGame);
+        }
+        await p.setString('cooking_device', jsonEncode({
+          for (final k in ['sound', 'largeFont', 'readAloud']) k: data[k],
+        }));
+        await p.remove('mystore_progress_v1');
       }
     } catch (_) {}
   }
@@ -103,6 +120,7 @@ class HubStore {
     profiles.removeWhere((e) => e['id'] == id);
     await saveProfiles();
     await p.remove('${_legacyKey}_$id');
+    await p.remove(cookingKey(id));
     await p.remove('puzzle_photos_$id');
     await p.remove('memory_photos_$id'); // 回憶短片的照片、AI 旁白、開場白
     await p.remove('memory_ai_$id');
