@@ -1,6 +1,8 @@
 // 【負責人：張芷瑜（共用檔案，大家都可以改，改之前在群組說一聲）】
 // 新增：四大模組共用的介面元件（顏色沿用原本柑仔店的設計）
 import 'package:flutter/material.dart';
+import 'activity_clock.dart';
+export 'activity_clock.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/feel.dart';
@@ -109,23 +111,34 @@ class TopBar extends StatelessWidget {
   /// 「怎麼玩？」的步驟（12/7 新增）；有給就在右上角放按鈕，第一次玩會自動跳出來
   final List<String>? howTo;
   final String? howToKey;
-  const TopBar(this.g, this.title, {super.key, this.sub, required this.onHome, this.howTo, this.howToKey});
+  final ActivityClock? clock;
+  final VoidCallback? onPause;
+  const TopBar(this.g, this.title, {super.key, this.sub, required this.onHome, this.howTo, this.howToKey, this.clock, this.onPause});
   @override
   Widget build(BuildContext context) => Positioned(
         left: 24,
         right: 24,
         top: 14,
         child: Row(children: [
-          Panel(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 8),
-            child: Row(children: [
-              Text(title, style: ts(g, 30, w: FontWeight.w700, serif: true)),
-              if (sub != null) ...[const SizedBox(width: 14), Text(sub!, style: ts(g, 22, w: FontWeight.w700, color: C.accent))],
-            ]),
-          ),
-          const Spacer(),
-          if (howTo != null) ...[HowToBtn(g, howToKey ?? title, title, howTo!), const SizedBox(width: 12)],
-          BigBtn(g, '回首頁', onTap: onHome, width: 170, height: 62, size: 26),
+          Expanded(child: Align(alignment: Alignment.centerLeft, child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Panel(padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(title, style: ts(g, 30, w: FontWeight.w800, serif: true)),
+                if (sub != null) ...[const SizedBox(width: 12), Text(sub!, style: ts(g, 22, w: FontWeight.w700, color: C.accent))],
+              ]),
+            ),
+          ))),
+          const SizedBox(width: 10),
+          if (howTo != null) ...[
+            HowToBtn(g, howToKey ?? title, title, howTo!, clock: clock, onPause: onPause),
+            const SizedBox(width: 12),
+          ],
+          if (clock != null)
+            BigBtn(g, '休息一下', width: 174, height: 66, size: 26,
+              onTap: () => restDialog(context, g, clock!, onHome, onPause))
+          else
+            BigBtn(g, '回首頁', onTap: onHome, width: 170, height: 62, size: 26),
         ]),
       );
 }
@@ -142,7 +155,7 @@ class Talk extends StatelessWidget {
         color: color,
         padding: const EdgeInsets.fromLTRB(14, 8, 22, 8),
         child: Row(children: [
-          Image.asset(face, height: 74),
+          face.endsWith('boy_1.png') ? const Companion(height: 74) : Image.asset(face, height: 74),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: ts(g, 26, w: FontWeight.w700))),
         ]),
@@ -183,7 +196,7 @@ Future<void> showHowTo(BuildContext context, MyStoreGame g, String title, List<S
         width: 760,
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            Image.asset('lib/assets/images/boy_1.png', height: 120),
+            const Companion(height: 120, cue: 'hint'),
             const SizedBox(width: 16),
             Text('怎麼玩：$title', style: ts(g, 36, w: FontWeight.w900, serif: true)),
           ]),
@@ -204,10 +217,12 @@ Future<void> showHowTo(BuildContext context, MyStoreGame g, String title, List<S
               ]),
             ),
           const SizedBox(height: 12),
+          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          if (g.isReadAloudOn) BigBtn(g, '再聽一次', width: 260, onTap: () => Feel.say(g, steps.join('。'))),
           BigBtn(g, '我知道了', primary: true, width: 300, onTap: () {
             Feel.quiet();
             Navigator.of(context).pop();
-          }),
+          }),]),
         ]),
       ),
     ),
@@ -219,7 +234,9 @@ class HowToBtn extends StatefulWidget {
   final String gameKey;
   final String title;
   final List<String> steps;
-  const HowToBtn(this.g, this.gameKey, this.title, this.steps, {super.key});
+  final ActivityClock? clock;
+  final VoidCallback? onPause;
+  const HowToBtn(this.g, this.gameKey, this.title, this.steps, {super.key, this.clock, this.onPause});
   @override
   State<HowToBtn> createState() => _HowToBtnState();
 }
@@ -232,11 +249,79 @@ class _HowToBtnState extends State<HowToBtn> {
       HubStore.howtoSeen.add(widget.gameKey);
       HubStore.save();
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) showHowTo(context, widget.g, widget.title, widget.steps);
+        if (mounted) _help();
       });
     }
   }
 
+  Future<void> _help() async {
+    final clock = widget.clock;
+    if (clock?.paused == true) return;
+    clock?.pause();
+    widget.onPause?.call();
+    try {
+      await showHowTo(context, widget.g, widget.title, widget.steps);
+    } finally {
+      Feel.quiet();
+      clock?.resume();
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => BigBtn(widget.g, '怎麼玩？', quiet: true, width: 150, height: 62, size: 24, onTap: () => showHowTo(context, widget.g, widget.title, widget.steps));
+  Widget build(BuildContext context) => BigBtn(widget.g, '怎麼玩？', quiet: true, width: 150, height: 62, size: 24, onTap: () => _help());
 }
+
+Future<void> restDialog(BuildContext context, MyStoreGame game, ActivityClock clock,
+    VoidCallback exit, VoidCallback? onPause,
+    {String resume = '繼續玩', String leave = '結束回首頁', String? note}) async {
+  if (clock.paused) return;
+  clock.pause();
+  onPause?.call();
+  Feel.quiet();
+  var leaving = false;
+  await canvasDialog(context, Builder(builder: (ctx) => Panel(
+    child: SizedBox(width: 750, child: Column(mainAxisSize: MainAxisSize.min, children: [
+      const Companion(height: 130),
+      Text('休息一下', style: ts(game, 36, w: FontWeight.w900)),
+      Text('準備好了再繼續，我在這裡等您。', style: ts(game, 28)),
+      Text(note ?? '回首頁後，這一局不會計入完成紀錄。', style: ts(game, 22, color: C.muted)),
+      const SizedBox(height: 24),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+        BigBtn(game, resume, primary: true, onTap: () => Navigator.pop(ctx)),
+        BigBtn(game, leave, onTap: () { leaving = true; Navigator.pop(ctx); }),
+      ]),
+    ])),
+  )));
+  if (!context.mounted || clock.disposed) return;
+  if (leaving) {
+    exit();
+  } else {
+    clock.resume();
+  }
+}
+
+class Companion extends StatelessWidget {
+  final double height;
+  final String cue;
+  const Companion({super.key, required this.height, this.cue = 'idle'});
+
+  @override
+  Widget build(BuildContext context) {
+    final reduced = MediaQuery.disableAnimationsOf(context);
+    final cheer = cue == 'cheer';
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: 1),
+      duration: Duration(milliseconds: reduced ? 0 : (cheer ? 950 : 1600)),
+      child: Image.asset('lib/assets/images/boy_1.png', height: height, semanticLabel: '陪練孫子'),
+      builder: (_, t, child) {
+        final wave = Curves.easeInOut.transform((1 - (t * 2 - 1).abs()).clamp(0.0, 1.0));
+        return Transform.translate(
+          offset: Offset(0, -wave * height * (cheer ? .105 : .035)),
+          child: Transform.rotate(angle: cue == 'hint' ? .10 * wave : 0, child: child),
+        );
+      },
+    );
+  }
+}
+
+const grocerySteps = ['先看食材的位置，按「我記好了」。','翻開兩張相同的食材，就能配成一對。','找不到可以按「看提示」，跟著亮起的牌點。'];

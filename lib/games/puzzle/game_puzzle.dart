@@ -67,12 +67,13 @@ class GamePuzzle extends StatefulWidget {
 }
 
 class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateMixin {
+  final clock = ActivityClock();
   String phase = 'loading'; // loading → source（還沒有家人的照片）/ family（家人設定）→ // browse（看照片、記停留時間）/ play / alive / q1 / q2
   int idx = 0;
   late List<int> order;
   int? sel;
   int moves = 0;
-  final start = DateTime.now();
+  late final DateTime start;
   final answers = <String>[];
   int done = 0;
   late final AnimationController anim = AnimationController(vsync: this, duration: const Duration(seconds: 8))..addListener(() => setState(() {}));
@@ -104,7 +105,10 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     Voice.stop();
     Feel.quiet();
     final ok = await Voice.startRecord();
-    if (!mounted) return;
+    if (!mounted || clock.paused) {
+      if (ok) await Voice.cancelRecord();
+      return;
+    }
     if (!ok) {
       setState(() => recNote = '沒辦法用麥克風，請家人幫忙允許，或直接點上面的答案');
       return;
@@ -148,10 +152,10 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   // 新增：記錄長者在每張照片停留多久，停最久的那張拿來拼（停留久＝可能有感觸）
   List<double> dwell = List<double>.filled(_photos.length, 0);
   int view = 0;
-  DateTime viewStart = DateTime.now();
+  late DateTime viewStart = clock.now;
   void _addDwell() {
-    dwell[view] += DateTime.now().difference(viewStart).inMilliseconds / 1000;
-    viewStart = DateTime.now();
+    dwell[view] += clock.now.difference(viewStart).inMilliseconds / 1000;
+    viewStart = clock.now;
   }
   void startBrowse(List<_Photo> list) {
     _photos = list;
@@ -161,7 +165,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       seen = 1;
       phase = 'browse';
     });
-    viewStart = DateTime.now();
+    viewStart = clock.now;
   }
 
   // 新增：家人幫忙放的照片，存在這支手機（不上傳）。長者打開遊戲就直接看，不用自己選。
@@ -172,6 +176,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
+    start = clock.now;
     _load();
   }
 
@@ -267,6 +272,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
 
   @override
   void dispose() {
+    clock.dispose();
     recTimer?.cancel();
     if (recording) Voice.cancelRecord();
     Voice.stop();
@@ -303,7 +309,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       }
     });
     if (List.generate(n * n, (k) => k).every((k) => order[k] == k)) {
-      Future.delayed(const Duration(milliseconds: 500), () {
+      clock.wait(const Duration(milliseconds: 500), () {
         if (!mounted) return;
         setState(() => phase = 'alive');
         anim.forward(from: 0);
@@ -316,7 +322,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     done++;
     
     if (done >= 2 && (HubStore.level['puzzle'] ?? 1) < 2) HubStore.level['puzzle'] = 2;
-    final sec = DateTime.now().difference(start).inSeconds;
+    final sec = clock.now.difference(start).inSeconds;
     showResult(widget.game, 'puzzle', '照片拼好了！', [
       ['拼好的照片', (aiPh ?? _photos[idx]).name],
       ['問題來源', aiPh != null ? 'AI 看照片產生' : (demo ? '示範照片' : '一般問題')],
@@ -573,7 +579,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     }
     return Scene(
       child: Stack(children: [
-        TopBar(g, '懷舊拼圖', howToKey: 'puzzle', howTo: const ['先選一張照片。', '點兩塊，它們就會交換位置，把照片拼回來。', '拼好之後，聊聊這張照片的故事。'], sub: phase == 'play' ? '點兩塊交換位置' : null, onHome: () {
+        TopBar(g, '懷舊拼圖', clock: clock, onPause: () { Voice.stop(); if (recording) stopTell(save: true); }, howToKey: 'puzzle', howTo: const ['先選一張照片。', '點兩塊，它們就會交換位置，把照片拼回來。', '拼好之後，聊聊這張照片的故事。'], sub: phase == 'play' ? '點兩塊交換位置' : null, onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),

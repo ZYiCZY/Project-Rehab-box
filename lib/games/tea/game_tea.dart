@@ -17,6 +17,7 @@ class GameTea extends StatefulWidget {
 }
 
 class _GameTeaState extends State<GameTea> {
+  final clock = ActivityClock();
   static const cups = [
     ['孫子', '半杯就好', .5, 'lib/assets/images/boy_0.png'],
     ['鄰居阿姨', '八分滿', .8, 'lib/assets/images/neighbor_0.png'],
@@ -32,13 +33,14 @@ class _GameTeaState extends State<GameTea> {
   bool pouring = false;
   double still = 0;
   Timer? loop;
-  DateTime last = DateTime.now();
+  late DateTime last;
   String say = '把手機橫拿，像拿茶壺一樣，慢慢往前傾斜倒茶。倒到杯子上的線就把手機轉回來。';
   final results = <Map<String, double>>[];
   final rnd = Random();
 
   @override
   void dispose() {
+    clock.dispose();
     loop?.cancel();
     DeviceInput.stopTilt();
     super.dispose();
@@ -66,13 +68,14 @@ class _GameTeaState extends State<GameTea> {
     still = 0;
     sliderAngle = 0;
     setState(() => phase = 'pour');
-    last = DateTime.now();
+    last = clock.now;
     loop?.cancel();
     loop = Timer.periodic(const Duration(milliseconds: 16), (_) => tick());
   }
 
   void tick() {
-    final now = DateTime.now();
+    if (clock.paused) return;
+    final now = clock.now;
     final dt = min(.05, now.difference(last).inMilliseconds / 1000);
     last = now;
     final a = useSlider ? sliderAngle : sensorAngle;
@@ -105,7 +108,7 @@ class _GameTeaState extends State<GameTea> {
       phase = 'judge';
       say = err < .08 ? '剛剛好！${cups[cup][0]}說謝謝～' : (fill > target ? '多倒了一點，沒關係，下一杯慢一點' : '少了一點點，下一杯可以再多倒一些');
     });
-    await Future.delayed(const Duration(milliseconds: 1800));
+    await clock.wait(const Duration(milliseconds: 1800));
     if (!mounted) return;
     cup++;
     if (cup < cups.length) {
@@ -140,7 +143,7 @@ class _GameTeaState extends State<GameTea> {
     final c = cup.clamp(0, cups.length - 1);
     return Scene(
       child: Stack(children: [
-        TopBar(g, '泡茶', howToKey: 'tea', howTo: const ['把手機橫拿，像拿茶壺一樣。', '慢慢往前傾斜，把茶倒到杯子上的那條線。', '倒到線就把手機轉回來。手越穩，茶面越平。'], sub: phase == 'intro' ? null : '第 ${c + 1}／3 杯', onHome: () {
+        TopBar(g, '泡茶', clock: clock, howToKey: 'tea', howTo: const ['把手機橫拿，像拿茶壺一樣。', '慢慢往前傾斜，把茶倒到杯子上的那條線。', '倒到線就把手機轉回來。手越穩，茶面越平。'], sub: phase == 'intro' ? null : '第 ${c + 1}／3 杯', onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),
@@ -168,7 +171,7 @@ class _GameTeaState extends State<GameTea> {
             width: useSlider ? 560 : 680,
             height: 380,
             decoration: BoxDecoration(color: const Color(0xFFF8EFE1), borderRadius: BorderRadius.circular(26), border: Border.all(color: C.border, width: 3)),
-            child: CustomPaint(painter: _TeaPainter(angle, fill, cups[c][2] as double, jitter, DateTime.now().millisecondsSinceEpoch / 1000)),
+            child: CustomPaint(painter: _TeaPainter(angle, fill, cups[c][2] as double, jitter, clock.now.millisecondsSinceEpoch / 1000)),
           ),
         ),
         // 右：滑桿（沒有感測器時）

@@ -19,8 +19,9 @@ class FindGameCard extends StatefulWidget {
 
 class _FindGameCardState extends State<FindGameCard> {
 
-  Timer? _hintTimer;
-  Timer? _turnTimer;
+  final clock = ActivityClock();
+  int hintVersion = 0;
+  DateTime? started;
   List<Ingredient> gridItems = [];
   int foundCount = 0; // 這道菜要用的食材配到幾樣
   List<bool?> gridStatus = []; // 舊版用，翻牌版不用
@@ -82,8 +83,7 @@ class _FindGameCardState extends State<FindGameCard> {
   @override
   void dispose() {
     _grandmaTimer?.cancel();
-    _turnTimer?.cancel();
-    _hintTimer?.cancel();
+    clock.dispose();
     super.dispose();
   }
 
@@ -127,43 +127,21 @@ class _FindGameCardState extends State<FindGameCard> {
 
   // 「我記好了」：全部蓋起來，開始翻
   Future<void> _pause() async {
-    if (pairsLeft == 0) return;
     final g = widget.game;
-    final pausedAt = DateTime.now();
-    final hasDishes = g.cookedDishes.isNotEmpty;
-    var leave = false;
-    Feel.quiet();
-    await canvasDialog(context, Builder(builder: (ctx) => Panel(
-      child: SizedBox(width: 760, child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Text('休息一下', style: ts(g, 36, w: FontWeight.w900)),
-        Text('牌的位置會保留，準備好再繼續。', style: ts(g, 27)),
-        Text('結束時，沒做完的這道菜不計分。', style: ts(g, 24)),
-        const SizedBox(height: 24),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          BigBtn(g, '繼續翻牌', primary: true, onTap: () => Navigator.pop(ctx)),
-          BigBtn(g, hasDishes ? '結算已完成的菜' : '結束回首頁', onTap: () {
-            leave = true;
-            Navigator.pop(ctx);
-          }),
-        ]),
-      ])),
-    )));
-    if (!mounted) return;
-    if (leave) {
+    final cooked = g.cookedDishes.isNotEmpty;
+    await restDialog(context, g, clock, () {
       g.cardStart = null;
       g.overlays.clear();
-      g.overlays.add(hasDishes ? 'FindGameFinish' : 'HubMenu');
-      return;
-    }
-    g.cardStart = g.cardStart?.add(DateTime.now().difference(pausedAt));
-    Feel.say(g, currentFeedback);
+      g.overlays.add(cooked ? 'FindGameFinish' : 'HubMenu');
+    }, null, resume: '繼續翻牌', leave: cooked ? '結算已完成的菜' : '結束回首頁',
+      note: '牌的位置會保留。結束時，沒做完的菜不計分。');
   }
 
   void _coverShelf() {
     setState(() {
       previewing = false;
       isShelfCovered = true;
-      widget.game.cardStart = DateTime.now(); // 配對的時間從蓋牌開始算
+      started = clock.now; // 配對的時間從蓋牌開始算
       currentFeedback = '牌蓋起來囉！一次翻兩張，找出一樣的。';
       Feel.sfx(widget.game, 'tap');
       Feel.say(widget.game, currentFeedback);
@@ -190,7 +168,7 @@ class _FindGameCardState extends State<FindGameCard> {
   }
 
   void _highlight(Set<int> indices, String message) {
-    _hintTimer?.cancel();
+    final version = ++hintVersion;
     setState(() {
       peek = indices;
       widget.game.roundHint++;
@@ -199,8 +177,8 @@ class _FindGameCardState extends State<FindGameCard> {
       currentFeedback = message;
       Feel.say(widget.game, currentFeedback);
     });
-    _hintTimer = Timer(const Duration(seconds: 4), () {
-      if (!mounted || peek.isEmpty) return;
+    clock.wait(const Duration(seconds: 4), () {
+      if (!mounted || hintVersion != version || peek.isEmpty) return;
       setState(() {
         peek = {};
         currentFeedback = openCards.isEmpty ? '翻兩張相同的食材。' : '找找另一張${gridItems[openCards.first].name}。';
@@ -243,7 +221,7 @@ class _FindGameCardState extends State<FindGameCard> {
         Feel.say(widget.game, currentFeedback);
       });
       if (pairsLeft == 0) {
-        _turnTimer = Timer(const Duration(milliseconds: 1100), () {
+        clock.wait(const Duration(milliseconds: 1100), () {
           if (!mounted) return;
 
           final finishedRecipe = widget.game.currentOrder!;
@@ -251,6 +229,7 @@ class _FindGameCardState extends State<FindGameCard> {
           final isFirstTime = finishedRecipe.completedCount == 0;
           finishedRecipe.completedCount++;
           widget.game.roundPairs = pairCount;
+          widget.game.cardStart = DateTime.now().subtract(clock.now.difference(started!));
           widget.game.finishRound(finishedRecipe); // 記錄這一局、調整難度、存檔
           widget.game.overlays.remove('FindGameCard');
           widget.game.overlays.add(isFirstTime ? 'FindRecipeFirstUnlock' : 'FindGameCook');
@@ -267,7 +246,7 @@ class _FindGameCardState extends State<FindGameCard> {
         boyExpression = 0;
         currentFeedback = '一張${gridItems[a].name}、一張${gridItems[b].name}，不一樣喔，記住位置再試一次！';
       });
-      _turnTimer = Timer(const Duration(milliseconds: 1200), () {
+      clock.wait(const Duration(milliseconds: 1200), () {
         if (!mounted) return;
         setState(() {
           cardState[a] = 0;
@@ -421,130 +400,20 @@ class _FindGameCardState extends State<FindGameCard> {
                   ),
                 ),
               ),
-              Positioned(
-                left: 350, top: 10,
-                child: BigBtn(widget.game, '休息一下', width: 196, size: 26,
+              Positioned(right: 24, top: 12, child: Row(children: [
+                BigBtn(widget.game, '料理圖鑑', width: 170, height: 66, size: 24,
+                  onTap: () => widget.game.overlays.add('FindRecipeMenu')),
+                const SizedBox(width: 12),
+                BigBtn(widget.game, '怎麼玩？', quiet: true, width: 150, height: 66, size: 24,
+                  onTap: pairsLeft == 0 ? null : () async {
+                    clock.pause();
+                    await showHowTo(context, widget.game, '找食材', grocerySteps);
+                    clock.resume();
+                  }),
+                const SizedBox(width: 12),
+                BigBtn(widget.game, '休息一下', width: 174, height: 66, size: 26,
                   onTap: pairsLeft == 0 ? null : _pause),
-              ),
-              Positioned(
-                left: 558,
-                top: 10,
-                child: GestureDetector(
-                  onTap: () {
-                    widget.game.overlays.add('FindSettingMenu');
-                  },
-                  child: Container(
-                    width: 200,
-                    height: 76,
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          child: Container(
-                            width: 200,
-                            height: 76,
-                            decoration: ShapeDecoration(
-                              color: const Color(0xFFFFFDF5) /* color-card */,
-                              shape: RoundedRectangleBorder(
-                                side: BorderSide(
-                                  width: 3,
-                                  color: const Color(0xFF7A5233) /* color-border */,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              shadows: [
-                                BoxShadow(
-                                  color: Color(0xFF7A5233),
-                                  blurRadius: 0,
-                                  offset: Offset(0, 5),
-                                  spreadRadius: 0,
-                                )
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          child: Container(
-                            alignment: Alignment.center,
-                            width: 200,
-                            height: 76,
-                            child: Text(
-                              '設定',
-                              style: TextStyle(
-                                color: const Color(0xFF4A3222),
-                                fontSize: widget.game.isLargeFont ? 38 : 30,
-                                fontFamily: 'Noto Sans TC',
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                left: 770,
-                top: 10,
-                child: GestureDetector(
-                  onTap: () {
-                    widget.game.overlays.add('FindRecipeMenu');
-                  },
-                  child: Container(
-                    width: 206,
-                    height: 76,
-                    child: Stack(
-                      children: [
-                        Positioned(
-                          left: 0,
-                          top: 0,
-                          child: Container(
-                            width: 206,
-                            height: 76,
-                            decoration: ShapeDecoration(
-                              color: const Color(0xFFFFFDF5) /* color-card */,
-                              shape: RoundedRectangleBorder(
-                                side: BorderSide(
-                                  width: 3,
-                                  color: const Color(0xFF7A5233) /* color-border */,
-                                ),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              shadows: [
-                                BoxShadow(
-                                  color: Color(0xFF7A5233),
-                                  blurRadius: 0,
-                                  offset: Offset(0, 5),
-                                  spreadRadius: 0,
-                                )
-                              ],
-                            ),
-                          ),
-                        ),
-                        Positioned(
-                          child: Container(
-                            alignment: Alignment.center,
-                            width: 200,
-                            height: 76,
-                            child: Text(
-                              '菜品圖鑑',
-                              style: TextStyle(
-                                color: const Color(0xFF4A3222),
-                                fontSize: widget.game.isLargeFont ? 38 : 30,
-                                fontFamily: 'Noto Sans TC',
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              
+              ])),
               // 翻牌區：3 對 3×2、4 對 4×2、5 對 5×2、6 對 4×3、8 對 4×4
               Positioned(
                 left: 352,

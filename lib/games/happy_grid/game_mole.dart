@@ -62,6 +62,7 @@ class GameMole extends StatefulWidget {
 }
 
 class _GameMoleState extends State<GameMole> {
+  final clock = ActivityClock();
   final rnd = Random();
   static const rounds = 5;
   static const beatsPerRound = 8;
@@ -96,16 +97,17 @@ class _GameMoleState extends State<GameMole> {
 
   @override
   void dispose() {
+    clock.dispose();
     alive = false;
     super.dispose();
   }
 
-  Future<void> wait(int ms) => Future.delayed(Duration(milliseconds: ms));
+  Future<void> wait(int ms) => clock.wait(Duration(milliseconds: ms));
 
   void _beat() {
     Feel.sfx(widget.game, 'beat');
     setState(() => flash = true);
-    Future.delayed(const Duration(milliseconds: 140), () {
+    clock.wait(const Duration(milliseconds: 140), () {
       if (alive && mounted) setState(() => flash = false);
     });
   }
@@ -145,7 +147,7 @@ class _GameMoleState extends State<GameMole> {
             warnKind = kinds[0];
           }
         });
-        nextBeatAt = DateTime.now().add(Duration(milliseconds: beatMs));
+        nextBeatAt = clock.now.add(Duration(milliseconds: beatMs));
         await wait(beatMs);
       }
       if (!alive) return;
@@ -155,7 +157,7 @@ class _GameMoleState extends State<GameMole> {
       });
       int rHits = 0, rPops = 0;
       for (int k = 0; k < beatsPerRound && alive; k++) {
-        beatAt = DateTime.now();
+        beatAt = clock.now;
         nextBeatAt = beatAt!.add(Duration(milliseconds: beatMs));
         _beat();
         final hasNext = k + 1 < beatsPerRound && pat[k + 1] == 1;
@@ -220,7 +222,7 @@ class _GameMoleState extends State<GameMole> {
   }
 
   void _hit({bool early = false}) {
-    final rt = early ? 0.0 : DateTime.now().difference(beatAt!).inMilliseconds / 1000;
+    final rt = early ? 0.0 : clock.now.difference(beatAt!).inMilliseconds / 1000;
     final ok = early || rt <= .3; // 鼓聲前後 0.3 秒內算「跟上節拍」
     hits++;
     if (ok) onBeat++;
@@ -239,7 +241,7 @@ class _GameMoleState extends State<GameMole> {
       return;
     }
     // 下一拍的洞：鼓聲前 0.3 秒內先打，也算準時
-    if (warnHole == i && nextBeatAt != null && nextBeatAt!.difference(DateTime.now()).inMilliseconds <= 300) {
+    if (warnHole == i && nextBeatAt != null && nextBeatAt!.difference(clock.now).inMilliseconds <= 300) {
       earlyHole = i;
     }
   }
@@ -290,7 +292,7 @@ class _GameMoleState extends State<GameMole> {
     final g = widget.game;
     return Scene(
       child: Stack(children: [
-        TopBar(g, '節奏打地鼠', howToKey: 'mole', howTo: const ['先聽「咚、咚」的鼓聲，跟著數 4 拍。', '洞口先露出帽子，就準備好。', '「咚」一聲地鼠冒出來，就點牠！'], sub: phase == 'intro' ? null : '第 $round／$rounds 回・打到 $hits 隻', onHome: () {
+        TopBar(g, '節奏打地鼠', clock: clock, howToKey: 'mole', howTo: const ['先聽「咚、咚」的鼓聲，跟著數 4 拍。', '洞口先露出帽子，就準備好。', '「咚」一聲地鼠冒出來，就點牠！'], sub: phase == 'intro' ? null : '第 $round／$rounds 回・打到 $hits 隻', onHome: () {
           alive = false;
           HubStore.queue = [];
           goHub(g);
@@ -311,8 +313,8 @@ class _GameMoleState extends State<GameMole> {
                       scale: flash ? 1.15 : 1,
                       duration: const Duration(milliseconds: 90),
                       child: Container(
-                        width: 130,
-                        height: 130,
+                        width: 116,
+                        height: 116,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
@@ -325,8 +327,8 @@ class _GameMoleState extends State<GameMole> {
                     ),
                     const SizedBox(height: 14),
                     Text('難度 第 $lv 級', style: ts(g, 24, w: FontWeight.w700)),
-                    Text('每分鐘 $bpm 拍・${activeHoles.length} 個洞', style: ts(g, 20, color: C.muted)),
-                    Text('不扣分，沒打到也沒關係', style: ts(g, 20, color: C.muted)),
+                    Text('$bpm 拍／分・${activeHoles.length} 個洞', style: ts(g, 20, color: C.muted)),
+                    Text('沒打到也沒關係', style: ts(g, 20, color: C.muted)),
                   ]),
                 ),
               ),

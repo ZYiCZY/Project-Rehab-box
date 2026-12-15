@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:mystore/home/family_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -48,6 +49,23 @@ void main() {
     await waitForText('家人近況');
     await tester.tap(find.text('據點紀錄'));
     await waitForText('近七天沒有完成紀錄。');
+    await tester.tap(find.text('分享摘要'));
+    await waitForText('複製本機摘要');
+    await tester.pump(const Duration(milliseconds: 500));
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') copied = call.arguments['text'];
+      return null;
+    });
+    await tester.tap(find.text('複製本機摘要'));
+    await tester.pump();
+    await tester.pump();
+    expect(copied, contains('近七天參與 0 天'));
+    expect(copied, isNot(contains('阿秀')));
+    expect(find.textContaining('已複製摘要'), findsOneWidget);
+    await tester.tap(find.text('關閉'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('設定與管理'));
     await tester.pump();
     await tester.tap(find.text('關').last);

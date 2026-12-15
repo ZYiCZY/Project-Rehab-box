@@ -1,3 +1,4 @@
+import 'package:mystore/core/ui.dart';
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flame/extensions.dart';
 import 'package:flutter/material.dart';
@@ -159,65 +160,17 @@ class _FindGameEatState extends State<FindGameEat> {
                     ),
                   ),
                 ),
-                Positioned(
-                  left: 456,
-                  top: 10,
-                  child: GestureDetector(
+                Positioned(left: 368, top: 12, child: Row(children: [
+                  BigBtn(widget.game, '怎麼玩？', quiet: true, width: 164, height: 66, size: 24,
+                    onTap: () => showHowTo(context, widget.game, '找食材', grocerySteps)),
+                  const SizedBox(width: 12),
+                  BigBtn(widget.game, widget.game.cookedDishes.isEmpty ? '回首頁' : '結算', width: 174, height: 66, size: 26,
                     onTap: () {
-                      widget.game.overlays.add('FindSettingMenu');
-                    },
-                    child: Container(
-                      width: 200,
-                      height: 76,
-                      child: Stack(
-                        children: [
-                          Positioned(
-                            left: 0,
-                            top: 0,
-                            child: Container(
-                              width: 200,
-                              height: 76,
-                              decoration: ShapeDecoration(
-                                color: const Color(0xFFFFFDF5) /* color-card */,
-                                shape: RoundedRectangleBorder(
-                                  side: BorderSide(
-                                    width: 3,
-                                    color: const Color(0xFF7A5233) /* color-border */,
-                                  ),
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                shadows: [
-                                  BoxShadow(
-                                    color: Color(0xFF7A5233),
-                                    blurRadius: 0,
-                                    offset: Offset(0, 5),
-                                    spreadRadius: 0,
-                                  )
-                                ],
-                              ),
-                            ),
-                          ),
-                          Positioned(
-                            child: Container(
-                              alignment: Alignment.center,
-                              width: 200,
-                              height: 76,
-                              child: Text(
-                                '設定',
-                                style: TextStyle(
-                                  color: const Color(0xFF4A3222),
-                                  fontSize: widget.game.isLargeFont ? 38 : 30,
-                                  fontFamily: 'Noto Sans TC',
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                      Feel.quiet();
+                      widget.game.overlays.clear();
+                      widget.game.overlays.add(widget.game.cookedDishes.isEmpty ? 'HubMenu' : 'FindGameFinish');
+                    }),
+                ])),
                 Positioned(
                   left: 770,
                   top: 10,

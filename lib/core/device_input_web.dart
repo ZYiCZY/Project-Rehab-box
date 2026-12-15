@@ -96,6 +96,14 @@ class DeviceInput {
     return (r / (_peak * 0.8)).clamp(0, 1.2).toDouble();
   }
 
+  static void pauseMic(bool paused) {
+    final stream = _stream;
+    if (stream == null) return;
+    for (final track in stream.getAudioTracks().toDart) {
+      track.enabled = !paused;
+    }
+  }
+
   static void stopMic() {
     final tracks = _stream?.getTracks().toDart ?? [];
     for (final t in tracks) {

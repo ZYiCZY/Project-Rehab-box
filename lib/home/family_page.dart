@@ -1,3 +1,4 @@
+import 'weekly_share.dart';
 // Family overview and same-device participation summary. Team tools are opt-in.
 import 'dart:async';
 import 'dart:convert';
@@ -146,11 +147,23 @@ class _FamilyPageState extends State<FamilyPage> {
     );
   }
 
+  void shareWeekly() {
+    final plays = recent;
+    canvasDialog(context, WeeklyShare(
+      widget.game, HubStore.dailyCounts(7).where((n) => n > 0).length,
+      [for (final game in _games) plays.where((p) => p['game'] == game.first).length],
+      [for (final game in _games) game.last],
+    ));
+  }
+
   Widget centerSummary(BuildContext context) {
     final g = widget.game;
     final plays = recent.reversed.toList();
     return Panel(child: ListView(children: [
-      Text('本機紀錄・目前選取的長者・未同步至中心', style: ts(g, 24, w: FontWeight.w800)),
+      Row(children: [
+        Expanded(child: Text('本機紀錄・目前選取的長者', style: ts(g, 24, w: FontWeight.w800))),
+        BigBtn(g, '分享摘要', width: 190, height: 60, size: 24, onTap: shareWeekly),
+      ]),
       Text(facts().join('　'), style: ts(g, 23)),
       if (plays.isEmpty) Text('近七天沒有完成紀錄。', style: ts(g, 24)),
       for (final p in plays)
@@ -243,7 +256,8 @@ class _FamilyPageState extends State<FamilyPage> {
         Row(children: [
           Text(aiText == null ? '這週的週報（系統整理）' : '這週的週報（AI 寫的）', style: ts(g, 28, w: FontWeight.w900, serif: true)),
           const Spacer(),
-            if (AiHelper.key.isNotEmpty)
+          BigBtn(g, '分享摘要', width: 166, height: 56, size: 22, onTap: shareWeekly),
+          if (AiHelper.key.isNotEmpty)
           BigBtn(g, asking ? 'AI 寫作中…' : '請 AI 寫得更口語', width: 250, height: 56, size: 22, onTap: AiHelper.key.isEmpty || asking ? null : askAi),
         ]),
         const SizedBox(height: 10),

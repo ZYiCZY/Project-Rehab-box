@@ -27,6 +27,7 @@ class _Star {
 }
 
 class _GameBalloonState extends State<GameBalloon> {
+  final clock = ActivityClock(onPaused: DeviceInput.pauseMic);
   static const total = 60.0; // 一場 60 秒
   String phase = 'intro';
   bool mic = false, holding = false;
@@ -34,7 +35,7 @@ class _GameBalloonState extends State<GameBalloon> {
   int got = 0, seen = 0;
   final stars = <_Star>[];
   Timer? loop;
-  DateTime last = DateTime.now();
+  late DateTime last;
   final rnd = Random();
   String say = '對著手機麥克風吐氣，熱氣球就會往上飛。輕輕吹飛低低的，用力吹飛高高的，去收集星星！';
   double nextStar = 1.5;
@@ -50,26 +51,33 @@ class _GameBalloonState extends State<GameBalloon> {
 
   @override
   void dispose() {
+    clock.dispose();
     loop?.cancel();
     DeviceInput.stopMic();
     super.dispose();
   }
 
+  bool connecting = false;
   Future<void> start() async {
+    if (connecting || phase != 'intro') return;
+    connecting = true;
     setState(() => say = '安靜一下，正在聽環境的聲音…');
     mic = await DeviceInput.startMic();
-    if (!mounted) return;
+    connecting = false;
+    if (!mounted) { DeviceInput.stopMic(); return; }
+    if (clock.paused) DeviceInput.pauseMic(true);
     say = mic ? '開始囉！慢慢吐氣讓熱氣球飛起來～' : '這台裝置拿不到麥克風，先用「按住＝吐氣」按鈕玩。';
     Feel.say(widget.game, '開始囉，慢慢吐氣讓熱氣球飛起來');
     phase = 'play';
     startLevel = lv;
-    last = DateTime.now();
+    last = clock.now;
     loop = Timer.periodic(const Duration(milliseconds: 33), (_) => tick());
     setState(() {});
   }
 
   void tick() {
-    final now = DateTime.now();
+    if (clock.paused) return;
+    final now = clock.now;
     final dt = now.difference(last).inMilliseconds / 1000;
     last = now;
     t += dt;
@@ -150,7 +158,7 @@ class _GameBalloonState extends State<GameBalloon> {
       veil: .15,
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _SkyPainter(h, stars, t, flow))),
-        TopBar(g, '吹氣熱氣球', howToKey: 'balloon', howTo: const ['對著手機麥克風吐氣，熱氣球就往上飛。', '輕輕吹飛低低的，用力吹飛高高的。', '碰到星星就收起來；不吹會慢慢降下來。'], sub: phase == 'play' ? '剩 ${(total - t).ceil()} 秒・⭐ $got' : null, onHome: () {
+        TopBar(g, '吹氣熱氣球', clock: clock, onPause: () { holding = false; holdFlow = 0; }, howToKey: 'balloon', howTo: const ['對著手機麥克風吐氣，熱氣球就往上飛。', '輕輕吹飛低低的，用力吹飛高高的。', '碰到星星就收起來；不吹會慢慢降下來。'], sub: phase == 'play' ? '剩 ${(total - t).ceil()} 秒・⭐ $got' : null, onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),

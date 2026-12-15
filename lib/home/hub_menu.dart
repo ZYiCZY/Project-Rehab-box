@@ -255,7 +255,7 @@ class _HubMenuState extends State<HubMenu> {
                 Text(gameTitles[activity.id]!, style: ts(g, 36, w: FontWeight.w900, serif: true)),
                 const SizedBox(height: 12),
                 SizedBox(height: 158, child: Row(children: [
-                  Image.asset('lib/assets/images/boy_1.png', width: 142, fit: BoxFit.contain),
+                  SizedBox(width: 142, child: Companion(key: ValueKey(activity.id), height: 142)),
                   const SizedBox(width: 14),
                   Expanded(child: Text(activity.reason, style: ts(g, 31, w: FontWeight.w800))),
                 ])),
@@ -626,7 +626,7 @@ class _HubResultState extends State<HubResult> {
               const SizedBox(height: 12),
               // 孫子講評＋問下一步
               Row(children: [
-                Image.asset('lib/assets/images/boy_1.png', height: 96),
+                const Companion(height: 96, cue: 'cheer'),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Container(

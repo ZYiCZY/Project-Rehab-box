@@ -18,6 +18,7 @@ class GameBreath extends StatefulWidget {
 }
 
 class _GameBreathState extends State<GameBreath> {
+  final clock = ActivityClock(onPaused: DeviceInput.pauseMic);
   static const levels = [
     [0, 1.0, '讓第 1 顆球升到頂，撐住 3 秒'],
     [1, .5, '讓第 2 顆球升到一半，撐住 3 秒'],
@@ -32,12 +33,13 @@ class _GameBreathState extends State<GameBreath> {
   double flow = 0, holdFlow = 0, hold = 0, exh = 0, best = 0, phaseT = 0;
   int reps = 0, done = 0;
   Timer? loop;
-  DateTime last = DateTime.now();
+  late DateTime last;
   String say = '噘起嘴，對著手機下方的麥克風慢慢、長長地吐氣，球就會升起來。';
   final rnd = Random();
 
   @override
   void dispose() {
+    clock.dispose();
     loop?.cancel();
     DeviceInput.stopMic();
     super.dispose();
@@ -45,20 +47,26 @@ class _GameBreathState extends State<GameBreath> {
 
   double ballH(int i) => ((flow - th[i]) / .22).clamp(0, 1).toDouble();
 
+  bool connecting = false;
   Future<void> start() async {
+    if (connecting || phase != 'intro') return;
+    connecting = true;
     setState(() => say = '安靜一下，正在聽環境的聲音…');
     mic = await DeviceInput.startMic();
-    if (!mounted) return;
+    connecting = false;
+    if (!mounted) { DeviceInput.stopMic(); return; }
+    if (clock.paused) DeviceInput.pauseMic(true);
     say = mic ? '先慢慢吸氣，看到「吐氣」再噘嘴慢慢吐～' : '這台裝置拿不到麥克風，先用下面的「按住＝吐氣」按鈕體驗。';
     phase = 'in';
     phaseT = 0;
-    last = DateTime.now();
+    last = clock.now;
     loop = Timer.periodic(const Duration(milliseconds: 33), (_) => tick());
     setState(() {});
   }
 
   void tick() {
-    final now = DateTime.now();
+    if (clock.paused) return;
+    final now = clock.now;
     final dt = now.difference(last).inMilliseconds / 1000;
     last = now;
     phaseT += dt;
@@ -163,7 +171,7 @@ class _GameBreathState extends State<GameBreath> {
             : '準備好了嗎？';
     return Scene(
       child: Stack(children: [
-        TopBar(g, '三球呼吸', howToKey: 'breath', howTo: const ['噘起嘴，對著手機下方的麥克風。', '慢慢、長長地吐氣，球就會升起來。', '照畫面的提示吸氣、吐氣，一關一關練。'], sub: '第 ${lv + 1}／4 關・第 ${min(reps + 1, 5)}／5 次', onHome: () {
+        TopBar(g, '三球呼吸', clock: clock, onPause: () { holding = false; holdFlow = 0; }, howToKey: 'breath', howTo: const ['噘起嘴，對著手機下方的麥克風。', '慢慢、長長地吐氣，球就會升起來。', '照畫面的提示吸氣、吐氣，一關一關練。'], sub: '第 ${lv + 1}／4 關・第 ${min(reps + 1, 5)}／5 次', onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),

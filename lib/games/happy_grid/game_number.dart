@@ -1,3 +1,4 @@
+import 'package:mystore/core/ui.dart';
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 // 新增：數字順序記憶（3×3 九宮格）——照 Figma「Number Memory Game (3x3)」頁面與 Dev Handoff Spec 實作
 // 畫面：00 Intro → 01 Memorize → 02 Recall → 03 Wrong tap → 03b Lives Used Up → 04a/04b Round Clear → 05 Session Summary
@@ -23,6 +24,7 @@ class GameNumber extends StatefulWidget {
 }
 
 class _GameNumberState extends State<GameNumber> {
+  final clock = ActivityClock();
   final rnd = Random();
   String phase = 'intro'; // intro / memorize / recall / peek / clear / gameover / summary
   // 單維度漸進難度（Lv 1–13）：奇數級有顏色提示、偶數級 9 格全同色；每升 2 級多 1 個數字（3–9 個）
@@ -54,6 +56,7 @@ class _GameNumberState extends State<GameNumber> {
 
   @override
   void dispose() {
+    clock.dispose();
     alive = false;
     Feel.quiet();
     super.dispose();
@@ -78,7 +81,7 @@ class _GameNumberState extends State<GameNumber> {
         ? '記住數字的位置（等等 9 格會蓋成一樣喔），記好了點「1」！'
         : '記住數字的位置，記好了就從「1」開始點！';
     bannerKind = 'info';
-    roundStart = DateTime.now();
+    roundStart = clock.now;
     lastTap = null;
     Feel.say(g, '記住數字的位置，記好了就從1開始點');
     setState(() {});
@@ -93,7 +96,7 @@ class _GameNumberState extends State<GameNumber> {
     }
     if (correct.contains(i)) return;
     taps++;
-    final now = DateTime.now();
+    final now = clock.now;
     if (lastTap != null) gaps.add(now.difference(lastTap!).inMilliseconds / 1000);
     lastTap = now;
     if (n == nextNum) {
@@ -122,7 +125,7 @@ class _GameNumberState extends State<GameNumber> {
         bannerKind = 'warn';
         Feel.say(g, '生命用完了，今天辛苦了');
         setState(() {});
-        Future.delayed(const Duration(milliseconds: 2600), () => alive ? summary() : null);
+        clock.wait(const Duration(milliseconds: 2600), () => alive ? summary() : null);
         return;
       }
       phase = 'peek';
@@ -130,8 +133,8 @@ class _GameNumberState extends State<GameNumber> {
       bannerKind = 'warn';
       Feel.say(g, '要找的是$nextNum，再偷看一眼');
       setState(() {});
-      Future.delayed(const Duration(seconds: 3), () {
-        if (!alive) return;
+      clock.wait(const Duration(seconds: 3), () {
+        if (!alive || phase != 'peek') return;
         setState(() {
           phase = 'recall';
           hintTile = null;
@@ -145,7 +148,7 @@ class _GameNumberState extends State<GameNumber> {
   int get stars => mistakes == 0 ? 3 : (mistakes == 1 ? 2 : 1);
 
   void roundClear() {
-    roundSec = DateTime.now().difference(roundStart!).inMilliseconds / 1000;
+    roundSec = clock.now.difference(roundStart!).inMilliseconds / 1000;
     roundScore += numCount * 5;
     score += numCount * 5;
     if (mistakes == 0) {
@@ -194,6 +197,7 @@ class _GameNumberState extends State<GameNumber> {
   }
 
   void finishSession() {
+    if (roundsDone == 0) { goHub(g); return; }
     final acc = taps == 0 ? 0 : (rightTaps * 100 / taps).round();
     final avg = gaps.isEmpty ? 0.0 : gaps.reduce((a, b) => a + b) / gaps.length;
     showResult(g, 'number', '數字記憶完成！', [
@@ -402,7 +406,7 @@ class _GameNumberState extends State<GameNumber> {
           const Spacer(),
           Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             btn('下一回合', newRound, w: 210),
-            btn('休息一下', summary, primary: false, w: 210),
+            btn('看成績', summary, primary: false, w: 210),
           ]),
         ]),
       ),
@@ -425,7 +429,7 @@ class _GameNumberState extends State<GameNumber> {
           child: Column(children: [
             Text('數字記憶', style: _t(44, serif: true)),
             const SizedBox(height: 10),
-            for (final r in const ['先看一眼九宮格裡的數字', '點下「1」，其他數字就會蓋住', '憑記憶，照 1、2、3… 的順序點', '點錯會少一條命（共 3 條）', '連續 3 回全對，會一步步升級難度'].asMap().entries)
+            for (final r in const ['先記住數字的位置', '點 1，其他數字會蓋住', '接著依序點 2、3…', '點錯會提示，可試三次'].asMap().entries)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 5),
                 child: Row(children: [
@@ -495,15 +499,13 @@ class _GameNumberState extends State<GameNumber> {
             child: Stack(children: [
               Positioned.fill(child: Image.asset('lib/assets/images/background_garden.png', fit: BoxFit.cover)),
               Positioned.fill(child: Container(color: _card.withValues(alpha: playing ? .7 : .45))),
-              sign(),
-              Positioned(left: 776, top: 10, child: btn(phase == 'intro' ? '回首頁' : '結束', () {
-                if (phase == 'intro') {
+              TopBar(g, '數字記憶', clock: clock, howToKey: 'number',
+                howTo: const ['先看清楚每個數字的位置。','從 1 開始，照順序點數字。','點錯時會再顯示一次，慢慢看就好。'],
+                onHome: () {
                   HubStore.queue = [];
                   goHub(g);
-                } else {
-                  summary();
-                }
-              }, primary: false)),
+                }),
+              if (playing && roundsDone > 0) Positioned(right: 392, top: 14, child: BigBtn(g, '結算', width: 132, height: 66, size: 25, onTap: summary)),
               if (phase == 'intro') ...[
                 Positioned(left: 20, bottom: 0, child: Image.asset('lib/assets/images/grandma_1.png', height: 190)),
                 Positioned(left: 110, bottom: 0, child: Image.asset('lib/assets/images/boy_1.png', height: 150)),

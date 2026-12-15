@@ -90,6 +90,15 @@ class DeviceInput {
     return (r / (_peak * 0.8)).clamp(0, 1.2).toDouble();
   }
 
+  static void pauseMic(bool paused) {
+    if (_micSub == null) return;
+    if (paused) {
+      _rec?.pause();
+    } else {
+      _rec?.resume();
+    }
+  }
+
   static void stopMic() {
     _micSub?.cancel();
     _micSub = null;
