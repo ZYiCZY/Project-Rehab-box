@@ -15,6 +15,10 @@ class Feel {
     '忘記了就按「怎麼用？」，我再說一次給您聽。': 'tut3',
     '您好！我是孫子，今天我來陪您一起練習喔！': 'sample',
     '您好！我是孫女，今天我來陪您一起練習喔！': 'sample',
+    '點一張牌，看看是什麼。': 'trial_1',
+    '再點另一張牌。': 'trial_2',
+    '兩張都是番茄，配對成功！': 'trial_3',
+    '牌蓋起來囉！一次翻兩張，找出一樣的。': 'grocery_cover',
     '第1，先看食材的位置，按「我記好了」。第2，翻開兩張相同的食材，就能配成一對。第3，找不到可以按「看提示」，跟著亮起的牌點。': 'howto_grocery',
     '先看食材的位置，按「我記好了」。翻開兩張相同的食材，就能配成一對。找不到可以按「看提示」，跟著亮起的牌點。': 'howto_grocery',
     '第1，先看清楚每個數字的位置。第2，從 1 開始，照順序點數字。第3，點錯時會再顯示一次，慢慢看就好。': 'howto_number',
@@ -39,6 +43,22 @@ class Feel {
     '休息一下，準備好了再繼續，我在這裡等您。': 'rest',
   };
 
+  static String? _resolveClip(String text) {
+    final exact = _clips[text];
+    if (exact != null) return exact;
+    if (text.endsWith('按橘色按鈕，我陪您玩一個活動。')) return 'tut1';
+    final findMatch = RegExp(r'^要找的是([2-9])，再偷看一眼$').firstMatch(text);
+    if (findMatch != null) return 'num_find_${findMatch.group(1)}';
+    if (text.contains('先聽節拍')) return 'mole_beat';
+    if (text.contains('配對成功')) return 'grocery_match';
+    if (text.contains('今天想吃')) return 'grocery_eat';
+    if (text.contains('亮起') || text.contains('看提示')) return 'grocery_hint';
+    if (text.contains('我記好了') || text.contains('先記住')) return 'grocery_intro';
+    if (text.contains('早安') || text.contains('午安') || text.contains('下午好') || text.contains('晚安') || text.contains('您好！')) return 'home_greet';
+    if (text.contains('進步') || text.contains('比上次') || text.contains('辛苦') || text.contains('完成') || text.contains('保持') || text.contains('厲害') || text.contains('真好')) return 'result_great';
+    return null;
+  }
+
   static void sfx(MyStoreGame g, String kind) {
     if (g.isSoundOn) DeviceInput.tone(kind);
   }
@@ -46,7 +66,7 @@ class Feel {
   static void say(MyStoreGame g, String text) {
     if (!g.isReadAloudOn) return;
     final trimmed = text.trim();
-    final key = _clips[trimmed];
+    final key = _resolveClip(trimmed);
     if (key != null) {
       playVoiceClip(key, fallbackText: trimmed);
       return;
