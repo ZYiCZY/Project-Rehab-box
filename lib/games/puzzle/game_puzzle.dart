@@ -97,7 +97,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     if (familyVoice != null) {
       Voice.play(familyVoice!);
     } else {
-      DeviceInput.speak(ph.story); // 拼完的故事本來就是獎勵內容，聲音開著就唸
+      Feel.sayAlways(widget.game, ph.story); // 拼完的故事本來就是獎勵內容，聲音開著就唸
     }
   }
 

@@ -368,7 +368,7 @@ class _GameNumberState extends State<GameNumber> {
         padding: const EdgeInsets.fromLTRB(14, 8, 18, 8),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(28), border: Border.all(color: bd, width: 3)),
         child: Row(children: [
-          Image.asset('lib/assets/images/boy_1.png', height: 100),
+          Image.asset(HubStore.companionAsset(1), height: 100),
           const SizedBox(width: 10),
           Expanded(child: Text(banner, style: _t(26, w: FontWeight.w500))),
         ]),
@@ -508,7 +508,7 @@ class _GameNumberState extends State<GameNumber> {
               if (playing && roundsDone > 0) Positioned(right: 392, top: 14, child: BigBtn(g, '結算', width: 132, height: 66, size: 25, onTap: summary)),
               if (phase == 'intro') ...[
                 Positioned(left: 20, bottom: 0, child: Image.asset('lib/assets/images/grandma_1.png', height: 190)),
-                Positioned(left: 110, bottom: 0, child: Image.asset('lib/assets/images/boy_1.png', height: 150)),
+                Positioned(left: 110, bottom: 0, child: Image.asset(HubStore.companionAsset(1), height: 150)),
                 Positioned(right: 30, bottom: 0, child: Image.asset('lib/assets/images/grandpa_1.png', height: 220)),
                 introCard(),
               ],

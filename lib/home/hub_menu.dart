@@ -139,7 +139,7 @@ class _HubMenuState extends State<HubMenu> {
             child: Panel(
               padding: const EdgeInsets.fromLTRB(14, 8, 16, 10),
               child: Row(children: [
-                Image.asset('lib/assets/images/boy_1.png', height: 120),
+                Image.asset(HubStore.companionAsset(1), height: 120),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -739,7 +739,7 @@ class _LettersState extends State<Letters> {
               height: 470,
               child: n == 0
                   ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Image.asset('lib/assets/images/boy_1.png', height: 170),
+                      Image.asset(HubStore.companionAsset(1), height: 170),
                       Text('還沒有信喔', style: ts(g, 40, w: FontWeight.w900, serif: true)),
                       Text('今天練習完一個遊戲，孫子就會寄第 1 封信來。', style: ts(g, 26)),
                       const SizedBox(height: 22),

@@ -187,7 +187,8 @@ class LandscapeGuard extends StatelessWidget {
 /// 每個遊戲的「怎麼玩？」：孫子用三句話說明，並唸出來（12/7 新增）
 /// 第一次玩（每位長者各自記）會自動跳出來；之後按右上角「怎麼玩？」可以再看。
 Future<void> showHowTo(BuildContext context, MyStoreGame g, String title, List<String> steps) {
-  Feel.say(g, steps.asMap().entries.map((e) => '第${e.key + 1}，${e.value}').join('。'));
+  final spoken = steps.asMap().entries.map((e) => '第${e.key + 1}，${e.value}').join();
+  Feel.say(g, spoken);
   return canvasDialog(
     context,
     Panel(
@@ -218,7 +219,7 @@ Future<void> showHowTo(BuildContext context, MyStoreGame g, String title, List<S
             ),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          if (g.isReadAloudOn) BigBtn(g, '再聽一次', width: 260, onTap: () => Feel.say(g, steps.join('。'))),
+          if (g.isReadAloudOn) BigBtn(g, '再聽一次', width: 260, onTap: () => Feel.say(g, spoken)),
           BigBtn(g, '我知道了', primary: true, width: 300, onTap: () {
             Feel.quiet();
             Navigator.of(context).pop();

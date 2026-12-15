@@ -28,7 +28,6 @@ import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
 import 'package:mystore/core/voice.dart';
-import 'package:mystore/core/device_input.dart';
 
 /// 舊照片的顏色（黃黑）→ 原本的顏色：k=0 舊照片，k=1 彩色（回憶短片和懷舊拼圖共用）
 List<double> developMatrix(double k) {
@@ -302,9 +301,9 @@ class _Scene {
   final String title;
   final String text; // 字幕（照片：旁白）
   final String ask; // 照片：聊天問題
-  final String face;
+  final String? face;
   final Map<String, String>? voice; // 家人錄音
-  _Scene(this.kind, {this.photo, this.title = '', this.text = '', this.ask = '', this.face = 'lib/assets/images/boy_1.png', this.voice});
+  _Scene(this.kind, {this.photo, this.title = '', this.text = '', this.ask = '', this.face, this.voice});
 }
 
 /// 回憶短片（全畫面、自動播放）
@@ -370,7 +369,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
 
   (String, String, String) get _ending {
     final n = HubStore.lettersUnlocked;
-    if (n == 0) return ('明天見！', '明天練習完，還有新的回憶喔！', 'lib/assets/images/boy_1.png');
+    if (n == 0) return ('明天見！', '明天練習完，還有新的回憶喔！', HubStore.companionAsset(1));
     final l = HubStore.letters[n - 1];
     return (l[0], l[1], l[2]);
   }
@@ -408,12 +407,12 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       Future.delayed(wait + const Duration(milliseconds: 600), () {
         if (!mounted || i != to || paused) return;
         Voice.musicVolume(.2);
-        DeviceInput.speak(sc.ask);
+        Feel.sayAlways(widget.game, sc.ask);
       });
     } else if (_sound) {
       Voice.musicVolume(.2);
       // 短片的旁白本來就是內容，只要「聲音」開著就唸（不看「唸題目」的設定）
-      DeviceInput.speak(sc.kind == 'photo' ? '${sc.text} ${sc.ask}' : sc.text);
+      Feel.sayAlways(widget.game, sc.kind == 'photo' ? '${sc.text} ${sc.ask}' : sc.text);
     }
     clock.duration = _lengthOf(sc);
     clock.forward(from: 0);
@@ -551,7 +550,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       Positioned(
         right: 30 - 340 * (1 - boyIn),
         bottom: 60 + _bob(sec),
-        child: Image.asset('lib/assets/images/boy_1.png', height: 390),
+        child: Image.asset(HubStore.companionAsset(1), height: 390),
       ),
       Positioned(
         left: 46,
@@ -686,7 +685,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
         child: Opacity(
           opacity: subIn,
           child: Row(children: [
-            Transform.translate(offset: Offset(0, _bob(sec, amp: 4, speed: 5)), child: Image.asset('lib/assets/images/boy_1.png', height: 120)),
+            Transform.translate(offset: Offset(0, _bob(sec, amp: 4, speed: 5)), child: Image.asset(HubStore.companionAsset(1), height: 120)),
             const SizedBox(width: 8),
             Expanded(
               child: Panel(
@@ -786,7 +785,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       Positioned(
         right: 24,
         bottom: 110 + _bob(sec),
-        child: Opacity(opacity: rise, child: Image.asset(sc.face, height: 230)),
+        child: Opacity(opacity: rise, child: Image.asset(sc.face ?? HubStore.companionAsset(1), height: 230)),
       ),
       // 下集預告
       Positioned(
