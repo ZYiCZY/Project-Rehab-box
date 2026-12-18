@@ -66,6 +66,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/mole_params.json
     - lib/assets/images/background_0.jpg
     - lib/assets/images/background_garden.jpg
     - lib/assets/images/photo_alley.jpg

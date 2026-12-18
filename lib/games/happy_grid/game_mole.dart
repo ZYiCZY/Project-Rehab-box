@@ -50,15 +50,26 @@ class _MolePainter extends CustomPainter {
 
 class GameMole extends StatefulWidget {
   final MyStoreGame game;
-  const GameMole({super.key, required this.game});
+  /// 隨機種子（選用）：給定後地鼠位置/帽色可重現，供模擬與測試對照。
+  final int? seed;
+  /// 目標聯合成功率（反應點中且位置記對），可切換 0.75 / 0.85 兩種條件。
+  final double targetRate;
+  const GameMole({super.key, required this.game, this.seed, this.targetRate = .75});
   @override
   State<GameMole> createState() => _GameMoleState();
 }
 
 
+/// 難度參數（與 assets/mole_params.json 同步，Python 模擬讀同一份）。
+/// 反應窗口與記憶觀察時間已拆開：觀察時間固定 3000ms，
+/// 只有反應窗口隨難度改變，避免一個旋鈕同時影響兩種能力、
+/// 卻假設模型能分辨兩者（模型錯誤設定）。
 class MoleConfig {
-  const MoleConfig(this.positions, this.displayMs, this.kinds);
-  final int positions, displayMs, kinds;
+  const MoleConfig(this.positions, this.reactionWindowMs, this.kinds,
+      {this.memoryObserveMs = 3000});
+  final int positions, reactionWindowMs, kinds, memoryObserveMs;
+  /// 舊紀錄相容：displayMs 指反應窗口。
+  int get displayMs => reactionWindowMs;
   static const levels = [
     MoleConfig(2, 4000, 1), MoleConfig(3, 3500, 2),
     MoleConfig(4, 3000, 2), MoleConfig(5, 2500, 3),
@@ -70,12 +81,18 @@ class MoleConfig {
       correct * 4 >= total * 3 ? 1 : (correct * 2 < total ? -1 : 0);
 }
 
-// Prototype likelihoods. Target = probability of a hit AND a correct
-// location on paired trials, assuming conditional independence.
+// Prototype likelihoods. Target = joint probability of a hit AND a
+// correct location, assuming the two are conditionally independent
+// given skill. That independence is a model assumption, not a
+// validated fact; the plan must state it as such.
 class MolePosterior {
   final reaction = List<double>.filled(7, 1/7);
   final memory = List<double>.filled(7, 1/7);
-  double target = .75;
+  double target;
+  MolePosterior({this.target = .75});
+  /// 後驗平均能力等級（1–7），供結果頁估計條顯示。
+  double meanLevel(List<double> w) =>
+      List.generate(7, (i) => w[i] * (i + 1)).reduce((a, b) => a + b);
   double chance(int skill, double load) => .02 + .96 / (1 + exp(load - skill));
   double predict(List<double> weights, double load) =>
     List.generate(7, (i) => weights[i] * chance(i, load)).reduce((a,b) => a+b);
@@ -89,13 +106,13 @@ class MolePosterior {
     for (int i=0; i<7; i++) { weights[i] /= total; }
   }
   double load(MoleConfig c) => c.positions - 2 + (c.kinds-1)*.25;
-  double speed(MoleConfig c) => (4000-c.displayMs)/500;
+  double speed(MoleConfig c) => (4000-c.reactionWindowMs)/500;
   MoleConfig choose(bool probe) {
     double best = double.infinity;
     var choice = MoleConfig.levels.first;
     for (final t in MoleConfig.levels) {
       for (final m in MoleConfig.levels) {
-        final c = MoleConfig(m.positions,t.displayMs,m.kinds);
+        final c = MoleConfig(m.positions,t.reactionWindowMs,m.kinds);
         final r = predict(reaction,speed(c)), p = predict(memory,load(c));
         final loss = probe ? (r-.5).abs() + (p-.95).abs()
             : (r*p-target).abs() + .08*(r-p).abs();
@@ -108,12 +125,12 @@ class MolePosterior {
 
 class _GameMoleState extends State<GameMole> {
   final clock = ActivityClock();
-  final rnd = Random();
+  late final rnd = Random(widget.seed);
   static const rounds = 5;
   static const reactionTrials = 2;
-  final model = MolePosterior();
+  late final model = MolePosterior(target: widget.targetRate);
   late MoleConfig current = model.choose(false);
-  int get reactionWindowMs => current.displayMs;
+  int get reactionWindowMs => current.reactionWindowMs;
   @override
   void initState() {
     super.initState();
@@ -210,9 +227,9 @@ class _GameMoleState extends State<GameMole> {
         target[holes[j]] = hats[j % cfg.kinds];
       }
       phase = 'watch';
-      say = '先別點，記住這 ${cfg.positions} 個洞。';
+      say = '先別點，用 3 秒記住這 ${cfg.positions} 個洞。';
     });
-    await wait(cfg.displayMs);
+    await wait(cfg.memoryObserveMs); // 固定觀察時間，不隨難度改變
     if (!active) return;
     setState(() { phase = 'cover'; say = '地鼠躲起來了，準備找找看。'; });
     await wait(900);
@@ -282,10 +299,11 @@ class _GameMoleState extends State<GameMole> {
       'probe': round == 4, 'targetRate': model.target, 'predictedRate': predicted,
       'reactionPosterior': [...model.reaction], 'memoryPosterior': [...model.memory],
       'round': round, 'level': roundLevel, 'positions': cfg.positions,
-      'displayMs': cfg.displayMs, 'kinds': cfg.kinds,
+      'displayMs': cfg.reactionWindowMs, 'reactionWindowMs': cfg.reactionWindowMs,
+      'memoryObserveMs': cfg.memoryObserveMs, 'kinds': cfg.kinds,
       'targetHoles': target.keys.toList(), 'selectedHoles': selected.toList(),
       'correct': correct, 'recallMs': recallMs, 'skipped': skipped,
-      'reactionWindowMs': reactionWindowMs, 'reactionMs': List<int?>.of(currentReactionMs),
+      'reactionMs': List<int?>.of(currentReactionMs),
       'wrongReactionTaps': wrongReactionTaps, 'nextLevel': lv,
     });
     final hits = currentReactionMs.whereType<int>().length;
@@ -318,16 +336,25 @@ class _GameMoleState extends State<GameMole> {
       ['記憶（躲起來找位置）', '記住 $correct／$total 個位置'],
       ['平均反應時間', rt == null ? '這次沒有點中，下次慢慢來' : '點中時平均 ${rt.toStringAsFixed(2)} 秒'],
       ['下次難度', '第 $lv 級'],
+      ['目標成功率', '${(model.target * 100).round()}%（反應與記憶同時成功）'],
     ], {
       'mode': 'reaction_memory_v2', 'reactionPosterior': [...model.reaction],
       'memoryPosterior': [...model.memory], 'targetRate': model.target, 'acc': acc, 'memoryCorrect': correct,
       'memoryTotal': total, 'rt': rt, 'reactionHits': reactionMs.length,
       'reactionTrials': rounds * reactionTrials, 'level': lv,
       'lvl': roundData.first['level'], 'rounds': roundData,
+      'reactionEstimate': model.meanLevel(model.reaction),
+      'memoryEstimate': model.meanLevel(model.memory),
+      'seed': widget.seed,
     }, (p) {
       if (p == null || p['mode'] != 'reaction_memory_v2') return '第一次完成記憶打地鼠！反應點中 ${reactionMs.length} 隻，記憶記住了 $correct／$total 個位置。';
       return '完成 $rounds 回：反應點中 ${reactionMs.length} 隻，記憶記住了 $correct／$total 個位置，慢慢來就好。';
-    });
+    }, bars: [
+      ['反應能力（估計）', (model.meanLevel(model.reaction) - 1) / 6,
+        '第 ${model.meanLevel(model.reaction).toStringAsFixed(1)}／7 級'],
+      ['記憶能力（估計）', (model.meanLevel(model.memory) - 1) / 6,
+        '第 ${model.meanLevel(model.memory).toStringAsFixed(1)}／7 級'],
+    ]);
   }
 
   Widget hole(int i) {
@@ -387,24 +414,42 @@ class _GameMoleState extends State<GameMole> {
           HubStore.queue = [];
           goHub(g);
         }),
-      Positioned(left: 24, top: 98, width: 330, child: Column(children: [
-        Panel(child: SizedBox(width: 290, height: 196, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(label, textAlign: TextAlign.center, style: ts(g, 34, w: FontWeight.w900)),
-          const SizedBox(height: 14),
+      Positioned(left: 24, top: 98, bottom: 132, width: 330, child: SingleChildScrollView(child: Column(children: [
+        Panel(padding: const EdgeInsets.all(12), child: SizedBox(width: 290, height: 160, child: Center(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text(label, textAlign: TextAlign.center, style: ts(g, 30, w: FontWeight.w900)),
+          const SizedBox(height: 8),
           if (phase.startsWith('demo')) Text(phase == 'demoTap' ? '點中間那一隻' : phase == 'demoWatch' ? '記住這兩個洞' : '點剛才的兩個洞', style: ts(g, 25))
-          else if (phase == 'intro') Text('第一段・反應：出現就點\n第二段・記憶：記住洞\n躲起來後點記住的洞', textAlign: TextAlign.center, style: ts(g, 24))
+          else if (phase == 'intro') Text('反應：出現就點\n記憶：記住位置\n躲起來後找出來', textAlign: TextAlign.center, style: ts(g, 22))
           else if (phase == 'ready' || phase == 'reaction') Text('看到就點', style: ts(g, 25))
           else ...[
           Text('位置 第 ${round == 0 ? initialLevel : roundLevel} 級', style: ts(g, 26, w: FontWeight.w700)),
           Text('記住 ${cfg.positions} 個位置', style: ts(g, 25)),
           if (phase == 'recall') Text('已選 ${selected.length}／${cfg.positions}', style: ts(g, 25, color: C.accent))
           else Text(phase == 'watch' ? '現在先別點' : '不限時作答', style: ts(g, 20, color: C.muted)), ],
-        ]))),
-        const SizedBox(height: 16),
+        ]))))),
+        const SizedBox(height: 12),
         if (phase == 'intro') ...[
           BigBtn(g, '先試玩（不計分）', primary: true, width: 330, height: 72, onTap: () => setState(() { phase = 'demoTap'; say = '先練反應：點中間的地鼠，不計分。'; })),
           const SizedBox(height: 8),
           BigBtn(g, '會玩了，正式開始', width: 330, height: 60, onTap: beginRound),
+          const SizedBox(height: 8),
+          // 示範/研究設定：目標聯合成功率 75% / 85% 切換（長者不用管）
+          Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, children: [
+            Text('目標成功率 ', style: ts(g, 18, color: C.muted)),
+            for (final t in [.75, .85])
+              Semantics(button: true, selected: model.target == t, child: GestureDetector(
+                onTap: () => setState(() => model.target = t),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: model.target == t ? C.accent : C.card,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: C.border, width: 2)),
+                  child: Text('${(t * 100).round()}%',
+                      style: ts(g, 18, w: FontWeight.w800,
+                          color: model.target == t ? Colors.white : C.text)),
+                ))),
+          ]),
         ] else if (phase == 'demoWatch')
           BigBtn(g, '藏起來', primary: true, width: 330, height: 70, onTap: () => setState(() { phase = 'demoRecall'; say = '點剛才的兩個洞，順序不限。'; }))
         else if (phase == 'feedback')
@@ -412,7 +457,7 @@ class _GameMoleState extends State<GameMole> {
             onTap: round == rounds ? finishGame : beginRound)
         else if (phase == 'recall')
           BigBtn(g, '我不記得了', width: 330, height: 76, onTap: () => finishRound(skipped: true)),
-      ])),
+      ]))),
       Positioned(left: 400, top: 96, width: 486,
         child: Wrap(spacing: 18, runSpacing: 12, children: List.generate(9, hole))),
       Positioned(left: 24, right: 24, bottom: 12, child: Talk(g, say)),

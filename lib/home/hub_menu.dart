@@ -510,6 +510,8 @@ class ResultData {
   static List<List<String>> stats = [];
   static String compare = '';
   static bool newLetter = false;
+  /// 能力估計條：[標籤, 0–1 比例, 說明]，目前打地鼠用（反應/記憶分開估計）。
+  static List<List<dynamic>> bars = [];
   /// 量表要指到哪裡：first（第一次）、same（跟上次差不多）、better（比上次好）
   static String level = 'first';
 }
@@ -522,10 +524,11 @@ String resultLevel(Map<String, dynamic>? prev, String compare) {
   return compare.contains('比上次') ? 'better' : 'same';
 }
 
-void showResult(MyStoreGame g, String game, String title, List<List<String>> stats, Map<String, dynamic> save, String Function(Map<String, dynamic>? prev) compare) {
+void showResult(MyStoreGame g, String game, String title, List<List<String>> stats, Map<String, dynamic> save, String Function(Map<String, dynamic>? prev) compare, {List<List<dynamic>> bars = const []}) {
   final prev = HubStore.last[game];
   ResultData.title = title;
   ResultData.stats = stats;
+  ResultData.bars = bars;
   ResultData.compare = compare(prev);
   ResultData.level = (save['mode'] == 'reaction_memory_v2' || save['mode'] == 'puzzle_3_levels_v1' || save['mode'] == 'puzzle_preview_v1')
       ? 'recorded' : resultLevel(prev, ResultData.compare);
@@ -633,6 +636,20 @@ class _HubResultState extends State<HubResult> {
                     ]),
                   ),
               ]),
+              // 能力估計條（demo 展示能力辨識；是模型估計，不是量測值）
+              for (final b in ResultData.bars) ...[
+                const SizedBox(height: 8),
+                Row(children: [
+                  SizedBox(width: 190, child: Text(b[0] as String, style: ts(g, 22, w: FontWeight.w800))),
+                  Expanded(child: Container(height: 26,
+                    decoration: BoxDecoration(color: C.wall, borderRadius: BorderRadius.circular(13)),
+                    child: FractionallySizedBox(alignment: Alignment.centerLeft,
+                      widthFactor: (b[1] as double).clamp(0.0, 1.0).toDouble(),
+                      child: Container(decoration: BoxDecoration(color: C.good, borderRadius: BorderRadius.circular(13)))))),
+                  const SizedBox(width: 12),
+                  Text(b[2] as String, style: ts(g, 22, w: FontWeight.w900)),
+                ]),
+              ],
               if (ResultData.newLetter) ...[
                 const SizedBox(height: 8),
                 Text('今天已蓋章，回憶短片裡有一封新信。', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),

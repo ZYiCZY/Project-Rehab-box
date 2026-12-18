@@ -25,7 +25,9 @@ void main() {
   });
   test('記憶打地鼠五級參數、記憶正確率門檻', () {
     expect(List.generate(5, (i) => MoleConfig.at(i + 1).positions), [2, 3, 4, 5, 6]);
-    expect(List.generate(5, (i) => MoleConfig.at(i + 1).displayMs), [4000, 3500, 3000, 2500, 2000]);
+    expect(List.generate(5, (i) => MoleConfig.at(i + 1).reactionWindowMs), [4000, 3500, 3000, 2500, 2000]);
+    // 記憶觀察時間固定，不隨難度改變（與反應窗口拆開）
+    expect(List.generate(5, (i) => MoleConfig.at(i + 1).memoryObserveMs), [3000, 3000, 3000, 3000, 3000]);
     expect(List.generate(5, (i) => MoleConfig.at(i + 1).kinds), [1, 2, 2, 3, 4]);
     expect(MoleConfig.decision(3, 4), 1);
     expect(MoleConfig.decision(2, 4), 0);
