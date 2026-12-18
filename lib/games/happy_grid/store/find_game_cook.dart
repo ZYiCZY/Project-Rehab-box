@@ -17,12 +17,12 @@ class FindGameCook extends StatefulWidget {
 
 
 class _FindGameCookState extends State<FindGameCook> {
-  int grandmaExpression = 0;
+  int auntExpression = 0;
   int boyExpression = 1;
 
   String currentPraise = '';
 
-  Timer? _grandmaTimer;
+  Timer? _auntTimer;
   Timer? _boyTimer;
   final Random _random = Random();
 
@@ -40,21 +40,21 @@ class _FindGameCookState extends State<FindGameCook> {
     currentPraise = praiseList[_random.nextInt(praiseList.length)];
     
     void scheduleGrandmaNext() {
-      if (grandmaExpression == 1) {
+      if (auntExpression == 1) {
         int longWait = 3 + _random.nextInt(5); 
-        _grandmaTimer = Timer(Duration(seconds: longWait), () {
+        _auntTimer = Timer(Duration(seconds: longWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 0; 
+            auntExpression = 0; 
           });
           scheduleGrandmaNext();
         });
       } else {
         int shortWait = 2 + _random.nextInt(2); 
-        _grandmaTimer = Timer(Duration(seconds: shortWait), () {
+        _auntTimer = Timer(Duration(seconds: shortWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 1; 
+            auntExpression = 1; 
           });
           scheduleGrandmaNext();
         });
@@ -89,7 +89,7 @@ class _FindGameCookState extends State<FindGameCook> {
 
   @override
   void dispose() {
-    _grandmaTimer?.cancel();
+    _auntTimer?.cancel();
     _boyTimer?.cancel();
     super.dispose();
   }
@@ -167,7 +167,7 @@ class _FindGameCookState extends State<FindGameCook> {
                     width: 184.80,
                     height: 221.55,
                     child: avatarImage(
-                      'lib/assets/images/grandma_$grandmaExpression.png', 
+                      shopAuntAsset(auntExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -179,7 +179,7 @@ class _FindGameCookState extends State<FindGameCook> {
                     width: 195,
                     height: 233.75,
                     child: avatarImage(
-                      'lib/assets/images/boy_$boyExpression.png', 
+                      companionBoyAsset(boyExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),

@@ -15,9 +15,9 @@ class FindSettingMenu extends StatefulWidget {
 
 class _FindSettingMenuState extends State<FindSettingMenu> {
 
-  int grandmaExpression = 0;
+  int auntExpression = 0;
 
-  Timer? _grandmaTimer;
+  Timer? _auntTimer;
   final Random _random = Random();
 
   @override
@@ -25,21 +25,21 @@ class _FindSettingMenuState extends State<FindSettingMenu> {
     super.initState();
     
     void scheduleGrandmaNext() {
-      if (grandmaExpression == 0) {
+      if (auntExpression == 0) {
         int longWait = 10 + _random.nextInt(8); 
-        _grandmaTimer = Timer(Duration(seconds: longWait), () {
+        _auntTimer = Timer(Duration(seconds: longWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = _random.nextBool() ? 1 : 3; 
+            auntExpression = _random.nextBool() ? 1 : 3; 
           });
           scheduleGrandmaNext();
         });
       } else {
         int shortWait = 2 + _random.nextInt(2); 
-        _grandmaTimer = Timer(Duration(seconds: shortWait), () {
+        _auntTimer = Timer(Duration(seconds: shortWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 0; 
+            auntExpression = 0; 
           });
           scheduleGrandmaNext();
         });
@@ -51,7 +51,7 @@ class _FindSettingMenuState extends State<FindSettingMenu> {
 
   @override
   void dispose() {
-    _grandmaTimer?.cancel();
+    _auntTimer?.cancel();
     super.dispose();
   }
   
@@ -143,7 +143,7 @@ class _FindSettingMenuState extends State<FindSettingMenu> {
               ),
               Positioned(
                 left: 30, top: 367.35,
-                child: Container(width: 202.40, height: 242.65, child: avatarImage('lib/assets/images/grandma_$grandmaExpression.png', fit: BoxFit.contain)),
+                child: Container(width: 202.40, height: 242.65, child: avatarImage(shopAuntAsset(auntExpression), fit: BoxFit.contain)),
               ),
               Positioned(
                 left: 270, top: 50,

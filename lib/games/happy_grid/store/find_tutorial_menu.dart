@@ -233,7 +233,7 @@ class FindTutorialMenu extends StatelessWidget {
                             width: 109.20,
                             height: 130.90,
                             child: avatarImage(
-                              'lib/assets/images/boy_0.png', 
+                              'lib/assets/images/companion_boy_happy.png', 
                               fit: BoxFit.contain,
                             ),
                           ),

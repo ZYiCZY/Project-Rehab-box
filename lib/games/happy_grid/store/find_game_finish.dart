@@ -152,7 +152,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                     width: 151.36,
                     height: 181.46,
                     child: avatarImage(
-                      'lib/assets/images/grandma_$oneExpression.png', 
+                      shopAuntAsset(oneExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -164,7 +164,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                     width: 182.32,
                     height: 218.44,
                     child: avatarImage(
-                      'lib/assets/images/grandpa_$twoExpression.png', 
+                      shopUncleAsset(twoExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -176,7 +176,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                     width: 134.16,
                     height: 160.82,
                     child: avatarImage(
-                      'lib/assets/images/boy_$twoExpression.png', 
+                      companionBoyAsset(twoExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -188,7 +188,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                     width: 134.16,
                     height: 160.82,
                     child: avatarImage(
-                      'lib/assets/images/girl_$oneExpression.png', 
+                      companionGirlAsset(oneExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -200,7 +200,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                     width: 175.44,
                     height: 210.70,
                     child: avatarImage(
-                      'lib/assets/images/neighbor_$twoExpression.png', 
+                      'lib/assets/images/avatar_7.png', 
                       fit: BoxFit.contain,
                     ),
                   ),

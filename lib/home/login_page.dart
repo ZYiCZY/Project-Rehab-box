@@ -14,20 +14,20 @@ import 'package:mystore/core/ui.dart';
 import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/home/family_page.dart';
 
-// 頭像與稱呼要對得上圖：grandma＝阿嬤、grandpa＝阿公、neighbor（戴帽、紅上衣）＝叔叔
+// 頭像男女分開：姐姐/阿姨只看女生頭像，哥哥/叔叔只看男生頭像
 // 懷舊手繪水彩頭像（50-65 樂齡，年輕一點）：叔叔/阿姨各四張
 const faceOptions = [
-  ('lib/assets/images/avatar_2.jpg', '阿姨'),
-  ('lib/assets/images/avatar_1.jpg', '叔叔'),
-  ('lib/assets/images/avatar_4.jpg', '姐姐'),
-  ('lib/assets/images/avatar_3.jpg', '哥哥'),
-  ('lib/assets/images/avatar_6.jpg', '阿姨'),
-  ('lib/assets/images/avatar_5.jpg', '叔叔'),
-  ('lib/assets/images/avatar_8.jpg', '姐姐'),
-  ('lib/assets/images/avatar_7.jpg', '哥哥'),
+  ('lib/assets/images/avatar_2.png', '阿姨'),
+  ('lib/assets/images/avatar_1.png', '叔叔'),
+  ('lib/assets/images/avatar_4.png', '姐姐'),
+  ('lib/assets/images/avatar_3.png', '哥哥'),
+  ('lib/assets/images/avatar_6.png', '阿姨'),
+  ('lib/assets/images/avatar_5.png', '叔叔'),
+  ('lib/assets/images/avatar_8.png', '姐姐'),
+  ('lib/assets/images/avatar_7.png', '哥哥'),
 ];
-const faces = ['lib/assets/images/avatar_2.jpg', 'lib/assets/images/avatar_1.jpg'];
-const _genericNames = ['姐姐', '哥哥', '阿姨', '叔叔', '阿嬤', '阿公'];
+const faces = ['lib/assets/images/avatar_2.png', 'lib/assets/images/avatar_1.png'];
+const _genericNames = ['姐姐', '哥哥', '阿姨', '叔叔'];
 
 class LoginPage extends StatefulWidget {
   final MyStoreGame game;
@@ -88,8 +88,6 @@ class _LoginPageState extends State<LoginPage> {
     if (choosing) return;
     choosing = true;
     try {
-      // 用的是通用稱呼時，稱呼跟著選的頭像走（選阿公的圖就叫阿公，不會圖文不符）；
-      // 自己輸入的暱稱則保留不動。
       // 稱呼以使用者自己選的為準，頭像只是圖片，不覆蓋（選阿姨就叫阿姨）
       await HubStore.addProfile(name, f);
       if (mounted) setState(() => phase = 'done');
@@ -209,7 +207,7 @@ class _LoginPageState extends State<LoginPage> {
           Text('之後點這個頭像就能進來（2／2）', style: ts(g, 20, color: C.muted)),
           const SizedBox(height: 18),
           Wrap(alignment: WrapAlignment.center, spacing: 14, runSpacing: 12, children: [
-            for (final (f, label) in faceOptions)
+            for (final (f, label) in faceOptions.where((o) => (name == '姐姐' || name == '阿姨') ? (o.$2 == '姐姐' || o.$2 == '阿姨') : (name == '哥哥' || name == '叔叔') ? (o.$2 == '哥哥' || o.$2 == '叔叔') : true))
               faceCard(f, label, null, () => setFace(f, label), w: 150),
           ]),
           TextButton(onPressed: () => setState(() => phase = 'name'), child: Text('‹ 上一步', style: ts(g, 20, color: C.muted))),
@@ -229,9 +227,9 @@ class _LoginPageState extends State<LoginPage> {
           Text('選一位陪您練習（點一下聽聽聲音）：', style: ts(g, 22, w: FontWeight.w700)),
           const SizedBox(height: 8),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            avatarImage('lib/assets/images/companion_boy.jpg', height: 84),
+            avatarImage('lib/assets/images/companion_boy_happy.png', height: 84),
             const SizedBox(width: 70),
-            avatarImage('lib/assets/images/companion_girl.jpg', height: 84),
+            avatarImage('lib/assets/images/companion_girl_happy.png', height: 84),
           ]),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             BigBtn(g, '孫子（男聲）', primary: !HubStore.isGirlCompanion, width: 220, height: 64, size: 24, onTap: () {

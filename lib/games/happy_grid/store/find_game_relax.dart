@@ -16,11 +16,11 @@ class FindGameRelax extends StatefulWidget {
 
 
 class _FindGameRelaxState extends State<FindGameRelax> {
-  int grandpaExpression = 0;
-  int neighborExpression = 0;
+  int uncleExpression = 0;
+  int guestExpr = 0;
 
-  Timer? _grandpaTimer;
-  Timer? _neighborTimer;
+  Timer? _uncleTimer;
+  Timer? _guestTimer;
   final Random _random = Random();
 
   @override
@@ -28,21 +28,21 @@ class _FindGameRelaxState extends State<FindGameRelax> {
     super.initState();
     
     void scheduleGrandpaNext() {
-      if (grandpaExpression == 1) {
+      if (uncleExpression == 1) {
         int longWait = 5 + _random.nextInt(5); 
-        _grandpaTimer = Timer(Duration(seconds: longWait), () {
+        _uncleTimer = Timer(Duration(seconds: longWait), () {
           if (!mounted) return;
           setState(() {
-            grandpaExpression = 0; 
+            uncleExpression = 0; 
           });
           scheduleGrandpaNext();
         });
       } else {
         int shortWait = 1 + _random.nextInt(2); 
-        _grandpaTimer = Timer(Duration(seconds: shortWait), () {
+        _uncleTimer = Timer(Duration(seconds: shortWait), () {
           if (!mounted) return;
           setState(() {
-            grandpaExpression = 1; 
+            uncleExpression = 1; 
           });
           scheduleGrandpaNext();
         });
@@ -50,21 +50,21 @@ class _FindGameRelaxState extends State<FindGameRelax> {
     }
 
     void scheduleNeighborNext() {
-      if (neighborExpression == 0) {
+      if (guestExpr == 0) {
         int longWait = 5 + _random.nextInt(5); 
-        _neighborTimer = Timer(Duration(seconds: longWait), () {
+        _guestTimer = Timer(Duration(seconds: longWait), () {
           if (!mounted) return;
           setState(() {
-            neighborExpression = 1; 
+            guestExpr = 1; 
           });
           scheduleNeighborNext();
         });
       } else {
         int shortWait = 1 + _random.nextInt(2); 
-        _neighborTimer = Timer(Duration(seconds: shortWait), () {
+        _guestTimer = Timer(Duration(seconds: shortWait), () {
           if (!mounted) return;
           setState(() {
-            neighborExpression = 0; 
+            guestExpr = 0; 
           });
           scheduleNeighborNext();
         });
@@ -77,8 +77,8 @@ class _FindGameRelaxState extends State<FindGameRelax> {
 
   @override
   void dispose() {
-    _grandpaTimer?.cancel();
-    _neighborTimer?.cancel();
+    _uncleTimer?.cancel();
+    _guestTimer?.cancel();
     super.dispose();
   }
 
@@ -166,7 +166,7 @@ class _FindGameRelaxState extends State<FindGameRelax> {
                     width: 237.44,
                     height: 284.48,
                     child: avatarImage(
-                      'lib/assets/images/grandpa_$grandpaExpression.png', 
+                      shopUncleAsset(uncleExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -178,7 +178,7 @@ class _FindGameRelaxState extends State<FindGameRelax> {
                     width: 228.48,
                     height: 274.40,
                     child: avatarImage(
-                      'lib/assets/images/neighbor_$neighborExpression.png', 
+                      'lib/assets/images/avatar_7.png', 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -520,7 +520,7 @@ class _FindGameRelaxState extends State<FindGameRelax> {
                           child: SizedBox(
                             width: 390,
                             child: Text(
-                              '阿公和鄰居阿伯在泡茶，\n要不要一起坐坐？',
+                              '叔叔和鄰居大哥在泡茶，\n要不要一起坐坐？',
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: widget.game.isLargeFont ? 33 : 30,

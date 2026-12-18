@@ -20,11 +20,11 @@ class GameTea extends StatefulWidget {
 class _GameTeaState extends State<GameTea> {
   final clock = ActivityClock();
   // 客人稱呼跟著使用者選的頭像／陪練走：第三杯是長者自己的稱呼與頭像，
-  // 不再寫死「阿公」跟阿嬤的頭像對不上；鄰居圖是戴帽的叔叔。
+  // 稱呼與頭像對齊；鄰居是年輕叔叔圖。
   List<List<Object>> get cups => [
         [HubStore.companionLabel, '半杯就好', .5, HubStore.companionAsset(0)],
-        ['鄰居叔叔', '八分滿', .8, 'lib/assets/images/neighbor_0.png'],
-        [HubStore.profileName ?? '阿姨', '多一點點', .65, HubStore.profileFace ?? 'lib/assets/images/grandma_0.png'],
+        ['鄰居叔叔', '八分滿', .8, 'lib/assets/images/avatar_7.png'],
+        [HubStore.profileName ?? '阿姨', '多一點點', .65, HubStore.profileFace ?? 'lib/assets/images/avatar_2.png'],
       ];
   int cup = 0;
   String phase = 'intro'; // intro / connecting / pour / done

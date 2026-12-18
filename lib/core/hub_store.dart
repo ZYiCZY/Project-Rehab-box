@@ -1,6 +1,7 @@
 // 【負責人：張芷瑜（共用檔案，大家都可以改，改之前在群組說一聲）】
 // 新增：四大模組共用的進度（集點卡、孫子的信、每個遊戲上次的成績、難度）
 import 'dart:convert';
+import 'package:mystore/core/avatar_images.dart';
 import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -26,7 +27,8 @@ class HubStore {
 
   static bool get isGirlCompanion => companion == 'girl';
   static String get companionLabel => isGirlCompanion ? '孫女' : '孫子';
-  static String companionAsset([int expr = 1]) => 'lib/assets/images/${isGirlCompanion ? 'girl' : 'boy'}_$expr.png';
+  static String companionAsset([int expr = 0]) => 'lib/assets/images/companion_${isGirlCompanion ? 'girl' : 'boy'}_${exprName(expr)}.png';
+  static String companionExpr(String cue) => 'lib/assets/images/companion_${isGirlCompanion ? 'girl' : 'boy'}_$cue.png';
 
   // 「今天練習」排好的順序
   static List<String> queue = [];
@@ -49,7 +51,7 @@ class HubStore {
           final d = jsonDecode(old) as Map<String, dynamic>;
           if (d['name'] != null && d['id'] != null) {
             profiles = [
-              {'id': d['id'], 'name': d['name'], 'face': 'lib/assets/images/avatar_2.jpg'}
+              {'id': d['id'], 'name': d['name'], 'face': 'lib/assets/images/avatar_2.png'}
             ];
             await p.setString('${_legacyKey}_${d['id']}', old);
             await p.setString(_profilesKey, jsonEncode(profiles));
@@ -275,10 +277,10 @@ class HubStore {
 
   // 「下集分享」：每練習一天就多拆一封信。現在放在回憶短片的最後一張（lib/home/memory_short.dart）。
   static const letters = [
-    ['第 1 集・孫子要出遠門', '阿嬤，我下個月要去台北念書了。我會寫信給你，你每天練習，就能收到下一封喔！', 'lib/assets/images/boy_1.png'],
-    ['第 2 集・第一封信', '阿嬤，台北好多人！我在宿舍樓下找到一間柑仔店，跟我們巷口那間好像。老闆問我最喜歡吃什麼……', 'lib/assets/images/boy_0.png'],
-    ['第 3 集・老闆的祕密', '柑仔店老闆說他小時候也住在我們那條巷子！他問：「你阿嬤是不是煮番茄炒蛋很好吃的那位？」', 'lib/assets/images/grandpa_0.png'],
-    ['第 4 集・一起泡茶', '老闆請我喝茶，說這是他媽媽教的泡法。我拍了照片，下一封信寄給你看。', 'lib/assets/images/neighbor_0.png'],
-    ['第 5 集・信封裡的照片', '阿嬤，照片裡是老闆小時候和你在巷口的合照！他說等過年，要回來找你泡茶。我也要一起回去！', 'lib/assets/images/girl_0.png'],
+    ['第 1 集・孫子要出遠門', '阿嬤，我下個月要去台北念書了。我會寫信給你，你每天練習，就能收到下一封喔！', 'lib/assets/images/companion_boy_happy.png'],
+    ['第 2 集・第一封信', '阿嬤，台北好多人！我在宿舍樓下找到一間柑仔店，跟我們巷口那間好像。老闆問我最喜歡吃什麼……', 'lib/assets/images/companion_boy_happy.png'],
+    ['第 3 集・老闆的祕密', '柑仔店老闆說他小時候也住在我們那條巷子！他問：「你阿嬤是不是煮番茄炒蛋很好吃的那位？」', 'lib/assets/images/shop_uncle_happy.png'],
+    ['第 4 集・一起泡茶', '老闆請我喝茶，說這是他媽媽教的泡法。我拍了照片，下一封信寄給你看。', 'lib/assets/images/avatar_7.png'],
+    ['第 5 集・信封裡的照片', '阿嬤，照片裡是老闆小時候和你在巷口的合照！他說等過年，要回來找你泡茶。我也要一起回去！', 'lib/assets/images/companion_girl_happy.png'],
   ];
 }

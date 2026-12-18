@@ -47,13 +47,13 @@ _Photo _userPhoto(Uint8List b, int i) => _Photo('', '這張照片', '這張照�
 final _defaultPhotos = <_Photo>[
   _Photo('lib/assets/images/background_0.jpg', '巷口柑仔店', '這是哪裡呢？', ['柑仔店', '菜市場', '廟口'], '小時候在柑仔店最常買什麼？', ['糖果', '汽水', '餅乾', '想不起來也沒關係'],
       '放學的鐘聲響了，孩子們一路跑到巷口的柑仔店，玻璃罐裡的糖果亮晶晶的……'),
-  _Photo('lib/assets/images/dish_tomato_egg.png', '番茄炒蛋', '這是什麼菜？', ['番茄炒蛋', '蔥花蛋', '炒高麗菜'], '以前家裡誰最會煮這道菜？', ['媽媽', '阿嬤', '我自己', '其他人'],
+  _Photo('lib/assets/images/dish_tomato_egg.png', '番茄炒蛋', '這是什麼菜？', ['番茄炒蛋', '蔥花蛋', '炒高麗菜'], '以前家裡誰最會煮這道菜？', ['媽媽', '家人', '我自己', '其他人'],
       '鍋子一熱，雞蛋滑進去「滋」的一聲，番茄的香味飄滿整間廚房……'),
   _Photo('lib/assets/images/icon_table.png', '泡茶桌', '這是什麼時候會用到的？', ['泡茶聊天', '吃飯', '拜拜'], '以前常跟誰一起泡茶？', ['家人', '鄰居', '朋友', '自己喝'],
       '午後的客廳，茶壺冒著白煙，大家坐在小圓桌旁邊，聊著今天巷口的新鮮事……'),
   _Photo('lib/assets/images/photo_alley.jpg', '老巷弄', '這是哪裡呢？', ['巷子口', '菜市場', '學校'], '小時候常在巷子裡玩什麼？', ['跳房子', '捉迷藏', '騎腳踏車', '其他'],
       '傍晚的巷子裡，鄰居搬出板凳乘涼，孩子們跑來跑去，媽媽在門口喊回家吃飯……'),
-  _Photo('lib/assets/images/photo_neighbor.jpg', '鄰居家', '這是誰的家？', ['鄰居家', '親戚家', '自己家'], '以前跟鄰居常一起做什麼？', ['泡茶聊天', '一起煮飯', '互相幫忙', '其他'],
+  _Photo('lib/assets/images/photo_home.jpg', '鄰居家', '這是誰的家？', ['鄰居家', '親戚家', '自己家'], '以前跟鄰居常一起做什麼？', ['泡茶聊天', '一起煮飯', '互相幫忙', '其他'],
       '隔壁的門總是開著，走進去就有人招呼「呷飽未？」……'),
   _Photo('lib/assets/images/photo_home.jpg', '我的家', '這是家裡的哪裡？', ['客廳', '廚房', '房間'], '家裡最常聚在一起的時候是？', ['吃飯', '過年', '看電視', '其他'],
       '一家人圍在客廳，電視開著，桌上擺著水果，大家有說有笑……'),
@@ -432,7 +432,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     });
   }
 
-  /// 稱呼：有名字就「阿嬤，」，沒有就不加，避免句首只剩一個逗號。
+  /// 稱呼：有名字就加上稱呼，，沒有就不加，避免句首只剩一個逗號。
   String _call() => (HubStore.profileName ?? '').trim().isEmpty ? '' : '${HubStore.profileName!.trim()}，';
 
   bool _solved() => List.generate(n * n, (k) => k).every((k) => order[k] == k || _same.contains(order[k] * 100 + k));

@@ -157,13 +157,15 @@ class Talk extends StatelessWidget {
   final String text;
   final String face;
   final Color color;
-  const Talk(this.g, this.text, {super.key, this.face = 'lib/assets/images/boy_1.png', this.color = C.card});
+  const Talk(this.g, this.text, {super.key, this.face = '', this.color = C.card, this.cue});
+  final String? cue;
+  String get _cue => cue ?? (RegExp(r'答對|太棒|好厲害|成功|完成了|全部選對|做得好').hasMatch(text) ? 'celebrate' : RegExp(r'沒關係|不要緊|再試|差一點|慢慢來|休息').hasMatch(text) ? 'comfort' : RegExp(r'想一想|提示|怎麼|哪一|記得嗎').hasMatch(text) ? 'thinking' : 'happy');
   @override
   Widget build(BuildContext context) => Panel(
         color: color,
         padding: const EdgeInsets.fromLTRB(14, 8, 22, 8),
         child: Row(children: [
-          face.endsWith('boy_1.png') ? const Companion(height: 74) : avatarImage(face, height: 74),
+          (face.isEmpty || face.contains('companion_')) ? Companion(height: 74, cue: _cue) : avatarImage(face, height: 74),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: ts(g, 26, w: FontWeight.w700))),
         ]),
@@ -352,7 +354,7 @@ class Companion extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: reduced ? 0 : (cheer ? 950 : 1600)),
-      child: avatarImage(HubStore.companionAsset(1), height: height, semanticLabel: '陪練${HubStore.companionLabel}'),
+      child: avatarImage(HubStore.companionExpr(switch (cue) { 'cheer' || 'celebrate' => 'celebrate', 'hint' || 'thinking' => 'thinking', 'comfort' => 'comfort', _ => 'happy' }), height: height, semanticLabel: '陪練${HubStore.companionLabel}'),
       builder: (_, t, child) {
         final wave = Curves.easeInOut.transform((1 - (t * 2 - 1).abs()).clamp(0.0, 1.0));
         return Transform.translate(

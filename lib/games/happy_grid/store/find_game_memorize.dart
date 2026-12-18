@@ -18,9 +18,9 @@ class FindGameMemorize extends StatefulWidget {
 
 
 class _FindGameMemorizeState extends State<FindGameMemorize> {
-  int grandmaExpression = 0;
+  int auntExpression = 0;
 
-  Timer? _grandmaTimer;
+  Timer? _auntTimer;
   final Random _random = Random();
 
   @override
@@ -31,21 +31,21 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
     if (o != null) Feel.say(widget.game, '${o.name}要用${o.ingredients.map((e) => e.name).join('、')}'); // 新增：唸出食材
     
     void scheduleGrandmaNext() {
-      if (grandmaExpression == 0) {
+      if (auntExpression == 0) {
         int longWait = 5 + _random.nextInt(5); 
-        _grandmaTimer = Timer(Duration(seconds: longWait), () {
+        _auntTimer = Timer(Duration(seconds: longWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 3; 
+            auntExpression = 3; 
           });
           scheduleGrandmaNext();
         });
       } else {
         int shortWait = 1 + _random.nextInt(2); 
-        _grandmaTimer = Timer(Duration(seconds: shortWait), () {
+        _auntTimer = Timer(Duration(seconds: shortWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 0; 
+            auntExpression = 0; 
           });
           scheduleGrandmaNext();
         });
@@ -57,7 +57,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
 
   @override
   void dispose() {
-    _grandmaTimer?.cancel();
+    _auntTimer?.cancel();
     super.dispose();
   }
   
@@ -131,7 +131,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                     width: 176,
                     height: 211,
                     child: avatarImage(
-                      'lib/assets/images/grandma_$grandmaExpression.png', 
+                      shopAuntAsset(auntExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),

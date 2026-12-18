@@ -18,10 +18,10 @@ class FindGameEat extends StatefulWidget {
 }
 
 class _FindGameEatState extends State<FindGameEat> {
-  int grandmaExpression = 0;
+  int auntExpression = 0;
   int boyExpression = 0;
 
-  Timer? _grandmaTimer;
+  Timer? _auntTimer;
   Timer? _boyTimer;
   final Random _random = Random();
 
@@ -34,21 +34,21 @@ class _FindGameEatState extends State<FindGameEat> {
     });
     
     void scheduleGrandmaNext() {
-      if (grandmaExpression == 0) {
+      if (auntExpression == 0) {
         int longWait = 3 + _random.nextInt(5); 
-        _grandmaTimer = Timer(Duration(seconds: longWait), () {
+        _auntTimer = Timer(Duration(seconds: longWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 1; 
+            auntExpression = 1; 
           });
           scheduleGrandmaNext();
         });
       } else {
         int shortWait = 1 + _random.nextInt(2); 
-        _grandmaTimer = Timer(Duration(seconds: shortWait), () {
+        _auntTimer = Timer(Duration(seconds: shortWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 0; 
+            auntExpression = 0; 
           });
           scheduleGrandmaNext();
         });
@@ -83,7 +83,7 @@ class _FindGameEatState extends State<FindGameEat> {
 
   @override
   void dispose() {
-    _grandmaTimer?.cancel();
+    _auntTimer?.cancel();
     _boyTimer?.cancel();
     super.dispose();
   }
@@ -144,7 +144,7 @@ class _FindGameEatState extends State<FindGameEat> {
                     width: 235,
                     height: 282,
                     child: avatarImage(
-                      'lib/assets/images/grandma_$grandmaExpression.png', 
+                      shopAuntAsset(auntExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -156,7 +156,7 @@ class _FindGameEatState extends State<FindGameEat> {
                     width: 210,
                     height: 251,
                     child: avatarImage(
-                      'lib/assets/images/boy_$boyExpression.png', 
+                      companionBoyAsset(boyExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),

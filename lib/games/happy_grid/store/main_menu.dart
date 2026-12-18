@@ -17,10 +17,10 @@ class MainMenu extends StatefulWidget {
 }
 
 class _MainMenuState extends State<MainMenu> {
-  int grandmaExpression = 0;
+  int auntExpression = 0;
   int boyExpression = 0;
 
-  Timer? _grandmaTimer;
+  Timer? _auntTimer;
   Timer? _boyTimer;
   final Random _random = Random();
 
@@ -29,21 +29,21 @@ class _MainMenuState extends State<MainMenu> {
     super.initState();
     
     void scheduleGrandmaNext() {
-      if (grandmaExpression == 0) {
+      if (auntExpression == 0) {
         int longWait = 15 + _random.nextInt(10); 
-        _grandmaTimer = Timer(Duration(seconds: longWait), () {
+        _auntTimer = Timer(Duration(seconds: longWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = _random.nextBool() ? 1 : 3; 
+            auntExpression = _random.nextBool() ? 1 : 3; 
           });
           scheduleGrandmaNext();
         });
       } else {
         int shortWait = 1 + _random.nextInt(1); 
-        _grandmaTimer = Timer(Duration(seconds: shortWait), () {
+        _auntTimer = Timer(Duration(seconds: shortWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 0; 
+            auntExpression = 0; 
           });
           scheduleGrandmaNext();
         });
@@ -78,7 +78,7 @@ class _MainMenuState extends State<MainMenu> {
 
   @override
   void dispose() {
-    _grandmaTimer?.cancel();
+    _auntTimer?.cancel();
     _boyTimer?.cancel();
     super.dispose();
   }
@@ -140,7 +140,7 @@ class _MainMenuState extends State<MainMenu> {
                     width: 220,
                     height: 263.75,
                     child: avatarImage(
-                      'lib/assets/images/grandma_$grandmaExpression.png', 
+                      shopAuntAsset(auntExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -152,7 +152,7 @@ class _MainMenuState extends State<MainMenu> {
                     width: 195,
                     height: 233.75,
                     child: avatarImage(
-                      'lib/assets/images/boy_$boyExpression.png', 
+                      companionBoyAsset(boyExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),

@@ -225,7 +225,7 @@ class _HubMenuState extends State<HubMenu> {
           child: Panel(
             padding: const EdgeInsets.fromLTRB(12, 6, 18, 6),
             child: Row(children: [
-              avatarImage(HubStore.profileFace ?? 'lib/assets/images/avatar_2.jpg', height: 72),
+              avatarImage(HubStore.profileFace ?? 'lib/assets/images/avatar_2.png', height: 72),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

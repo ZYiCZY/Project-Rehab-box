@@ -72,7 +72,7 @@ class MemoryStore {
   static const demo = [
     ShortPhoto('lib/assets/images/photo_alley.jpg', asset: 'lib/assets/images/photo_alley.jpg', line: '巷口的柑仔店開著門，架上擺滿玻璃罐，門口還有一張小板凳。', ask: '小時候都在柑仔店買什麼？'),
     ShortPhoto('lib/assets/images/photo_home.jpg', asset: 'lib/assets/images/photo_home.jpg', line: '午後的陽光照進客廳，藤椅、老收音機、熱水瓶都還在老位置。', ask: '以前家裡也有收音機嗎？'),
-    ShortPhoto('lib/assets/images/photo_neighbor.jpg', asset: 'lib/assets/images/photo_neighbor.jpg', line: '窗邊的小桌擺著茶壺和茶杯，兩張椅子，好像在等人來泡茶。', ask: '以前常跟誰一起泡茶？'),
+    ShortPhoto('lib/assets/images/photo_home.jpg', asset: 'lib/assets/images/photo_home.jpg', line: '窗邊的小桌擺著茶壺和茶杯，兩張椅子，好像在等人來泡茶。', ask: '以前常跟誰一起泡茶？'),
   ];
 
   /// 同一張照片永遠得到同一個代號（跨次開 App 也一樣）

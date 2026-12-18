@@ -37,9 +37,9 @@ class _FindGameCardState extends State<FindGameCard> {
   int? hintIndex; // 新增：「看提示」亮起的格子
   bool isShelfCovered = false; // 新增：進階難度（findLevel >= 3）貨架蓋牌記位置（A07）
 
-  int grandmaExpression = 0;
+  int auntExpression = 0;
   int boyExpression = 0;
-  Timer? _grandmaTimer;
+  Timer? _auntTimer;
   final Random _random = Random();
 
   bool get _isCoverMode => widget.game.findLevel >= 3;
@@ -57,21 +57,21 @@ class _FindGameCardState extends State<FindGameCard> {
     Feel.say(game, currentFeedback);
 
     void scheduleGrandmaNext() {
-      if (grandmaExpression == 5) {
+      if (auntExpression == 5) {
         int longWait = 4 + _random.nextInt(5); 
-        _grandmaTimer = Timer(Duration(seconds: longWait), () {
+        _auntTimer = Timer(Duration(seconds: longWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 0; 
+            auntExpression = 0; 
           });
           scheduleGrandmaNext();
         });
       } else {
         int shortWait = 2 + _random.nextInt(3); 
-        _grandmaTimer = Timer(Duration(seconds: shortWait), () {
+        _auntTimer = Timer(Duration(seconds: shortWait), () {
           if (!mounted) return;
           setState(() {
-            grandmaExpression = 5; 
+            auntExpression = 5; 
           });
           scheduleGrandmaNext();
         });
@@ -83,7 +83,7 @@ class _FindGameCardState extends State<FindGameCard> {
 
   @override
   void dispose() {
-    _grandmaTimer?.cancel();
+    _auntTimer?.cancel();
     clock.dispose();
     super.dispose();
   }
@@ -173,7 +173,7 @@ class _FindGameCardState extends State<FindGameCard> {
     setState(() {
       peek = indices;
       widget.game.roundHint++;
-      grandmaExpression = 0;
+      auntExpression = 0;
       boyExpression = 1;
       currentFeedback = message;
       Feel.say(widget.game, currentFeedback);
@@ -207,7 +207,7 @@ class _FindGameCardState extends State<FindGameCard> {
         cardState[a] = 2;
         cardState[b] = 2;
         lastClickIsCorrect = true;
-        grandmaExpression = 1;
+        auntExpression = 1;
         boyExpression = 1;
         foundCount++;
         final left = pairsLeft;
@@ -243,7 +243,7 @@ class _FindGameCardState extends State<FindGameCard> {
       Feel.sfx(widget.game, 'wrong');
       setState(() {
         lastClickIsCorrect = false;
-        grandmaExpression = 5;
+        auntExpression = 5;
         boyExpression = 0;
         currentFeedback = '一張${gridItems[a].name}、一張${gridItems[b].name}，不一樣喔，記住位置再試一次！';
       });
@@ -590,7 +590,7 @@ class _FindGameCardState extends State<FindGameCard> {
                           width: 130.24,
                           height: 156.14,
                           child: avatarImage(
-                            'lib/assets/images/grandma_$grandmaExpression.png', 
+                            shopAuntAsset(auntExpression), 
                             fit: BoxFit.contain,
                           ),
                         ),
@@ -703,7 +703,7 @@ class _FindGameCardState extends State<FindGameCard> {
                           width: 96.72,
                           height: 115.94,
                           child: avatarImage(
-                            'lib/assets/images/boy_$boyExpression.png', 
+                            companionBoyAsset(boyExpression), 
                             fit: BoxFit.contain,
                           ),
                         ),
