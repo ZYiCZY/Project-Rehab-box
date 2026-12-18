@@ -150,7 +150,7 @@ class _GameTeaState extends State<GameTea> {
       'estimated': useSlider
     }, (p) {
       const note = '';
-      if (p == null) return '下次可以跟今天比一比！';
+      if (p == null) return '這是第一次的紀錄，下次可以跟今天比一比！';
       if (st > (p['steady'] ?? 0)) return '手比上次穩了 ${st - (p['steady'] as int)} 分！$note';
       return (st == p['steady'] ? '跟上次一樣穩！' : '今天手比較累，休息一下也很好。') + note;
     });

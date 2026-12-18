@@ -13,6 +13,13 @@ import 'package:record/record.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 class DeviceInput {
+  // ===== 旁白：App 版直接用 audioplayers（沒有瀏覽器自動播放限制），這些是空殼 =====
+  static const bool hasNarrator = false;
+  static void Function()? onNarrationEnd;
+  static void installAudioUnlock() {}
+  static Future<(bool, Duration?)> playNarration(String url, {double rate = 1.0}) async => (false, null);
+  static void stopNarration() {}
+
   // ===== 傾斜（泡茶）=====
   static StreamSubscription<AccelerometerEvent>? _acc;
   static double? _zero;

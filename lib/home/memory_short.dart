@@ -381,7 +381,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
     final open = MemoryStore.todayOpening();
     final end = _ending;
     scenes = [
-      _Scene('open', title: '${HubStore.profileName ?? ''}，今天辛苦了！', text: open, ai: MemoryStore.aiOpeningToday),
+      _Scene('open', title: '${(HubStore.profileName ?? '').trim().isEmpty ? '' : '${HubStore.profileName!.trim()}，'}今天辛苦了！', text: open, ai: MemoryStore.aiOpeningToday),
       for (final p in pics)
         () {
           final a = MemoryStore.ai[p.key];
@@ -456,6 +456,20 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       Voice.musicVolume(.2);
       // 短片的旁白本來就是內容，只要「聲音」開著就唸（不看「唸題目」的設定）
       Feel.sayAlways(widget.game, sc.spoken, ai: sc.ai);
+    }
+  }
+
+  /// 點畫面任何地方：直接跳下一頁，不用等旁白唸完（50–65 歲使用者可能想快一點）。
+  /// 最後一頁就直接播完，出現「再看一次／回首頁」。暫停中點畫面也一樣往下。
+  void _skip() {
+    if (!loaded || scenes.isEmpty) return;
+    if (!_atEnd) {
+      if (paused && _sound) Voice.resumeMusic();
+      _show(i + 1);
+    } else if (!clock.isCompleted) {
+      Feel.quiet();
+      clock.value = 1;
+      setState(() => paused = false);
     }
   }
 
@@ -906,7 +920,8 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
         bg: null,
         veil: 0,
         child: Stack(children: [
-          Positioned.fill(child: ClipRect(child: body)),
+          // 點畫面任何地方就跳下一頁（按鈕疊在上面，照常可按）
+          Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _skip, child: ClipRect(child: body))),
           // 四周暗角，像在看電影
           const Positioned.fill(
             child: IgnorePointer(
@@ -933,8 +948,11 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
                 ),
             ]),
           ),
+          // 提示放在按鈕左邊的木頭桌面上；放左上角會被照片蓋住
+          if (!_finished && !paused)
+            Positioned(right: 360, bottom: 36, child: IgnorePointer(child: Text('點畫面可以跳下一頁', style: ts(g, 22, w: FontWeight.w700, color: C.card)))),
           if (paused)
-            Positioned(left: 40, top: 26, child: Text('暫停中，按「繼續」會從這一段重新播', style: ts(g, 22, w: FontWeight.w700, color: C.card))),
+            Positioned(left: 40, top: 26, child: Text('暫停中，按「繼續」會從這一段重新播，點畫面跳下一頁', style: ts(g, 22, w: FontWeight.w700, color: C.card))),
           Positioned(
             right: 32,
             bottom: 20,

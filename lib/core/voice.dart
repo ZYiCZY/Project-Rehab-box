@@ -9,6 +9,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:audioplayers/audioplayers.dart';
+import 'package:mystore/core/device_input.dart';
 import 'package:record/record.dart';
 import 'package:mystore/core/voice_io.dart' if (dart.library.js_interop) 'package:mystore/core/voice_web.dart' as io;
 
@@ -93,6 +94,21 @@ class Voice {
     final seq = ++_playSeq;
     onPlayStart?.call(); // 先停旁白／TTS，不要和家人錄音重疊
     isSpeaking.value = true;
+    if (DeviceInput.hasNarrator) {
+      // 網頁版：和旁白共用已解鎖的 <audio>，回憶故事自動換頁時家人錄音才放得出來
+      final (ok, d) = await DeviceInput.playNarration('data:${v['mime']};base64,${v['b64']}');
+      if (seq != _playSeq) return null;
+      if (ok) {
+        _playingSeq = seq;
+        // 共用元素的播完事件歸旁白用；這裡照長度熄掉「說話中」
+        Timer(d ?? const Duration(seconds: 12), () {
+          if (_playingSeq == seq && _playSeq == seq) isSpeaking.value = false;
+        });
+      } else {
+        isSpeaking.value = false;
+      }
+      return d;
+    }
     try {
       await _player().stop(); // 同一個播放器先停上一段，不會兩段錄音一起播
       if (seq != _playSeq) return null; // 已被下一段／stop 取代
@@ -116,6 +132,7 @@ class Voice {
   static Future<void> stop() async {
     _playSeq++; // 讓還在載入的 play() 作廢，停了就不會事後自己播出來
     isSpeaking.value = false;
+    if (DeviceInput.hasNarrator) DeviceInput.stopNarration();
     try {
       await _voice?.stop();
     } catch (_) {}

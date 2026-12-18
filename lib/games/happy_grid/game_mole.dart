@@ -373,8 +373,13 @@ class _GameMoleState extends State<GameMole> {
     }, (p) {
       // 細節數字已在下面的格子裡，這行保持短，畫面才放得下兩條能力估計
       final goal = '（目標成功率 ${(model.target * 100).round()}%）';
-      if (p == null || p['mode'] != 'reaction_memory_v2') return '第一次完成記憶打地鼠！$goal';
-      return '完成 $rounds 回，慢慢來就好。$goal';
+      if (p == null || p['mode'] != 'reaction_memory_v2') return '這是第一次的紀錄！$goal';
+      // 只用存下來的真實紀錄比；難度每次不同，所以只說「多記幾個／快幾秒」這種事實
+      final pc = (p['memoryCorrect'] as num?)?.toInt();
+      final prt = (p['rt'] as num?)?.toDouble();
+      if (pc != null && correct > pc) return '比上次多記 ${correct - pc} 個位置！$goal';
+      if (rt != null && prt != null && prt - rt >= .05) return '反應比上次快 ${(prt - rt).toStringAsFixed(2)} 秒！$goal';
+      return '跟上次差不多，慢慢來就好。$goal';
     }, bars: [
       ['反應能力', (model.meanLevel(model.reaction) - 1) / 6,
         '${model.meanLevel(model.reaction).toStringAsFixed(1)}／7'],

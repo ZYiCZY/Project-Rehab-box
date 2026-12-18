@@ -410,7 +410,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                                 'wrong': wrong,
                                 'level': g.findLevel,
                               }, (p) {
-                                if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
+                                if (p == null) return '這是第一次的紀錄，下次可以跟今天比一比！';
                                 if (avg > 0 && avg < ((p['sec'] as num?)?.toDouble() ?? 999)) return '找食材比上次快了 ${(((p['sec'] as num).toDouble()) - avg).toStringAsFixed(1)} 秒！';
                                 if (wrong < ((p['wrong'] as num?)?.toInt() ?? 0)) return '翻錯比上次少了 ${(p['wrong'] as num).toInt() - wrong} 次！';
                                 return '跟上次差不多，每天練習都算數！';

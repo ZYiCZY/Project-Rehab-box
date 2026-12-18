@@ -27,7 +27,10 @@ import 'package:mystore/games/breath/game_breath.dart';
 import 'package:mystore/games/happy_grid/game_number.dart';
 import 'package:mystore/games/breath/game_balloon.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/device_input.dart';
 void main() {
+  // 網頁版：第一次點畫面就解鎖聲音，之後換題、計時器自動唸的句子才不會被瀏覽器擋
+  DeviceInput.installAudioUnlock();
   runApp(
     MaterialApp(
       title: '巷口健仔店',

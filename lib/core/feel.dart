@@ -37,7 +37,23 @@ class Feel {
 
   /// 讓家人錄音（Voice.play）開始前先停掉旁白，避免兩個播放器同時出聲。
   /// 只註冊一次；旁白能播就代表 Feel 已被用過，所以註冊一定來得及。
-  static void _register() => Voice.onPlayStart ??= _stopNarration;
+  static void _register() {
+    Voice.onPlayStart ??= _stopNarration;
+    DeviceInput.onNarrationEnd ??= () {
+      if (_playingSeq == _playSeq) isSpeaking.value = false;
+    };
+  }
+
+  /// 網頁版：走已解鎖的固定 <audio> 元素（見 DeviceInput.playNarration）
+  static Future<void> _playWeb(String url, int seq) async {
+    final (ok, _) = await DeviceInput.playNarration(url, rate: 1.15);
+    if (seq != _playSeq) return; // 已被下一句／quiet 取代
+    if (ok) {
+      _playingSeq = seq;
+    } else {
+      isSpeaking.value = false;
+    }
+  }
 
   static const _clips = <String, String>{
     '誰要練習呢？點自己的頭像': 'who',
@@ -265,6 +281,10 @@ class Feel {
       });
       return;
     }
+    if (DeviceInput.hasNarrator) {
+      _register();
+      return _playWeb('data:audio/wav;base64,${base64Encode(wav)}', seq);
+    }
     try {
       final src = kIsWeb ? UrlSource('data:audio/wav;base64,${base64Encode(wav)}') : BytesSource(Uint8List.fromList(wav), mimeType: 'audio/wav');
       await _player().play(src);
@@ -289,6 +309,7 @@ class Feel {
     DeviceInput.stopSpeak(); // 先停瀏覽器／App TTS，避免和錄音重疊
     unawaited(Voice.stop()); // 家人錄音也停
     final gender = HubStore.isGirlCompanion ? 'girl' : 'boy';
+    if (DeviceInput.hasNarrator) return _playWeb('assets/lib/assets/audio/voice/$gender/$key.mp3', seq);
     try {
       await _player().stop(); // 先停上一段錄音（同一個播放器，不會兩段一起播）
       if (seq != _playSeq) return; // 等待期間已被下一句／quiet 取代
@@ -307,6 +328,7 @@ class Feel {
     _ttsTimer?.cancel();
     isSpeaking.value = false;
     DeviceInput.stopSpeak();
+    DeviceInput.stopNarration();
     try {
       _voicePlayer?.stop().catchError((_) {});
     } catch (_) {}

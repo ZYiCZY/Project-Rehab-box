@@ -610,7 +610,7 @@ class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
       return;
     }
     await MemoryStore.setVoice(key, v);
-    if (mounted) setState(() => note = '錄好了！短片播到這張照片時會放出來');
+    if (mounted) setState(() => note = '錄好了！回憶故事播到這張照片時會放出來');
   }
 
   Widget voiceRow(ShortPhoto p) {
@@ -658,7 +658,7 @@ class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
         padding: const EdgeInsets.all(22),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Text('回憶故事的照片（$n／${MemoryStore.maxPhotos} 張）', style: ts(g, 26, w: FontWeight.w900)),
-          Text('長者每天練習完，會看到 3 張照片做成的短片。每天換一組。\n沒有加照片的話，會用懷舊拼圖的照片或示範照片。', textAlign: TextAlign.center, style: ts(g, 18, color: C.muted)),
+          Text('長者每天練習完，會看到 3 張照片做成的回憶故事。每天換一組。\n沒有加照片的話，會用懷舊拼圖的照片或示範照片。', textAlign: TextAlign.center, style: ts(g, 18, color: C.muted)),
           const SizedBox(height: 10),
           SizedBox(
             height: 196,
@@ -696,7 +696,7 @@ class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
                 ),
             ]),
           ),
-          Text(note ?? '每張照片可以錄一段話（30 秒內），例如「媽，這是我們在巷口拍的」。短片播到那張照片時，會放家人的聲音。',
+          Text(note ?? '每張照片可以錄一段話（30 秒內），例如「媽，這是我們在巷口拍的」。回憶故事播到那張照片時，會放家人的聲音。',
               textAlign: TextAlign.center, style: ts(g, 17, w: FontWeight.w700, color: note == null ? C.text : C.accent)),
           const SizedBox(height: 8),
           Text(

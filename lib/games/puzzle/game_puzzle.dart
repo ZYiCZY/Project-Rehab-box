@@ -505,9 +505,13 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       'familyVoice': familyVoice != null,
     }, (p) {
       if (goal > 0) return '完成了 $n×$n 的照片拼圖。';
-      if (p == null || p['mode'] != 'puzzle_3_levels_v1') return '第一次完成 $n×$n 拼圖，交換了 $moves 次。';
-      if (p['n'] != n) return '這次的拼圖格數不同，慢慢拼就好。';
-      return '完成 $n×$n 拼圖，交換了 $moves 次。';
+      if (p == null || p['mode'] != 'puzzle_3_levels_v1') return '這是第一次的紀錄！完成 $n×$n 拼圖。';
+      // 格數不同不能直接比，就不比
+      if (p['n'] != n) return '這次是 $n×$n，和上次格數不同，慢慢拼就好。';
+      final ps = (p['sec'] as num?)?.toInt(), pm = (p['moves'] as num?)?.toInt();
+      if (ps != null && sec < ps) return '比上次快 ${ps - sec} 秒拼好！';
+      if (pm != null && moves < pm) return '比上次少換了 ${pm - moves} 次！';
+      return '跟上次差不多，慢慢拼就好。';
     });
   }
 

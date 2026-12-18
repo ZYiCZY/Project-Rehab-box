@@ -115,6 +115,74 @@ class DeviceInput {
     _an = null;
   }
 
+  // ===== 旁白／家人錄音：網頁版固定用同一個 <audio> 元素 =====
+  // 為什麼：audioplayers 網頁版每換一句就新建一個 <audio>。iPad／iPhone Safari
+  // 只准「手指點下去當下」新建的元素出聲，換題、倒數、計時器自動唸的句子
+  // 都會被擋（症狀：要點一下才有聲音）。同一個元素只要在點擊中播過一次就算
+  // 解鎖，之後換 src 自動播都可以。第一次點畫面時播一小段無聲音完成解鎖。
+  static web.HTMLAudioElement? _narr;
+  static void Function()? onNarrationEnd;
+  static const bool hasNarrator = true;
+  static const _silentWav = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+
+  static web.HTMLAudioElement _el() {
+    if (_narr == null) {
+      final el = web.HTMLAudioElement()..preload = 'auto';
+      el.onended = ((web.Event _) {
+        if (el.src != _silentWav) onNarrationEnd?.call();
+      }).toJS;
+      _narr = el;
+    }
+    return _narr!;
+  }
+
+  static bool _unlockInstalled = false;
+
+  /// 在 main() 呼叫一次。每次點畫面（捕獲階段，比 Flutter 先收到）：
+  /// 旁白元素沒在播就播一下無聲音；音效的 AudioContext 也順便 resume。
+  static void installAudioUnlock() {
+    if (_unlockInstalled) return;
+    _unlockInstalled = true;
+    final h = ((web.Event _) {
+      try {
+        final el = _el();
+        if (el.paused) {
+          el.src = _silentWav;
+          el.play().toDart.catchError((_) => null);
+        }
+      } catch (_) {}
+      try {
+        _sfx ??= web.AudioContext();
+        if (_sfx!.state == 'suspended') _sfx!.resume();
+      } catch (_) {}
+    }).toJS;
+    for (final ev in ['pointerdown', 'touchend', 'keydown']) {
+      web.document.addEventListener(ev, h, true.toJS);
+    }
+  }
+
+  /// 播一段旁白（網址可以是 assets/... 或 data:）。回傳 (有沒有播出來, 長度)
+  static Future<(bool, Duration?)> playNarration(String url, {double rate = 1.0}) async {
+    final el = _el();
+    try {
+      el.pause();
+      el.src = url;
+      el.defaultPlaybackRate = rate;
+      el.playbackRate = rate;
+      await el.play().toDart;
+      final d = el.duration;
+      return (true, d.isFinite && d > 0 ? Duration(milliseconds: (d * 1000).round()) : null);
+    } catch (_) {
+      return (false, null);
+    }
+  }
+
+  static void stopNarration() {
+    try {
+      _narr?.pause();
+    } catch (_) {}
+  }
+
   // ===== 音效：用 WebAudio 合成，不需要音檔 =====
   static web.AudioContext? _sfx;
   static void tone(String kind) {

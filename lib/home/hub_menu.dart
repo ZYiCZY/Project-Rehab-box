@@ -342,7 +342,7 @@ class _HubMenuState extends State<HubMenu> {
               const SizedBox(height: 10),
               // 回憶短片：今天練習完才能看（獎勵接在練習後面）
               GestureDetector(
-                onTap: practiced ? () => g.overlays.add('MemoryShort') : () => Feel.say(g, '今天練習完一個活動，就能看回憶短片喔！'),
+                onTap: practiced ? () => g.overlays.add('MemoryShort') : () => Feel.say(g, '今天練習完一個活動，就能看回憶故事喔！'),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: SizedBox(
@@ -525,13 +525,25 @@ void showResult(MyStoreGame g, String game, String title, List<List<String>> sta
   g.overlays.add('HubResult');
 }
 
+String get _compareShown {
+  final c = ResultData.compare;
+  const head = '這是第一次的紀錄';
+  if (ResultData.level == 'first' && c.startsWith(head)) {
+    return c.substring(head.length).replaceFirst(RegExp(r'^[，！。、\s]+'), '');
+  }
+  return c;
+}
+
 /// 孫子在成果頁說的話：先講評（只跟自己比），再問要繼續還是今天先到這裡。
 /// 台詞都是寫好的（不用 AI），每一句都幫長者做一個決定，而且可以不照做（Zhang et al. 2025）。
 String coachLine() {
   final praise = switch (ResultData.level) {
     'first' => '第一次玩就完成了，好厲害！',
-    'better' => '${ResultData.compare}，有進步喔！',
-    'recorded' => '今天的練習完成了，很棒！',
+    'better' => '${ResultData.compare.replaceAll(RegExp(r'[！。]+$'), '')}，有進步喔！',
+    // 打地鼠、拼圖不畫量表，但有「比上次…」的真實比較時一樣稱讚進步（去掉括號裡的設定說明）
+    'recorded' => ResultData.compare.contains('比上次')
+        ? '${ResultData.compare.split('（').first.replaceAll(RegExp(r'[！。]$'), '')}，有進步喔！'
+        : '今天的練習完成了，很棒！',
     _ => '跟上次一樣穩，很棒！',
   };
   if (HubStore.queue.isNotEmpty) return '$praise接下來要${gameTitles[HubStore.queue.first]}，還是今天先到這裡？';
@@ -604,7 +616,8 @@ class _HubResultState extends State<HubResult> {
                       Text(levelLabel[ResultData.level]!, style: ts(g, 40, w: FontWeight.w900, serif: true, color: ResultData.level == 'better' ? C.good : C.text)),
                       const SizedBox(height: 2),
                     ],
-                    Text(ResultData.compare, style: ts(g, 26, w: FontWeight.w800, color: C.good)),
+                    // 大標已經寫「第一次的紀錄」時，比較句就不再重複那幾個字
+                    if (_compareShown.isNotEmpty) Text(_compareShown, style: ts(g, 26, w: FontWeight.w800, color: C.good)),
                     if (ResultData.level != 'recorded')
                       Text('指針越往右越好，只跟自己比', style: ts(g, 18, color: C.muted)),
                   ]),

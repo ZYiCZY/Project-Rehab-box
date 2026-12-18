@@ -146,7 +146,7 @@ class _GameBalloonState extends State<GameBalloon> {
       'estimated': !mic
     }, (p) {
       final note = mic ? '' : '（替代操作估計，不是麥克風量測）';
-      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！$note';
+      if (p == null) return '這是第一次的紀錄，下次可以跟今天比一比！$note';
       if (got > (p['got'] as int? ?? 0)) return '比上次多收集了 ${got - (p['got'] as int)} 顆星星！$note';
       if (b > (p['best'] as num? ?? 0)) return '一口氣比上次長了 ${(b - (p['best'] as num)).toStringAsFixed(1)} 秒！$note';
       return '跟上次差不多，每次練習都算數！$note';

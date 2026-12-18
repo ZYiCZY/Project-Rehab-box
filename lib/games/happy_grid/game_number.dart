@@ -213,7 +213,7 @@ class _GameNumberState extends State<GameNumber> {
       'rounds': roundsDone,
       'avg': double.parse(avg.toStringAsFixed(1))
     }, (p) {
-      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
+      if (p == null) return '這是第一次的紀錄，下次可以跟今天比一比！';
       final d = roundsDone - (p['rounds'] as int? ?? 0);
       if (d > 0) return '比上次多練了 $d 回！';
       if (longest > (p['longest'] as int? ?? 0)) return '最長記憶比上次多了 ${longest - (p['longest'] as int)} 個數字！';

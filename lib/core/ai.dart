@@ -65,7 +65,7 @@ class AiHelper {
   /// AI 只「看照片、寫字」，不改照片、不合成人臉或聲音。
   static Future<Map<String, String>?> memoryLine(String b64, {String mime = 'image/jpeg'}) async {
     if (key.isEmpty) return null;
-    const prompt = '你在幫一位 50–65 歲樂齡成人做「回憶短片」：一張一張播他的照片，旁邊有人溫柔地唸一段話。請看這張照片，用繁體中文、口語、溫暖的語氣，只回傳 JSON：\n'
+    const prompt = '你在幫一位 50–65 歲樂齡成人做「回憶故事」：一張一張播他的照片，旁邊有人溫柔地唸一段話。請看這張照片，用繁體中文、口語、溫暖的語氣，只回傳 JSON：\n'
         '{"line":"2句、40字以內的旁白，像坐在旁邊陪他看照片時說的話","ask":"1個簡單、好回答的聊天問題（15字以內）"}\n'
         '規則：只說照片裡看得到的東西，看不清楚的不要亂猜；不要猜人名、年代或關係；不要提到年紀、病痛、過世；不要說教。';
     for (final model in models) {

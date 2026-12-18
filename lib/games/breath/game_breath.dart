@@ -212,7 +212,7 @@ class _GameBreathState extends State<GameBreath> {
       'estimated': !mic
     }, (p) {
       const note = ''; // 替代操作已標在「操作方式」格子裡，這行保持短
-      if (p == null) return '下次可以跟今天比一比！';
+      if (p == null) return '這是第一次的紀錄，下次可以跟今天比一比！';
       final pb = (p['best'] as num).toDouble();
       if (b > pb) return '比上次多吐了 ${(b - pb).toStringAsFixed(1)} 秒！$note';
       return '跟上次差不多，每次練習都算數！$note';
