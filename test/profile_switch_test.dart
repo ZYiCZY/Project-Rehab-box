@@ -16,6 +16,7 @@ void main() {
     });
     await tester.binding.setSurfaceSize(const Size(390, 844));
     app.main();
+    Future<void> tapText(String label) async { await tester.ensureVisible(find.text(label).first); await tester.pump(const Duration(milliseconds: 300)); await tester.tap(find.text(label).first); await tester.pump(const Duration(milliseconds: 300)); }
     Future<void> waitForText(String label) async {
       for (var frame = 0; frame < 100 && find.text(label).evaluate().isEmpty; frame++) {
         await tester.pump(const Duration(milliseconds: 20));
@@ -24,17 +25,17 @@ void main() {
     }
 
     await waitForText('誰要練習呢？');
-    await tester.tap(find.text('下一頁'));
+    await tapText('下一頁');
     await waitForText('阿明');
-    await tester.tap(find.text('阿明'));
+    await tapText('阿明');
     await waitForText('阿明，您好！');
     expect(HubStore.profileId, 'B');
-    await tester.tap(find.text('換人'));
+    await tapText('換人');
     await waitForText('誰要練習呢？');
-    await tester.tap(find.text('阿秀'));
+    await tapText('阿秀');
     await waitForText('阿秀，您好！');
     expect(HubStore.profileId, 'A');
-    await tester.tap(find.text('試翻牌'));
+    await tapText('試翻牌');
     await waitForText('試翻牌・不計分');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('？').first);
@@ -42,14 +43,14 @@ void main() {
     await tester.tap(find.text('？').last);
     await waitForText('兩張都是番茄，配對成功！');
     expect(HubStore.log, isEmpty);
-    await tester.tap(find.text('回首頁'));
+    await tapText('回首頁');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
-    await tester.tap(find.text('家人'));
+    await tapText('家人');
     await waitForText('家人近況');
-    await tester.tap(find.text('據點紀錄'));
+    await tapText('據點紀錄');
     await waitForText('近七天沒有完成紀錄。');
-    await tester.tap(find.text('分享摘要'));
+    await tapText('分享摘要');
     await waitForText('複製本機摘要');
     await tester.pump(const Duration(milliseconds: 500));
     String? copied;
@@ -57,22 +58,22 @@ void main() {
       if (call.method == 'Clipboard.setData') copied = call.arguments['text'];
       return null;
     });
-    await tester.tap(find.text('複製本機摘要'));
+    await tapText('複製本機摘要');
     await tester.pump();
     await tester.pump();
     expect(copied, contains('近七天參與 0 天'));
     expect(copied, isNot(contains('阿秀')));
     expect(find.textContaining('已複製摘要'), findsOneWidget);
-    await tester.tap(find.text('關閉'));
+    await tapText('關閉');
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.ensureVisible(find.text('設定與管理')); await tester.pump(); await tester.tap(find.text('設定與管理'));
+    await tester.ensureVisible(find.text('設定與管理')); await tester.pump(); await tapText('設定與管理');
     await tester.pump();
     await tester.ensureVisible(find.text('關').last); await tester.pump(); await tester.tap(find.text('關').last);
     await tester.pump();
     await tester.ensureVisible(find.descendant(of: find.byType(FamilyPage), matching: find.text('回首頁'))); await tester.pump(); await tester.tap(find.descendant(of: find.byType(FamilyPage), matching: find.text('回首頁')));
     await waitForText('開啟語音');
-    await tester.tap(find.text('開啟語音'));
+    await tapText('開啟語音');
     await waitForText('再聽一次');
     await tester.pumpWidget(const SizedBox.shrink());
   });
