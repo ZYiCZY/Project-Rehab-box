@@ -235,10 +235,10 @@ class _TeaScene extends StatelessWidget {
         // 杯內茶面：fill 0→杯底附近，1→杯口
         final teaBottom = cupBottom + 96 + fill * 74;
         final targetBottom = cupBottom + 96 + target * 74;
-        return Stack(children: [
+        return Stack(clipBehavior: Clip.none, children: [
           Positioned(left: 0, right: 0, bottom: 0, height: 44, child: Container(color: const Color(0xFFE8D5B8))),
           // 茶杯
-          Positioned(right: cupRight, bottom: cupBottom, child: avatarImage('lib/assets/images/tea_cup.png', width: cupW)),
+          Positioned(right: cupRight, bottom: cupBottom, child: avatarImage('lib/assets/images/tea_cup.png', width: cupW, height: 220)),
           // 茶面（水位）
           if (fill > .01)
             Positioned(
@@ -252,7 +252,7 @@ class _TeaScene extends StatelessWidget {
           // 水流
           if (angle > 25) Positioned.fill(child: CustomPaint(painter: _StreamPainter(angle, cupCx, h - teaBottom - 10))),
           // 茶壺（隨傾斜角轉動）
-          Positioned(left: 26, top: 44, child: Transform.rotate(angle: angle * pi / 180 * .55, alignment: const Alignment(.25, 0), child: avatarImage('lib/assets/images/tea_pot.png', width: 330))),
+          Positioned(left: 26, top: 44, child: Transform.rotate(angle: angle * pi / 180 * .55, alignment: const Alignment(.25, 0), child: avatarImage('lib/assets/images/tea_pot.png', width: 330, height: 250))),
           Positioned(left: 16, bottom: 8, child: Text('傾斜 ${angle.round()}°', style: const TextStyle(fontFamily: 'Noto Sans TC', color: C.muted, fontSize: 22))),
         ]);
       });

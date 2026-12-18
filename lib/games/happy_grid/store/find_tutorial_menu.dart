@@ -245,7 +245,7 @@ class FindTutorialMenu extends StatelessWidget {
                           child: SizedBox(
                             width: 232,
                             child: Text(
-                              '孫子點菜',
+                              '${HubStore.companionLabel}點菜',
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: game.isLargeFont ? 42 : 34,

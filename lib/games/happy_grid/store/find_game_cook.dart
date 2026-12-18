@@ -358,7 +358,7 @@ class _FindGameCookState extends State<FindGameCook> {
                             height: 47,
                             alignment: Alignment.center,
                             child: Text(
-                              '孫子',
+                              HubStore.companionLabel,
                               style: TextStyle(
                                 color: const Color(0xFFFFFDF5) /* color-card */,
                                 fontSize: widget.game.isLargeFont ? 30 : 26,

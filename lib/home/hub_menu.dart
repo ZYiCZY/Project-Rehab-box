@@ -885,7 +885,7 @@ class GamePicker extends StatelessWidget {
                 g.overlays.add('MainMenu');
               }),
               const SizedBox(width: 18),
-              card(context, '數字記憶', '依序點數字', avatarImage('lib/assets/images/icon_number.png', height: 110), () => start('GameNumber')),
+              card(context, '數字記憶', '依序點數字', avatarImage('lib/assets/images/icon_number.png', width: 150, height: 110), () => start('GameNumber')),
               const SizedBox(width: 18),
               card(context, '記憶打地鼠', '先點地鼠，再記位置', const _MoleIcon(), () => start('GameMole')),
               const SizedBox(width: 18),
@@ -895,9 +895,9 @@ class GamePicker extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               card(context, '泡茶', '手部穩定', avatarImage('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
               const SizedBox(width: 22),
-              card(context, '三球呼吸', '慢慢吐氣', avatarImage('lib/assets/images/icon_breath.png', height: 110), () => start('GameBreath'), width: 280),
+              card(context, '三球呼吸', '慢慢吐氣', avatarImage('lib/assets/images/icon_breath.png', width: 150, height: 110), () => start('GameBreath'), width: 280),
               const SizedBox(width: 22),
-              card(context, '吹氣熱氣球', '吹氣收星星', avatarImage('lib/assets/images/icon_balloon.png', height: 110), () => start('GameBalloon'), width: 280),
+              card(context, '吹氣熱氣球', '吹氣收星星', avatarImage('lib/assets/images/icon_balloon.png', width: 150, height: 110), () => start('GameBalloon'), width: 280),
             ]),
           ]),
         ),

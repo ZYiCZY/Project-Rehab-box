@@ -324,7 +324,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                           child: SizedBox(
                             width: 760,
                             child: Text(
-                              '今天煮了 ${widget.game.cookedDishes.length} 道菜，孫子吃得好開心。',
+                              '今天煮了 ${widget.game.cookedDishes.length} 道菜，${HubStore.companionLabel}吃得好開心。',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,

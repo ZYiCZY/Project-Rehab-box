@@ -204,6 +204,26 @@ class _FamilyPageState extends State<FamilyPage> {
               Text('本週 ${days14.sublist(7).fold<int>(0,(a,b)=>a+b)} 次・上週 ${days14.sublist(0,7).fold<int>(0,(a,b)=>a+b)} 次', style: ts(g, 34, w: FontWeight.w900, color: C.accent)),
               Text('最近 14 天 ${days14.where((c) => c > 0).length} 天有訓練・累計 ${HubStore.stamps.length} 天有紀錄', style: ts(g, 20, w: FontWeight.w700)),
               Text(days14.sublist(7).fold<int>(0,(a,b)=>a+b) >= days14.sublist(0,7).fold<int>(0,(a,b)=>a+b) ? '教練一句話：本週節奏穩住或進步，下一輪可以挑戰進階難度。' : '教練一句話：本週次數少一點，先恢復固定節奏再加難度。', style: ts(g, 20)),
+              const SizedBox(height: 10),
+              Text('能力指標（紅黃綠）', style: ts(g, 24, w: FontWeight.w900)),
+              Row(children: [
+                Container(width: 18, height: 18, decoration: const BoxDecoration(color: Color(0xFFD94A3B), shape: BoxShape.circle)),
+                Text(' 紅＝還沒練／要加強  ', style: ts(g, 17, w: FontWeight.w700)),
+                Container(width: 18, height: 18, decoration: const BoxDecoration(color: C.gold, shape: BoxShape.circle)),
+                Text(' 黃＝穩定  ', style: ts(g, 17, w: FontWeight.w700)),
+                Container(width: 18, height: 18, decoration: const BoxDecoration(color: C.good, shape: BoxShape.circle)),
+                Text(' 綠＝進步', style: ts(g, 17, w: FontWeight.w700)),
+              ]),
+              for (final gm in _games) ...[
+                const SizedBox(height: 6),
+                Row(children: [
+                  SizedBox(width: 130, child: Text(gm[1], style: ts(g, 19, w: FontWeight.w700))),
+                  Expanded(child: Container(height: 18, decoration: BoxDecoration(color: HubStore.plays(gm[0]).isEmpty ? const Color(0xFFD94A3B) : HubStore.trend(gm[0]) > 0 ? C.good : HubStore.trend(gm[0]) < 0 ? const Color(0xFFD94A3B) : C.gold, borderRadius: BorderRadius.circular(9)))),
+                  const SizedBox(width: 8),
+                  SizedBox(width: 86, child: Text(HubStore.plays(gm[0]).isEmpty ? '還沒練' : HubStore.trend(gm[0]) > 0 ? '進步' : HubStore.trend(gm[0]) < 0 ? '要加強' : '穩定', style: ts(g, 18, w: FontWeight.w800))),
+                ]),
+              ],
+              const SizedBox(height: 12),
               Text('每天完成幾次練習', style: ts(g, 18, color: C.muted)),
               const SizedBox(height: 8),
               SizedBox(
@@ -328,22 +348,18 @@ class _FamilyPageState extends State<FamilyPage> {
                   g.saveProgress();
                 })),
             const SizedBox(height: 10),
-            Row(children: [
-              Expanded(child: Text('陪練語音', style: ts(g, 24, w: FontWeight.w700))),
-              BigBtn(g, '孫子', primary: !HubStore.isGirlCompanion, width: 96, height: 54, size: 22, onTap: () {
-                setState(() => HubStore.companion = 'boy');
-                HubStore.save();
-                Feel.say(g, '您好！我是孫子，今天我來陪您一起練習喔！');
-              }),
-              const SizedBox(width: 8),
-              BigBtn(g, '孫女', primary: HubStore.isGirlCompanion, width: 96, height: 54, size: 22, onTap: () {
-                setState(() => HubStore.companion = 'girl');
-                HubStore.save();
-                Feel.say(g, '您好！我是孫女，今天我來陪您一起練習喔！');
-              }),
+            Text('陪練角色', style: ts(g, 24, w: FontWeight.w700)),
+            const SizedBox(height: 6),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              for (final (id, label) in [('boy','孫子'),('girl','孫女'),('son','兒子'),('daughter','女兒')])
+                BigBtn(g, label, primary: HubStore.companion == id, width: 88, height: 54, size: 22, onTap: () {
+                  setState(() => HubStore.companion = id);
+                  HubStore.save();
+                  Feel.say(g, '您好！我是$label，今天我來陪您一起練習喔！');
+                }),
             ]),
             const SizedBox(height: 4),
-            Text('選孫子用台灣男聲，選孫女用台灣女聲。', style: ts(g, 16, color: C.muted)),
+            Text('孫子／兒子用台灣男聲，孫女／女兒用台灣女聲（兒子／女兒先用同一套錄音）。', style: ts(g, 16, color: C.muted)),
             const SizedBox(height: 10),
               if (AiHelper.teamMode)
             Row(children: [

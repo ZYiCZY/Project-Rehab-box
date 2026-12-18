@@ -177,7 +177,10 @@ class Talk extends StatelessWidget {
         color: color,
         padding: const EdgeInsets.fromLTRB(14, 8, 22, 8),
         child: Row(children: [
-          (face.isEmpty || face.contains('companion_')) ? Companion(height: 74, cue: _cue) : avatarImage(face, height: 74),
+          Column(mainAxisSize: MainAxisSize.min, children: [
+            (face.isEmpty || face.contains('companion_')) ? Companion(height: 62, cue: _cue) : avatarImage(face, height: 62),
+            if (face.isEmpty || face.contains('companion_')) Text(HubStore.companionLabel, style: ts(g, 16, w: FontWeight.w900, color: C.accent)),
+          ]),
           const SizedBox(width: 12),
           Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: SizedBox(width: 760, child: Text(text, style: ts(g, 26, w: FontWeight.w700))))),
         ]),
