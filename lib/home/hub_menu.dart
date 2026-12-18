@@ -21,7 +21,7 @@ void openGame(MyStoreGame g, String id) {
   g.overlays.add(id);
 }
 
-const gameTitles = {'FindGameEat': '柑仔店找食材', 'GameNumber': '數字記憶', 'GameMole': '節奏打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '三球呼吸', 'GameBalloon': '吹氣熱氣球'};
+const gameTitles = {'FindGameEat': '柑仔店找食材', 'GameNumber': '數字記憶', 'GameMole': '記憶打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '三球呼吸', 'GameBalloon': '吹氣熱氣球'};
 
 class HubMenu extends StatefulWidget {
   final MyStoreGame game;
@@ -450,7 +450,7 @@ class _GridChooser extends StatelessWidget {
               openGame(g, 'GameNumber');
             }),
             const SizedBox(height: 18),
-            BigBtn(g, '節奏打地鼠', width: 440, onTap: () {
+            BigBtn(g, '記憶打地鼠', width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               openGame(g, 'GameMole');
@@ -527,7 +527,8 @@ void showResult(MyStoreGame g, String game, String title, List<List<String>> sta
   ResultData.title = title;
   ResultData.stats = stats;
   ResultData.compare = compare(prev);
-  ResultData.level = resultLevel(prev, ResultData.compare);
+  ResultData.level = (save['mode'] == 'reaction_memory_v1' || save['mode'] == 'puzzle_3_levels_v1')
+      ? 'recorded' : resultLevel(prev, ResultData.compare);
   ResultData.newLetter = HubStore.finish(game, save);
   // 背景請 AI 寫今天回憶短片的開場白和旁白；長者按「看回憶短片」時通常已經好了，沒好就用規則寫的句子
   MemoryStore.prepareToday();
@@ -541,6 +542,7 @@ String coachLine() {
   final praise = switch (ResultData.level) {
     'first' => '第一次玩就完成了，好厲害！',
     'better' => '${ResultData.compare}，有進步喔！',
+    'recorded' => '今天的練習完成了，很棒！',
     _ => '跟上次一樣穩，很棒！',
   };
   if (HubStore.queue.isNotEmpty) return '$praise接下來要${gameTitles[HubStore.queue.first]}，還是今天先到這裡？';
@@ -597,14 +599,17 @@ class _HubResultState extends State<HubResult> {
               const SizedBox(height: 6),
               // 量表（像油錶）：N15 Snyder 2022 長者最容易看懂、也最喜歡的呈現方式
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                ResultGauge(level: ResultData.level),
-                const SizedBox(width: 26),
+                if (ResultData.level != 'recorded') ...[
+                  ResultGauge(level: ResultData.level),
+                  const SizedBox(width: 26),
+                ],
                 Flexible(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                     Text(levelLabel[ResultData.level]!, style: ts(g, 40, w: FontWeight.w900, serif: true, color: ResultData.level == 'better' ? C.good : C.text)),
                     const SizedBox(height: 2),
                     Text(ResultData.compare, style: ts(g, 26, w: FontWeight.w800, color: C.good)),
-                    Text('指針越往右越好，只跟自己比', style: ts(g, 18, color: C.muted)),
+                    if (ResultData.level != 'recorded')
+                      Text('指針越往右越好，只跟自己比', style: ts(g, 18, color: C.muted)),
                   ]),
                 ),
               ]),
@@ -668,7 +673,7 @@ class _HubResultState extends State<HubResult> {
   }
 }
 
-const levelLabel = {'first': '第一次的紀錄', 'same': '跟上次差不多', 'better': '比上次好一點'};
+const levelLabel = {'first': '第一次的紀錄', 'same': '跟上次差不多', 'better': '比上次好一點', 'recorded': '本次練習紀錄'};
 
 /// 半圓量表：左淡、中金、右綠，指針從左邊慢慢轉到今天的位置
 class ResultGauge extends StatelessWidget {
@@ -854,7 +859,7 @@ class GamePicker extends StatelessWidget {
               const SizedBox(width: 18),
               card(context, '數字記憶', '依序點數字', const _NumberIcon(), () => start('GameNumber')),
               const SizedBox(width: 18),
-              card(context, '節奏打地鼠', '跟著節拍打', const _MoleIcon(), () => start('GameMole')),
+              card(context, '記憶打地鼠', '反應＋位置記憶', const _MoleIcon(), () => start('GameMole')),
               const SizedBox(width: 18),
               card(context, '懷舊拼圖', '老照片回憶', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle')),
             ]),

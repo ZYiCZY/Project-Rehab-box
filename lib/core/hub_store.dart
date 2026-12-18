@@ -231,6 +231,8 @@ class HubStore {
     final p = plays(game);
     if (p.length < 2) return 0;
     final a = p[p.length - 2], b = p.last;
+    // 新版反應、記憶與拼圖有不同難度／量測定義；不由兩筆紀錄推論能力改善。
+    if (a['mode'] != b['mode'] || b['mode'] == 'reaction_memory_v1' || b['mode'] == 'puzzle_3_levels_v1') return 0;
     // 難度有變就看難度
     final la = a['lvl'], lb = b['lvl'];
     if (la is num && lb is num && la != lb) return lb > la ? 1 : -1;

@@ -12,6 +12,26 @@ import 'package:mystore/games/puzzle/game_puzzle.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('記憶打地鼠五級參數、記憶正確率門檻', () {
+    expect(List.generate(5, (i) => MoleConfig.at(i + 1).positions), [2, 3, 4, 5, 6]);
+    expect(List.generate(5, (i) => MoleConfig.at(i + 1).displayMs), [4000, 3500, 3000, 2500, 2000]);
+    expect(List.generate(5, (i) => MoleConfig.at(i + 1).kinds), [1, 2, 2, 3, 4]);
+    expect(MoleConfig.decision(3, 4), 1);
+    expect(MoleConfig.decision(2, 4), 0);
+    expect(MoleConfig.decision(1, 4), -1);
+    expect(MoleConfig.at(0).positions, 2);
+    expect(MoleConfig.at(99).positions, 6);
+  });
+  test('拼圖依跨次完成紀錄逐級升級，舊版紀錄不計入', () {
+    expect([for (int i = 1; i <= 3; i++) PuzzleDifficulty.size(i)], [2, 3, 4]);
+    expect(PuzzleDifficulty.nextLevel(1, []), 1);
+    expect(PuzzleDifficulty.nextLevel(1, [{'level': 1}]), 1);
+    expect(PuzzleDifficulty.nextLevel(1, [{'mode': 'puzzle_3_levels_v1', 'level': 1, 'nextLevel': 1}]), 2);
+    expect(PuzzleDifficulty.nextLevel(2, [{'mode': 'puzzle_3_levels_v1', 'level': 1, 'nextLevel': 2}]), 2);
+    expect(PuzzleDifficulty.nextLevel(2, [{'mode': 'puzzle_3_levels_v1', 'level': 2, 'nextLevel': 2}]), 3);
+    expect(PuzzleDifficulty.nextLevel(3, [{'mode': 'puzzle_3_levels_v1', 'level': 3, 'nextLevel': 3}]), 3);
+  });
+
   testWidgets(
     'paused delays wait until resume and disposal cancels pending actions',
     (tester) async {

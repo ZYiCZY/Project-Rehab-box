@@ -14,6 +14,8 @@ class Adaptive {
 
   static int level(String game) => HubStore.level[game] ?? 1;
 
+  static void resetStreak(String game) { _streak.remove(game); }
+
   /// 回傳 1＝升級、-1＝降級、0＝不變
   static int answer(String game, {required bool correct, int maxLevel = 5, int upAfter = 3}) {
     final lv = level(game);

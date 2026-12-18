@@ -59,6 +59,20 @@ final _defaultPhotos = <_Photo>[
 ];
 List<_Photo> _photos = _defaultPhotos;
 
+// 每次活動完成一張照片；同級完成兩次才升級，跨次使用從本機紀錄累計。
+class PuzzleDifficulty {
+  static int size(int level) => level.clamp(1, 3).toInt() + 1;
+  static int nextLevel(int level, List<Map<String, dynamic>> prior) {
+    final lv = level.clamp(1, 3).toInt();
+    if (lv >= 3) return 3;
+    final previous = prior.isEmpty ? null : prior.last;
+    return previous != null &&
+        previous['mode'] == 'puzzle_3_levels_v1' &&
+        previous['level'] == lv &&
+        previous['nextLevel'] == lv ? lv + 1 : lv;
+  }
+}
+
 class GamePuzzle extends StatefulWidget {
   final MyStoreGame game;
   const GamePuzzle({super.key, required this.game});
@@ -75,7 +89,10 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   int moves = 0;
   late final DateTime start;
   final answers = <String>[];
-  int done = 0;
+  int playLevel = 1;
+  DateTime? playStart;
+  int? solvedMs;
+  bool finished = false;
   late final AnimationController anim = AnimationController(vsync: this, duration: const Duration(seconds: 8))..addListener(() => setState(() {}));
 
   // 拼完的獎勵：這張照片有沒有家人錄音
@@ -270,7 +287,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     askAi(best);
   }
 
-  int get n => (HubStore.level['puzzle'] ?? 1) >= 2 ? 3 : 2;
+  int get n => PuzzleDifficulty.size(playLevel);
 
   @override
   void dispose() {
@@ -285,6 +302,9 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
 
   void open(int i) {
     final r = Random();
+    playLevel = (HubStore.level['puzzle'] ?? 1).clamp(1, 3).toInt();
+    playStart = clock.now;
+    solvedMs = null;
     order = List.generate(n * n, (k) => k);
     do {
       order.shuffle(r);
@@ -297,6 +317,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   }
 
   void tapPiece(int pos) {
+    if (phase != 'play' || solvedMs != null || clock.paused) return;
     setState(() {
       if (sel == null) {
         sel = pos;
@@ -311,6 +332,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       }
     });
     if (List.generate(n * n, (k) => k).every((k) => order[k] == k)) {
+      solvedMs = clock.now.difference(playStart!).inMilliseconds;
       clock.wait(const Duration(milliseconds: 500), () {
         if (!mounted) return;
         setState(() => phase = 'alive');
@@ -321,20 +343,33 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   }
 
   void finishPhoto() {
-    done++;
-    
-    if (done >= 2 && (HubStore.level['puzzle'] ?? 1) < 2) HubStore.level['puzzle'] = 2;
-    final sec = clock.now.difference(start).inSeconds;
+    if (finished || phase != 'check' || solvedMs == null) return;
+    finished = true;
+    final next = PuzzleDifficulty.nextLevel(playLevel, HubStore.plays('puzzle'));
+    final sec = solvedMs! ~/ 1000;
+    final sessionSec = clock.now.difference(start).inSeconds;
+    if (next != playLevel) {
+      HubStore.level['puzzle'] = next;
+      HubStore.log.add({'time': DateTime.now().toIso8601String(), 'game': 'puzzle_level', 'from': playLevel, 'to': next});
+    }
     showResult(widget.game, 'puzzle', '照片拼好了！', [
       ['拼好的照片', (aiPh ?? _photos[idx]).name],
-      ['問題來源', aiPh != null ? 'AI 看照片產生' : (demo ? '示範照片' : '一般問題')],
-      ['花的時間', '${sec ~/ 60} 分 ${sec % 60} 秒'],
+      ['本次難度', '第 $playLevel 級・$n×$n'],
+      ['拼圖時間', '${sec ~/ 60} 分 ${sec % 60} 秒'],
       ['交換次數', '$moves 次'],
+      ['下次難度', '第 $next 級・${PuzzleDifficulty.size(next)}×${PuzzleDifficulty.size(next)}'],
       ['聊到的回憶', answers.isEmpty ? '—' : answers.join('、')],
     ], {
+      'mode': 'puzzle_3_levels_v1',
       'sec': sec,
+      'solveMs': solvedMs,
+      'sessionSec': sessionSec,
       'moves': moves,
       'n': n,
+      'lvl': playLevel,
+      'level': playLevel,
+      'nextLevel': next,
+      'questionSource': aiPh != null ? 'ai' : (demo ? 'demo' : 'general'),
       // 驗證用：這張是不是靠停留時間選的、看了幾秒、長者說特不特別
       'byDwell': byDwell,
       'dwellSec': double.parse(bestDwell.toStringAsFixed(1)),
@@ -344,8 +379,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       'told': told, // 長者說給家人聽了幾段
       'familyVoice': familyVoice != null,
     }, (p) {
-      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
-      if (sec < (p['sec'] ?? 9999)) return '比上次快了 ${(p['sec'] as int) - sec} 秒！';
+      if (p == null || p['mode'] != 'puzzle_3_levels_v1') return '新版拼圖完成，留下第一筆紀錄！';
+      if (p['n'] != n) return '這次的拼圖格數不同，慢慢拼就好。';
       return '慢慢拼，聊聊以前的事最重要。';
     });
   }
@@ -372,24 +407,24 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       ]);
     } else if (phase == 'source') {
       body = Column(children: [
-        Text('還沒有家人放的照片', style: ts(g, 36, w: FontWeight.w900)),
+        Text('選擇想看的照片', style: ts(g, 36, w: FontWeight.w900)),
         const SizedBox(height: 10),
-        Text('請家人幫忙放幾張以前的照片，\n下次打開就能直接看。', textAlign: TextAlign.center, style: ts(g, 26)),
+        Text('可以先看示範照片，\n也可以自行加入以前的照片。', textAlign: TextAlign.center, style: ts(g, 26)),
         const SizedBox(height: 24),
         BigBtn(g, '先看示範照片', primary: true, width: 460, onTap: () {
           demo = true;
           startBrowse(_defaultPhotos);
         }),
         const SizedBox(height: 18),
-        BigBtn(g, '家人：放照片', width: 460, onTap: () => setState(() => phase = 'family')),
+        BigBtn(g, '加入自己的照片', width: 460, onTap: () => setState(() => phase = 'family')),
       ]);
     } else if (phase == 'family') {
       body = SizedBox(
         width: 820,
         child: Column(children: [
-          Text('家人設定', style: ts(g, 34, w: FontWeight.w900)),
+          Text('照片設定', style: ts(g, 34, w: FontWeight.w900)),
           const SizedBox(height: 6),
-          Text('幫長者放幾張以前的照片（家人、老家、出遊），最多 20 張。\n照片會縮小後存在這支手機，不會上傳。', textAlign: TextAlign.center, style: ts(g, 22)),
+          Text('可以加入以前的照片（家人、老家、出遊），最多 20 張。\n照片會縮小後存在這支手機，不會上傳。', textAlign: TextAlign.center, style: ts(g, 22)),
           const SizedBox(height: 8),
           SizedBox(
             height: 70,
@@ -426,7 +461,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
             BigBtn(g, '看好了', primary: true, width: 260, onTap: pickByDwell),
           ],
         ]),
-        TextButton(onPressed: () => setState(() => phase = 'family'), child: Text('家人設定', style: ts(g, 20, color: C.muted))),
+        TextButton(onPressed: () => setState(() => phase = 'family'), child: Text('照片設定', style: ts(g, 20, color: C.muted))),
       ]);
     } else if (phase == 'play') {
       const w = 600.0, h = 400.0;
@@ -469,7 +504,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
             ClipRRect(borderRadius: BorderRadius.circular(12), child: _img(ph, width: 250, height: 166)),
             const SizedBox(height: 14),
             Text('交換 $moves 次', style: ts(g, 24, w: FontWeight.w700)),
-            Text('$n×$n・不限時', style: ts(g, 22, color: C.muted)),
+            Text('第 $playLevel 級・$n×$n', style: ts(g, 22, w: FontWeight.w700)),
+            Text('不限時', style: ts(g, 22, color: C.muted)),
           ]),
         ),
       ]);
@@ -581,7 +617,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     }
     return Scene(
       child: Stack(children: [
-        TopBar(g, '懷舊拼圖', clock: clock, onPause: () { Voice.stop(); if (recording) stopTell(save: true); }, howToKey: 'puzzle', howTo: const ['先選一張照片。', '點兩塊，它們就會交換位置，把照片拼回來。', '拼好之後，聊聊這張照片的故事。'], sub: phase == 'play' ? '點兩塊交換位置' : null, onHome: () {
+        TopBar(g, '懷舊拼圖', clock: clock, onPause: () { Voice.stop(); if (recording) stopTell(save: true); }, howToKey: 'puzzle', howTo: const ['先選一張照片。', '點兩塊，它們就會交換位置，把照片拼回來。', '拼好之後，聊聊這張照片的故事。'], sub: phase == 'play' ? '第 $playLevel 級・點兩塊交換' : null, onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),
