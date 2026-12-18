@@ -233,19 +233,14 @@ class _TeaScene extends StatelessWidget {
         final cupW = 250.0, cupRight = 46.0, cupBottom = 26.0;
         final cupCx = w - cupRight - cupW / 2;
         // 杯內茶面：fill 0→杯底附近，1→杯口
-        final teaBottom = cupBottom + 96 + fill * 74;
-        final targetBottom = cupBottom + 96 + target * 74;
+        final teaBottom = cupBottom + 62 + fill * 118; // 側面玻璃杯：茶面在杯內上升
+        final targetBottom = cupBottom + 62 + target * 118;
         return Stack(clipBehavior: Clip.none, children: [
           Positioned(left: 0, right: 0, bottom: 0, height: 44, child: Container(color: const Color(0xFFE8D5B8))),
-          // 茶杯
+          // 杯內茶水（梯形，隨 fill 上升）畫在玻璃杯後面透出來
+          Positioned(left: cupCx - 82, bottom: cupBottom + 52, child: CustomPaint(size: const Size(164, 132), painter: _TeaFillPainter(fill))),
+          // 側面玻璃茶杯
           Positioned(right: cupRight, bottom: cupBottom, child: avatarImage('lib/assets/images/tea_cup.png', width: cupW, height: 220)),
-          // 茶面（水位）
-          if (fill > .01)
-            Positioned(
-              left: cupCx - 78, bottom: teaBottom,
-              child: Container(width: 156, height: 26 + min(8.0, jitter / 14),
-                decoration: BoxDecoration(color: const Color(0xCCB9782F), borderRadius: BorderRadius.all(Radius.elliptical(78, 15)))),
-            ),
           // 目標線
           Positioned(left: cupCx - 96, bottom: targetBottom + 12, child: CustomPaint(size: const Size(192, 4), painter: _DashPainter())),
           Positioned(left: cupCx - 96, bottom: targetBottom + 22, child: Text('倒到這裡 ${(fill*100).round()}%', style: TextStyle(fontFamily: 'Noto Sans TC', color: C.accent, fontSize: 22, fontWeight: FontWeight.w900))),
@@ -279,4 +274,25 @@ class _StreamPainter extends CustomPainter {
   }
   @override
   bool shouldRepaint(covariant CustomPainter o) => true;
+}
+
+class _TeaFillPainter extends CustomPainter {
+  final double fill;
+  _TeaFillPainter(this.fill);
+  @override
+  void paint(Canvas c, Size s) {
+    if (fill <= .01) return;
+    final topY = s.height - fill.clamp(0, 1) * (s.height - 14);
+    final inset = 18 + (1 - fill.clamp(0, 1)) * 22;
+    final path = Path()
+      ..moveTo(inset, topY)
+      ..lineTo(s.width - inset, topY)
+      ..lineTo(s.width - 34, s.height)
+      ..lineTo(34, s.height)
+      ..close();
+    c.drawPath(path, Paint()..color = const Color(0xD9C47A1E));
+    c.drawOval(Rect.fromLTWH(inset, topY - 7, s.width - inset * 2, 14), Paint()..color = const Color(0xFFE8A83E));
+  }
+  @override
+  bool shouldRepaint(covariant _TeaFillPainter o) => o.fill != fill;
 }
