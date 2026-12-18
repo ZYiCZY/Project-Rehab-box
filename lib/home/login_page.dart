@@ -4,7 +4,7 @@
 //
 // 流程：
 // - 一台平板可以給好幾位長者用（長照中心常見）：打開先看到「誰要練習？」，長者點自己的頭像就進去。
-// - 第一次使用由家人或照顧者幫忙設定：怎麼稱呼 → 選頭像 → 系統自動產生 4 碼編號。
+// - 第一次使用可自行設定，也可請家人或照顧者協助：怎麼稱呼 → 選頭像 → 系統自動產生 4 碼編號。
 // - 名字和頭像只存在這台裝置；研究紀錄只用編號對照，不用真名。
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
@@ -141,7 +141,7 @@ class _LoginPageState extends State<LoginPage> {
               ctrl.clear();
               phase = 'name';
             }),
-            child: Text('＋ 新增一位長者（家人或照顧者幫忙）', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
+            child: Text('＋ 新增使用者', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
           ),
           TextButton(
             onPressed: () => canvasDialog(context, SizedBox(width: 640, child: ManageElders(g: g, inDialog: true))).then((_) {
@@ -155,13 +155,13 @@ class _LoginPageState extends State<LoginPage> {
       case 'name':
         body = Column(mainAxisSize: MainAxisSize.min, children: [
           Text('歡迎來到巷口健仔店', style: ts(g, 40, w: FontWeight.w900, serif: true)),
-          Text('第一次使用，請家人或照顧者幫忙設定（1／2）', style: ts(g, 20, color: C.muted)),
+          Text('可自行設定，也可請家人協助（1／2）', style: ts(g, 20, color: C.muted)),
           const SizedBox(height: 10),
           Text('我們要怎麼稱呼您？點一個，或自己輸入', style: ts(g, 28, w: FontWeight.w700)),
           const SizedBox(height: 14),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             // 點一下只是「選」（填進下面的框框），按「下一步」才會往下，比較不會點錯
-            for (final n in ['阿嬤', '阿公', '奶奶', '爺爺'])
+            for (final n in ['阿姨', '叔叔', '阿嬤', '阿公'])
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: BigBtn(g, ctrl.text == n ? '✓ $n' : n, primary: ctrl.text == n, width: 140, onTap: () => setState(() => ctrl.text = n)),
@@ -175,7 +175,7 @@ class _LoginPageState extends State<LoginPage> {
                 controller: ctrl,
                 style: ts(g, 26),
                 textAlign: TextAlign.center,
-                decoration: InputDecoration(hintText: '或輸入：例如 王阿嬤', filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18))),
+                decoration: InputDecoration(hintText: '或輸入暱稱：例如 小林', filled: true, fillColor: C.card, border: OutlineInputBorder(borderRadius: BorderRadius.circular(18))),
                 onChanged: (_) => setState(() {}),
                 onSubmitted: setName,
               ),
