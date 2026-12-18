@@ -191,7 +191,15 @@ class Feel {
     _speakResolved(text, ai: ai);
   }
 
+  // 兒子、女兒尚未有專屬配音；不要借用孫輩音檔或機械朗讀。
+  static bool get companionUsesSubtitlesOnly =>
+      HubStore.companion == 'son' || HubStore.companion == 'daughter';
+
   static void _speakResolved(String text, {bool ai = false}) {
+    if (companionUsesSubtitlesOnly) {
+      _stopNarration();
+      return;
+    }
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     _register();
@@ -215,7 +223,9 @@ class Feel {
   /// 在背景先請 Gemini 唸好（AI 剛寫好句子時呼叫）；已經有內建錄音的句子不用
   static Future<List<int>?> prefetch(String text, {bool ai = true}) {
     final t = text.trim();
-    if (t.isEmpty || AiHelper.key.isEmpty) return Future.value(null);
+    if (companionUsesSubtitlesOnly || t.isEmpty || AiHelper.key.isEmpty) {
+      return Future.value(null);
+    }
     if (clipFor(t, ai: ai) != null) return Future.value(null);
     final k = _ttsKey(t);
     final done = _tts[k];
@@ -231,7 +241,8 @@ class Feel {
     });
   }
 
-  static bool hasTts(String text) => _tts.containsKey(_ttsKey(text.trim()));
+  static bool hasTts(String text) =>
+      !companionUsesSubtitlesOnly && _tts.containsKey(_ttsKey(text.trim()));
 
   static Future<void> _playTts(String text) async {
     final seq = ++_playSeq;
@@ -267,6 +278,10 @@ class Feel {
 
   /// 循序播放內建語音檔（先 await stop 再 play 避免網頁 AbortError，絕不回退到機械音）
   static Future<void> playVoiceClip(String key) async {
+    if (companionUsesSubtitlesOnly) {
+      _stopNarration();
+      return;
+    }
     _register();
     final seq = ++_playSeq;
     _ttsTimer?.cancel();

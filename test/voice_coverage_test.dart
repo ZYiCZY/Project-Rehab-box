@@ -7,6 +7,20 @@ import 'package:mystore/home/memory_short.dart';
 import 'package:mystore/home/recommend.dart';
 
 void main() {
+  test('son and daughter use subtitles without requesting synthesized audio', () async {
+    final previous = HubStore.companion;
+    addTearDown(() => HubStore.companion = previous);
+    for (final companion in ['son', 'daughter', 'boy', 'girl']) {
+      HubStore.companion = companion;
+      final subtitles = companion == 'son' || companion == 'daughter';
+      expect(Feel.companionUsesSubtitlesOnly, subtitles);
+      if (subtitles) {
+        expect(await Feel.prefetch('這一句沒有預錄音檔。'), isNull);
+        expect(Feel.hasTts('這一句沒有預錄音檔。'), isFalse);
+      }
+    }
+  });
+
   test('memory mole prompts never resolve to obsolete rhythm recordings', () {
     for (final line in [
       '第一段・反應：地鼠出現就點牠。',

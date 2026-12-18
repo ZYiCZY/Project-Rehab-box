@@ -266,7 +266,8 @@ class _HubMenuState extends State<HubMenu> {
                 ])),
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  BigBtn(g, g.isReadAloudOn ? '再聽一次' : '開啟語音', width: 172, height: 68, size: 26, onTap: () {
+                  if (!Feel.companionUsesSubtitlesOnly)
+                    BigBtn(g, g.isReadAloudOn ? '再聽一次' : '開啟語音', width: 172, height: 68, size: 26, onTap: () {
                     if (!g.isReadAloudOn) {
                       setState(() => g.isReadAloudOn = true);
                       g.saveProgress();

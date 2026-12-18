@@ -365,7 +365,7 @@ class _FamilyPageState extends State<FamilyPage> {
                 }),
             ]),
             const SizedBox(height: 4),
-            Text('孫子／兒子用台灣男聲，孫女／女兒用台灣女聲（兒子／女兒先用同一套錄音）。', style: ts(g, 16, color: C.muted)),
+            Text('孫子／孫女保留語音；兒子／女兒的陪練台詞先顯示字幕。', style: ts(g, 16, color: C.muted)),
             const SizedBox(height: 10),
               if (AiHelper.teamMode)
             Row(children: [

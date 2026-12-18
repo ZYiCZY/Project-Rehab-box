@@ -237,7 +237,7 @@ class _LoginPageState extends State<LoginPage> {
                 }),
               ]),
           ]),
-          Text('兒子／女兒先用同一套錄音聲線，之後可再錄專屬聲音', style: ts(g, 17, color: C.muted)),
+          Text('兒子／女兒的陪練台詞先顯示字幕，專屬配音尚未錄製', style: ts(g, 17, color: C.muted)),
           const SizedBox(height: 14),
           BigBtn(g, '開始', primary: true, width: 260, height: 68, onTap: goHome),
         ]);

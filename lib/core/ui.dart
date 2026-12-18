@@ -275,7 +275,7 @@ Future<void> showHowTo(BuildContext context, MyStoreGame g, String title, List<S
           ),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          if (g.isReadAloudOn) BigBtn(g, '再聽一次', width: 260, onTap: () => Feel.say(g, spoken)),
+          if (g.isReadAloudOn && !Feel.companionUsesSubtitlesOnly) BigBtn(g, '再聽一次', width: 260, onTap: () => Feel.say(g, spoken)),
           BigBtn(g, '我知道了', primary: true, width: 300, onTap: () {
             Feel.quiet();
             Navigator.of(context).pop();
@@ -357,110 +357,25 @@ Future<void> restDialog(BuildContext context, MyStoreGame game, ActivityClock cl
   }
 }
 
-/// 陪練只在出現或表情改變時做短動作，保留原畫比例，不持續搖晃。
-class Companion extends StatefulWidget {
+/// 半身立繪固定在對話框，只依互動換表情，不平移、旋轉或拉伸。
+class Companion extends StatelessWidget {
   final double height;
   final String cue;
 
   const Companion({super.key, required this.height, this.cue = 'idle'});
 
   @override
-  State<Companion> createState() => _CompanionState();
-}
-
-enum _CompanionMotion { idle, wave, celebrate, comfort, thinking }
-
-class _CompanionState extends State<Companion>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _motion = AnimationController(vsync: this);
-  bool? _reduceMotion;
-
-  static _CompanionMotion _kind(String cue) => switch (cue) {
-    'cheer' || 'celebrate' => _CompanionMotion.celebrate,
-    'hint' || 'thinking' => _CompanionMotion.thinking,
-    'comfort' => _CompanionMotion.comfort,
-    'wave' => _CompanionMotion.wave,
-    _ => _CompanionMotion.idle,
-  };
-
-  void _play() {
-    _motion.duration = switch (_kind(widget.cue)) {
-      _CompanionMotion.idle => const Duration(milliseconds: 1800),
-      _CompanionMotion.wave => const Duration(milliseconds: 820),
-      _CompanionMotion.celebrate => const Duration(milliseconds: 620),
-      _CompanionMotion.comfort => const Duration(milliseconds: 920),
-      _CompanionMotion.thinking => const Duration(milliseconds: 1100),
-    };
-    _motion.forward(from: 0);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (_reduceMotion == reduceMotion) return;
-    _reduceMotion = reduceMotion;
-    if (reduceMotion) {
-      _motion.value = 0;
-    } else {
-      _play();
-    }
-  }
-
-  @override
-  void didUpdateWidget(covariant Companion oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (_reduceMotion != true && _kind(oldWidget.cue) != _kind(widget.cue)) {
-      _play();
-    }
-  }
-
-  @override
-  void dispose() {
-    _motion.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final kind = _kind(widget.cue);
-    final expression = switch (kind) {
-      _CompanionMotion.celebrate => 'celebrate',
-      _CompanionMotion.comfort => 'comfort',
-      _CompanionMotion.thinking => 'thinking',
+    final expression = switch (cue) {
+      'cheer' || 'celebrate' => 'celebrate',
+      'comfort' => 'comfort',
+      'hint' || 'thinking' => 'thinking',
       _ => 'happy',
     };
-    final artwork = avatarImage(
+    return avatarImage(
       HubStore.companionExpr(expression),
-      height: widget.height,
+      height: height,
       semanticLabel: '陪練${HubStore.companionLabel}',
-    );
-    if (_reduceMotion == true) return artwork;
-
-    return AnimatedBuilder(
-      animation: _motion,
-      child: artwork,
-      builder: (_, child) {
-        final t = _motion.value;
-        final blend = Curves.easeInOutSine.transform(
-          t < .5 ? t * 2 : (1 - t) * 2,
-        );
-        final (lift, tilt) = switch (kind) {
-          _CompanionMotion.idle => (.012, 0.0),
-          _CompanionMotion.wave => (.022, .033),
-          _CompanionMotion.celebrate => (.038, -.018),
-          _CompanionMotion.comfort => (.005, -.022),
-          _CompanionMotion.thinking => (.003, .025),
-        };
-        return Transform.translate(
-          offset: Offset(0, -blend * widget.height * lift),
-          child: Transform.rotate(
-            alignment: Alignment.bottomCenter,
-            angle: blend * tilt,
-            child: child,
-          ),
-        );
-      },
     );
   }
 }
