@@ -369,10 +369,43 @@ class _MainMenuState extends State<MainMenu> {
                         ),
 
 
-                        // 怎麼玩按鈕
+                        // 備料挑戰按鈕（9 張選 3 張，入口要明顯，拍影片/問卷用）
                         Positioned(
                           left: 48,
                           top: 339,
+                          child: GestureDetector(
+                            onTap: () {
+                              widget.game.generateNewOrder();
+                              widget.game.overlays.remove('MainMenu');
+                              widget.game.overlays.add('FindGamePrep');
+                            },
+                            child: Container(
+                              width: 404,
+                              height: 76,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFFFDF5),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: const Color(0xFFB84E14), width: 4),
+                                boxShadow: const [BoxShadow(color: Color(0xFF7A5233), offset: Offset(0, 5))],
+                              ),
+                              child: Text(
+                                '備料挑戰（9 選 3）',
+                                style: TextStyle(
+                                  color: const Color(0xFFB84E14),
+                                  fontSize: widget.game.isLargeFont ? 38 : 30,
+                                  fontFamily: 'Noto Sans TC',
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+
+                        // 怎麼玩按鈕
+                        Positioned(
+                          left: 48,
+                          top: 433,
                           child: GestureDetector(
                             onTap: () {
                               widget.game.overlays.remove('MainMenu');

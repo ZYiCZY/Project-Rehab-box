@@ -11,15 +11,22 @@ import 'package:mystore/main_game.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/home/family_page.dart';
 
 // 頭像與稱呼要對得上圖：grandma＝阿嬤、grandpa＝阿公、neighbor（戴帽、紅上衣）＝叔叔
+// 懷舊手繪水彩頭像（50-65 樂齡，年輕一點）：叔叔/阿姨各四張
 const faceOptions = [
-  ('lib/assets/images/grandma_0.png', '阿嬤'),
-  ('lib/assets/images/grandpa_0.png', '阿公'),
-  ('lib/assets/images/neighbor_0.png', '叔叔'),
+  ('lib/assets/images/avatar_2.jpg', '阿姨'),
+  ('lib/assets/images/avatar_1.jpg', '叔叔'),
+  ('lib/assets/images/avatar_4.jpg', '阿姨'),
+  ('lib/assets/images/avatar_3.jpg', '叔叔'),
+  ('lib/assets/images/avatar_6.jpg', '阿姨'),
+  ('lib/assets/images/avatar_5.jpg', '叔叔'),
+  ('lib/assets/images/avatar_8.jpg', '阿姨'),
+  ('lib/assets/images/avatar_7.jpg', '叔叔'),
 ];
-const faces = ['lib/assets/images/grandma_0.png', 'lib/assets/images/grandpa_0.png', 'lib/assets/images/neighbor_0.png'];
+const faces = ['lib/assets/images/avatar_2.jpg', 'lib/assets/images/avatar_1.jpg'];
 const _genericNames = ['阿姨', '叔叔', '阿嬤', '阿公'];
 
 class LoginPage extends StatefulWidget {
@@ -83,7 +90,7 @@ class _LoginPageState extends State<LoginPage> {
     try {
       // 用的是通用稱呼時，稱呼跟著選的頭像走（選阿公的圖就叫阿公，不會圖文不符）；
       // 自己輸入的暱稱則保留不動。
-      if (_genericNames.contains(name)) name = label;
+      // 稱呼以使用者自己選的為準，頭像只是圖片，不覆蓋（選阿姨就叫阿姨）
       await HubStore.addProfile(name, f);
       if (mounted) setState(() => phase = 'done');
     } finally {
@@ -105,7 +112,7 @@ class _LoginPageState extends State<LoginPage> {
           boxShadow: const [BoxShadow(color: C.border, offset: Offset(0, 5))],
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(face, height: 120),
+          avatarImage(face, height: 120),
           FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: ts(g, 30, w: FontWeight.w900))),
           if (sub != null) Text(sub, style: ts(g, 18, color: C.muted)),
         ]),
@@ -201,24 +208,16 @@ class _LoginPageState extends State<LoginPage> {
           Text('$name，選一個頭像', style: ts(g, 38, w: FontWeight.w900, serif: true)),
           Text('之後點這個頭像就能進來（2／2）', style: ts(g, 20, color: C.muted)),
           const SizedBox(height: 18),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+          Wrap(alignment: WrapAlignment.center, spacing: 14, runSpacing: 12, children: [
             for (final (f, label) in faceOptions)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: faceCard(
-                  f,
-                  label,
-                  _genericNames.contains(name) && name != label ? '選這張就叫$label' : (name != label ? name : null),
-                  () => setFace(f, label),
-                ),
-              ),
+              faceCard(f, label, null, () => setFace(f, label), w: 150),
           ]),
           TextButton(onPressed: () => setState(() => phase = 'name'), child: Text('‹ 上一步', style: ts(g, 20, color: C.muted))),
         ]);
         break;
       case 'done':
         body = Column(mainAxisSize: MainAxisSize.min, children: [
-          Image.asset(HubStore.profileFace ?? faces[0], height: 100),
+          avatarImage(HubStore.profileFace ?? faces[0], height: 100),
           Text('${HubStore.profileName}，設定好了！', style: ts(g, 34, w: FontWeight.w900, serif: true)),
           const SizedBox(height: 8),
           Container(
@@ -229,6 +228,11 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: 10),
           Text('選一位陪您練習（點一下聽聽聲音）：', style: ts(g, 22, w: FontWeight.w700)),
           const SizedBox(height: 8),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            avatarImage('lib/assets/images/companion_boy.jpg', height: 84),
+            const SizedBox(width: 70),
+            avatarImage('lib/assets/images/companion_girl.jpg', height: 84),
+          ]),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             BigBtn(g, '孫子（男聲）', primary: !HubStore.isGirlCompanion, width: 220, height: 64, size: 24, onTap: () {
               setState(() => HubStore.companion = 'boy');

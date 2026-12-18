@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/home/recommend.dart';
 import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/ai.dart';
@@ -224,7 +225,7 @@ class _HubMenuState extends State<HubMenu> {
           child: Panel(
             padding: const EdgeInsets.fromLTRB(12, 6, 18, 6),
             child: Row(children: [
-              Image.asset(HubStore.profileFace ?? 'lib/assets/images/grandma_0.png', height: 72),
+              avatarImage(HubStore.profileFace ?? 'lib/assets/images/avatar_2.jpg', height: 72),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -894,7 +895,7 @@ class GamePicker extends StatelessWidget {
           child: Column(children: [
             // 上排四個動腦、下排動手和呼吸
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '巷口柑仔店', '翻牌找食材', Image.asset('lib/assets/images/food_tomato.png'), () {
+              card(context, '巷口柑仔店', '找食材＋備料挑戰', Image.asset('lib/assets/images/food_tomato.png'), () {
                 HubStore.queue = [];
                 g.overlays.clear();
                 g.overlays.add('MainMenu');
