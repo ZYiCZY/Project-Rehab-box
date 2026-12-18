@@ -27,7 +27,9 @@ const _serif = 'Noto Sans TC'; // 原 Noto Serif TC 未內嵌，引擎會另外�
 TextStyle ts(MyStoreGame g, double size, {FontWeight w = FontWeight.w500, Color color = C.text, bool serif = false}) =>
     TextStyle(fontSize: g.isLargeFont ? size * 1.15 : size, fontWeight: w, color: color, fontFamily: serif ? _serif : _sans, fontFamilyFallback: const ['Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei'], height: 1.35);
 
-/// 1000×625 的固定畫布，和原本畫面一樣用 FittedBox 縮放
+/// 1000×625 的固定畫布，和原本畫面一樣用 FittedBox 縮放。
+/// 先扣掉 SafeArea（瀏海／底部手勢條）再加一圈邊距，整個畫布才保證
+/// 完整落在可視範圍內，底部按鈕不會被切掉一半、點不到。
 class Scene extends StatelessWidget {
   final Widget child;
   final String? bg;
@@ -37,16 +39,21 @@ class Scene extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox.expand(
         child: Container(
           color: C.wall,
-          child: FittedBox(
-            fit: BoxFit.contain,
-            child: SizedBox(
-              width: 1000,
-              height: 625,
-              child: Stack(children: [
-                if (bg != null) Positioned.fill(child: Image.asset(bg!, fit: BoxFit.cover)),
-                Positioned.fill(child: Container(color: C.card.withValues(alpha: veil))),
-                Positioned.fill(child: child),
-              ]),
+          child: SafeArea(
+            minimum: const EdgeInsets.all(10),
+            child: Center(
+              child: FittedBox(
+                fit: BoxFit.contain,
+                child: SizedBox(
+                  width: 1000,
+                  height: 625,
+                  child: Stack(children: [
+                    if (bg != null) Positioned.fill(child: Image.asset(bg!, fit: BoxFit.cover)),
+                    Positioned.fill(child: Container(color: C.card.withValues(alpha: veil))),
+                    Positioned.fill(child: child),
+                  ]),
+                ),
+              ),
             ),
           ),
         ),
@@ -165,21 +172,44 @@ class Talk extends StatelessWidget {
 /// 跳出視窗：跟遊戲畫面一起縮放（不會因為手機尺寸不同而爆字）
 Future<void> canvasDialog(BuildContext context, Widget child) => showDialog(
       context: context,
-      builder: (_) => LayoutBuilder(builder: (ctx, c) {
-        // 先用 1000×625 畫布排好，再整塊縮到螢幕大小（跟遊戲畫面一樣），字就不會超出框
-        return FittedBox(child: SizedBox(width: 1000, height: 625, child: Center(child: Material(type: MaterialType.transparency, child: child))));
-      }),
+      builder: (_) => SafeArea(
+        minimum: const EdgeInsets.all(10),
+        child: Center(
+          // 先用 1000×625 畫布排好，再整塊 contain 縮進可視範圍（跟遊戲畫面一樣）；
+          // 內容比畫布高（例如大字體）時在框內捲動，底部按鈕不會被切出畫面外。
+          child: FittedBox(
+            fit: BoxFit.contain,
+            child: SizedBox(
+              width: 1000,
+              height: 625,
+              child: Center(
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960, maxHeight: 585),
+                    child: SingleChildScrollView(shrinkWrap: true, child: child),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
 
 /// 手機直拿時，提醒把手機橫過來
 class LandscapeGuard extends StatelessWidget {
   final Widget child;
   const LandscapeGuard({super.key, required this.child});
-  // 永遠橫式：手機直拿時，把整個畫面轉 90 度，看起來還是橫的，不會跳到直式版面
+  // 永遠橫式：手機直拿時，把整個畫面轉 90 度，看起來還是橫的，不會跳到直式版面。
+  // 明確給子畫面交換過的寬高，旋轉後才剛好填滿、不會超出底部。
   @override
   Widget build(BuildContext context) => LayoutBuilder(builder: (ctx, c) {
-        if (c.maxHeight <= c.maxWidth) return child;
-        return RotatedBox(quarterTurns: 1, child: child);
+        if (!c.maxWidth.isFinite || !c.maxHeight.isFinite || c.maxHeight <= c.maxWidth) return child;
+        return RotatedBox(
+          quarterTurns: 1,
+          child: SizedBox(width: c.maxHeight, height: c.maxWidth, child: child),
+        );
       });
 }
 
@@ -195,28 +225,36 @@ Future<void> showHowTo(BuildContext context, MyStoreGame g, String title, List<S
       padding: const EdgeInsets.fromLTRB(28, 18, 28, 22),
       child: SizedBox(
         width: 760,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
+        height: 520,
+        child: Column(children: [
           Row(children: [
             const Companion(height: 120, cue: 'hint'),
             const SizedBox(width: 16),
-            Text('怎麼玩：$title', style: ts(g, 36, w: FontWeight.w900, serif: true)),
+            Expanded(child: Text('怎麼玩：$title', style: ts(g, 36, w: FontWeight.w900, serif: true))),
           ]),
           const SizedBox(height: 8),
-          for (final e in steps.asMap().entries)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(color: C.accent, shape: BoxShape.circle),
-                  child: Text('${e.key + 1}', style: ts(g, 26, w: FontWeight.w900, color: C.card)),
-                ),
-                const SizedBox(width: 14),
-                Expanded(child: Text(e.value, style: ts(g, 28, w: FontWeight.w700))),
+          // 步驟區自己捲動，下面的按鈕固定在框內底部，不會被推出畫面
+          Expanded(
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                for (final e in steps.asMap().entries)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: const BoxDecoration(color: C.accent, shape: BoxShape.circle),
+                        child: Text('${e.key + 1}', style: ts(g, 26, w: FontWeight.w900, color: C.card)),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(child: Text(e.value, style: ts(g, 28, w: FontWeight.w700))),
+                    ]),
+                  ),
               ]),
             ),
+          ),
           const SizedBox(height: 12),
           Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           if (g.isReadAloudOn) BigBtn(g, '再聽一次', width: 260, onTap: () => Feel.say(g, spoken)),
@@ -274,7 +312,7 @@ class _HowToBtnState extends State<HowToBtn> {
 
 Future<void> restDialog(BuildContext context, MyStoreGame game, ActivityClock clock,
     VoidCallback exit, VoidCallback? onPause,
-    {String resume = '繼續玩', String leave = '結束回首頁', String? note}) async {
+    {String resume = '繼續玩', String leave = '回首頁', String? note}) async {
   if (clock.paused) return;
   clock.pause();
   onPause?.call();

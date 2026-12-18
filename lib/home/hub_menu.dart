@@ -96,7 +96,7 @@ class _HubMenuState extends State<HubMenu> {
   List<(Rect, String)> get _steps {
     final n = HubStore.profileName ?? '';
     return [
-      (_rectOf(_kStart, const Rect.fromLTWH(36, 498, 576, 100)), '$n好！按橘色按鈕，我陪您玩一個活動。'),
+      (_rectOf(_kStart, const Rect.fromLTWH(36, 498, 576, 100)), '$n好！按深色的大按鈕，我陪您玩一個活動。'),
       (_rectOf(_kPick, const Rect.fromLTWH(636, 104, 348, 116)), '想玩別的，按這裡自己選。'),
       (_rectOf(_kRecords, const Rect.fromLTWH(738, 10, 140, 78)), '想看看自己練了幾次，按「我的紀錄」。'),
       (_rectOf(_kHelp, const Rect.fromLTWH(598, 10, 136, 78)), '忘記了就按「怎麼用？」，我再說一次給您聽。'),
@@ -209,7 +209,7 @@ class _HubMenuState extends State<HubMenu> {
     final thumb = MemoryStore.todayPick().first;
     // 減法版首頁（對齊 Figma 數字記憶的風格）：
     // - 背景遮罩加深到 0.65，前景卡片才清楚（Figma 規格：柔化遮罩 70%）
-    // - 全畫面只有「開始練習」是橘色；其他按鈕用淡色次要按鈕
+    // - 全畫面只有開始練習的主按鈕是深色（accent）；其他按鈕用淡色次要按鈕
     // - 遊戲小圖統一米白底、深棕字，不再一個遊戲一個顏色
     // - 右邊兩張卡：自己選遊戲；本週集點＋回憶短片（獎勵直接接在目標上，N13）
     return Scene(
@@ -340,7 +340,7 @@ class _HubMenuState extends State<HubMenu> {
               const SizedBox(height: 10),
               // 回憶短片：今天練習完才能看（獎勵接在練習後面）
               GestureDetector(
-                onTap: practiced ? () => g.overlays.add('MemoryShort') : null,
+                onTap: practiced ? () => g.overlays.add('MemoryShort') : () => Feel.say(g, '今天練習完一個活動，就能看回憶短片喔！'),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(18),
                   child: SizedBox(
@@ -477,7 +477,7 @@ class _BreathChooser extends StatelessWidget {
               openGame(g, 'GameBalloon');
             }),
             const SizedBox(height: 18),
-            BigBtn(g, '三球訓練器', width: 440, onTap: () {
+            BigBtn(g, '三球呼吸', width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               openGame(g, 'GameBreath');
@@ -589,13 +589,17 @@ class _HubResultState extends State<HubResult> {
     final g = widget.game;
     final hasNext = HubStore.queue.isNotEmpty;
     return Scene(
-      child: Center(
+      // 外框留邊距、內容區捲動、底部按鈕固定在框內：按鈕永遠完整看得到、點得到
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(
         child: Panel(
           padding: const EdgeInsets.fromLTRB(36, 22, 36, 26),
           child: SizedBox(
             width: 760,
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Flexible(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            height: 545,
+            child: Column(children: [
+              Expanded(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(ResultData.title, style: ts(g, 38, w: FontWeight.w900, serif: true)),
               const SizedBox(height: 6),
               // 量表（像油錶）：N15 Snyder 2022 長者最容易看懂、也最喜歡的呈現方式
@@ -655,7 +659,7 @@ class _HubResultState extends State<HubResult> {
                   goHub(g);
                 }),
                 const SizedBox(width: 14),
-                BigBtn(g, hasNext ? '繼續' : '再選一個', width: 220, size: 27, onTap: () {
+                BigBtn(g, hasNext ? '下一個活動' : '再選一個活動', width: 220, size: 27, onTap: () {
                   Feel.quiet();
                   openGame(g, hasNext ? HubStore.queue.removeAt(0) : 'GamePicker');
                 }),
@@ -663,12 +667,14 @@ class _HubResultState extends State<HubResult> {
                 BigBtn(g, '看回憶短片', width: 240, size: 27, onTap: () {
                   Feel.quiet();
                   HubStore.queue = [];
+                  // 先回首頁再疊上短片；短片載入中會顯示「準備中」畫面，按下去立刻有反應
                   goHub(g);
                   g.overlays.add('MemoryShort');
                 }),
               ]),
             ]),
           ),
+        ),
         ),
       ),
     );
@@ -773,7 +779,7 @@ class _LettersState extends State<Letters> {
                         const SizedBox(width: 14),
                         BigBtn(g, '下一封 ›', width: 190, height: 66, size: 26, onTap: i + 1 < n ? () => setState(() => i++) : null),
                         const Spacer(),
-                        BigBtn(g, '收起來', primary: true, width: 190, height: 66, size: 26, onTap: close),
+                        BigBtn(g, '回首頁', primary: true, width: 190, height: 66, size: 26, onTap: close),
                       ]),
                     ]),
             ),
@@ -869,7 +875,7 @@ class GamePicker extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               card(context, '泡茶', '手部穩定', Image.asset('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
               const SizedBox(width: 22),
-              card(context, '三球訓練器', '慢慢吐氣', const _MiniSpiro(), () => start('GameBreath'), width: 280),
+              card(context, '三球呼吸', '慢慢吐氣', const _MiniSpiro(), () => start('GameBreath'), width: 280),
               const SizedBox(width: 22),
               card(context, '吹氣熱氣球', '吹氣收星星', const _BalloonIcon(), () => start('GameBalloon'), width: 280),
             ]),

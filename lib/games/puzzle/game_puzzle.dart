@@ -314,12 +314,10 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     Feel.prefetch(aiPh!.story);
   }
 
-  void nextPhoto() {
-    _addDwell();
-    setState(() {
-      view = (view + 1) % _photos.length;
-      seen++;
-    });
+  // 使用者自己點哪張就拼哪張（點照片或「選這張開始」），不靠停留時間自動選。
+  Future<void> pickPhoto(int i) async {
+    view = i;
+    await pickCurrentPhoto();
   }
   double bestDwell = 0;
   bool byDwell = false; // 是不是真的靠停留時間選出來的
@@ -331,7 +329,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     setState(() => choosing = true);
     _addDwell();
     final best = view;
-    bestDwell = dwell[best];
+    // 只記錄選照片前看了多久供分析，不用來決定拼哪張。
+    bestDwell = dwell.fold<double>(0, (a, b) => a + b);
     byDwell = false;
     final requested = goal;
     if (requested > 0) {
@@ -351,7 +350,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       } catch (_) { estimates.clear(); grid=requested+2; }
     }
     if (!mounted) return;
-    Feel.say(widget.game, byDwell ? '這張照片您看了比較久，我們來拼這張' : '我們來拼這張照片');
+    Feel.say(widget.game, '我們來拼這張照片');
     open(best);
     askAi(best);
   }
@@ -423,13 +422,13 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       HubStore.level['puzzle'] = next;
       HubStore.log.add({'time': DateTime.now().toIso8601String(), 'game': 'puzzle_level', 'from': playLevel, 'to': next});
     }
+    // 拼圖時間只算開始拼到拼好（playStart 起算）；總時間另外標明含看照片與聊天，不混在一起。
+    // 成果列維持 4 列，成果頁按鈕（含「看回憶短片」）才不會被擠出 625 畫布按不到。
     showResult(widget.game, 'puzzle', '照片拼好了！', [
-      ['拼好的照片', (aiPh ?? _photos[idx]).name],
-      ['本次難度', '第 $playLevel 級・$n×$n'],
-      ['拼圖時間', '${sec ~/ 60} 分 ${sec % 60} 秒'],
-      ['交換次數', '$moves 次'],
+      ['拼好的照片', '${(aiPh ?? _photos[idx]).name}・第 $playLevel 級 $n×$n'],
+      ['拼圖時間（只算拼圖）', '${sec ~/ 60} 分 ${sec % 60} 秒'],
+      ['總時間（含看照片聊天）', '${sessionSec ~/ 60} 分 ${sessionSec % 60} 秒・交換 $moves 次'],
       if (goal > 0) ['切圖方式', estimates.isEmpty ? '固定網格' : '影像估算'] else ['下次難度', '第 $next 級・${PuzzleDifficulty.size(next)}×${PuzzleDifficulty.size(next)}'],
-      ['聊到的回憶', answers.isEmpty ? '—' : answers.join('、')],
     ], {
       'mode': goal == 0 ? 'puzzle_3_levels_v1' : 'puzzle_preview_v1',
       'targetDifficulty': goal, 'gridScores': estimates,
@@ -521,23 +520,31 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
         ]),
       );
     } else if (phase == 'browse') {
-      final last = view == _photos.length - 1;
+      // 直接選：點照片本身，或按該張下面的「選這張開始」，不用一張一張按下一張。
       body = Column(children: [
-        Wrap(spacing: 12, children: [
+        Text('想拼哪一張？點照片就可以開始', style: ts(g, 30, w: FontWeight.w900)),
+        const SizedBox(height: 8),
+        Wrap(spacing: 12, alignment: WrapAlignment.center, children: [
           for (int i=0;i<4;i++) ChoiceChip(
             label: Text(['循序練習','影像估算・易','影像估算・中','影像估算・難'][i],style: ts(g,20)),
             selected: goal==i, onSelected: choosing ? null : (_) => setState(() => goal=i)),
         ]),
-        const SizedBox(height: 12),
-        ClipRRect(borderRadius: BorderRadius.circular(18), child: _img(_photos[view], width: 450, height: 300)),
         const SizedBox(height: 14),
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          BigBtn(g, last ? '再看一次' : '下一張', width: 260, onTap: choosing ? null : nextPhoto),
-          ...[
-            const SizedBox(width: 20),
-            BigBtn(g, choosing ? '準備中…' : '拼這一張', primary: true, width: 260, onTap: choosing ? null : pickCurrentPhoto),
-          ],
+        Wrap(spacing: 18, runSpacing: 18, alignment: WrapAlignment.center, children: [
+          for (int i = 0; i < _photos.length; i++)
+            SizedBox(width: 296, child: Column(children: [
+              GestureDetector(
+                onTap: choosing ? null : () => pickPhoto(i),
+                child: ClipRRect(borderRadius: BorderRadius.circular(16), child: _img(_photos[i], width: 296, height: 186)),
+              ),
+              const SizedBox(height: 8),
+              Text(_photos[i].name, maxLines: 1, style: ts(g, 22, w: FontWeight.w800)),
+              const SizedBox(height: 6),
+              BigBtn(g, choosing && view == i ? '準備中…' : '選這張開始', primary: true, width: 296, height: 64, size: 26,
+                  onTap: choosing ? null : () => pickPhoto(i)),
+            ])),
         ]),
+        const SizedBox(height: 10),
         TextButton(onPressed: choosing ? null : () => setState(() => phase = 'family'), child: Text('照片設定', style: ts(g, 20, color: C.muted))),
       ]);
     } else if (phase == 'play') {
@@ -698,7 +705,9 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
           HubStore.queue = [];
           goHub(g);
         }),
-        Positioned(left: 24, right: 24, top: 100, bottom: 10, child: Align(alignment: Alignment.topCenter, child: body)),
+        // 內容太高時可捲動，底部留白，確保最下面的按鈕完整在 625 畫布內、不被切掉。
+        Positioned(left: 24, right: 24, top: 96, bottom: 12,
+            child: SingleChildScrollView(padding: const EdgeInsets.only(bottom: 28), child: Align(alignment: Alignment.topCenter, child: body))),
       ]),
     );
   }

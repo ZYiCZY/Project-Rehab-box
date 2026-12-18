@@ -300,7 +300,9 @@ class _FamilyPageState extends State<FamilyPage> {
           const SizedBox(width: 8),
           BigBtn(g, '關', primary: !on, width: 90, height: 54, size: 22, onTap: () => set(false)),
         ]);
-    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    // 內容比可用高度高時（大字體／AI 按鈕出現）整頁捲動，底部按鈕不會被切掉
+    return SingleChildScrollView(
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Expanded(child: ManageElders(g: g, onChanged: () => setState(() {}))),
       const SizedBox(width: 16),
       SizedBox(
@@ -349,7 +351,8 @@ class _FamilyPageState extends State<FamilyPage> {
           ]),
         ),
       ),
-    ]);
+      ]),
+    );
   }
 }
 

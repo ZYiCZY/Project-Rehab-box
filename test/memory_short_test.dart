@@ -47,7 +47,8 @@ void main() {
     await tester.pump();
     expect(find.text('繼續 ▶'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    await tester.tap(find.text('收起來'));
+    expect(find.text('回首頁').hitTestable(), findsOneWidget);
+    await tester.tap(find.text('回首頁'));
     await tester.pumpWidget(const SizedBox.shrink());
   });
 

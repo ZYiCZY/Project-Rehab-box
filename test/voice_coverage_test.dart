@@ -7,11 +7,23 @@ import 'package:mystore/home/memory_short.dart';
 import 'package:mystore/home/recommend.dart';
 
 void main() {
-  test('all built-in spoken lines resolve to existing boy and girl voice mp3 files', () {
+  test('memory mole prompts never resolve to obsolete rhythm recordings', () {
+    for (final line in [
+      '第一段・反應：地鼠出現就點牠。',
+      '第二段・記憶：記住地鼠在哪幾個洞，躲起來後點記住的洞。',
+      '點剛才有地鼠的 2 個洞。',
+      '反應點中 1／2 隻，另一隻跑掉了，沒關係。',
+      '第 1 回，先聽節拍',
+      '洞口先露出帽子，就準備好。',
+    ]) {
+      expect(Feel.resolveClip(line), isNull, reason: 'Must not play obsolete recording: $line');
+    }
+  });
+
+  test('all supported prerecorded lines resolve to existing boy and girl voice mp3 files', () {
     const howTos = <List<String>>[
       grocerySteps,
       ['先看清楚每個數字的位置。', '從 1 開始，照順序點數字。', '點錯時會再顯示一次，慢慢看就好。'],
-      ['先聽「咚、咚」的鼓聲，跟著數 4 拍。', '洞口先露出帽子，就準備好。', '「咚」一聲地鼠冒出來，就點牠！'],
       ['把手機橫拿，像拿茶壺一樣。', '慢慢往前傾斜，把茶倒到杯子上的那條線。', '倒到線就把手機轉回來。手越穩，茶面越平。'],
       ['先選一張照片。', '點兩塊，它們就會交換位置，把照片拼回來。', '拼好之後，聊聊這張照片的故事。'],
       ['噘起嘴，對著手機下方的麥克風。', '慢慢、長長地吐氣，球就會升起來。', '照畫面的提示吸氣、吐氣，一關一關練。'],
@@ -63,13 +75,6 @@ void main() {
       '這一回合全對！',
       '這一回合完成了！',
       for (var n = 1; n <= 9; n++) '要找的是$n，再偷看一眼',
-      // Mole
-      for (var r = 1; r <= 4; r++) '第 $r 回，先聽節拍',
-      '這一回打到 3／4 隻，好厲害！',
-      '這一回打到 4／4 隻，好厲害！ 下一回節拍快一點囉！',
-      '打到 2／4 隻，很不錯！',
-      '打到 1／4 隻，沒關係，慢慢來。',
-      '打到 1／4 隻，沒關係，慢慢來。 下一回我們放慢一點。',
       // Balloon
       '開始囉，慢慢吐氣讓熱氣球飛起來',
       // Puzzle

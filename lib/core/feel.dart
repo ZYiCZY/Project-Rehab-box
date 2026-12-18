@@ -9,12 +9,35 @@ import 'package:mystore/main_game.dart';
 import 'package:mystore/core/device_input.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ai.dart';
+import 'package:mystore/core/voice.dart';
 import 'package:flutter/foundation.dart';
 import 'dart:convert';
 
 class Feel {
   static AudioPlayer? _voicePlayer;
   static int _playSeq = 0;
+  static int _playingSeq = 0; // 目前真的在播的那一句（播完事件只關掉它自己，不誤關下一句）
+  static Timer? _ttsTimer;
+
+  /// 現在有沒有在唸（內建錄音／AI 語音／瀏覽器 TTS 都算；等 AI 語音生成時也算，
+  /// 這樣「停止」按鈕在等待期間也能按）。UI 可用 ValueListenableBuilder 顯示
+  /// 說話中指示，點按呼叫 Feel.quiet() 停止。瀏覽器 TTS 沒有播完通知，
+  /// 那條路徑用字數估時間自動熄滅，可能比實際早／晚一點。
+  static final isSpeaking = ValueNotifier<bool>(false);
+
+  static AudioPlayer _player() {
+    if (_voicePlayer == null) {
+      _voicePlayer = AudioPlayer()..audioCache = AudioCache(prefix: '');
+      _voicePlayer!.onPlayerComplete.listen((_) {
+        if (_playingSeq == _playSeq) isSpeaking.value = false;
+      });
+    }
+    return _voicePlayer!;
+  }
+
+  /// 讓家人錄音（Voice.play）開始前先停掉旁白，避免兩個播放器同時出聲。
+  /// 只註冊一次；旁白能播就代表 Feel 已被用過，所以註冊一定來得及。
+  static void _register() => Voice.onPlayStart ??= _stopNarration;
 
   static const _clips = <String, String>{
     '誰要練習呢？點自己的頭像': 'who',
@@ -75,14 +98,16 @@ class Feel {
     // 1. 優先比對全部 7 款遊戲的「怎麼玩？」（避免被「我記好了」「打到」「完成」等短字串攔截）
     if (text.contains('翻開兩張相同的食材')) return 'howto_grocery';
     if (text.contains('先看清楚每個數字的位置')) return 'howto_number';
-    if (text.contains('洞口先露出帽子')) return 'howto_mole';
+    // 記憶打地鼠的「怎麼玩」已改版，舊 howto_mole 錄音講的是舊玩法，不再對應，改逐字唸新台詞
     if (text.contains('把手機橫拿，像拿茶壺一樣')) return 'howto_tea';
     if (text.contains('點兩塊，它們就會交換位置')) return 'howto_puzzle';
     if (text.contains('噘起嘴，對著手機下方的麥克風')) return 'howto_breath';
     if (text.contains('對著手機麥克風吐氣，熱氣球就往上飛')) return 'howto_balloon';
 
-    // 2. 首頁教學第 1 步
+    // 2. 首頁教學第 1 步（橘色按鈕／深色的大按鈕兩種說法都播同一段 tut1）
     if (text.endsWith('按橘色按鈕，我陪您玩一個活動。')) return 'tut1';
+    if (text.endsWith('按深色的大按鈕，我陪您玩一個活動。')) return 'tut1';
+    if (text.contains('深色的大按鈕')) return 'tut1';
 
     // 3. 首頁 7 款活動邀請
     if (text.contains('陪我去柑仔店')) return 'invite_store';
@@ -116,15 +141,10 @@ class Feel {
     final findMatch = RegExp(r'^要找的是([1-9])，再偷看一眼$').firstMatch(text);
     if (findMatch != null) return 'num_find_${findMatch.group(1)}';
 
-    // 6. 節奏打地鼠（回合與講評）
-    final moleRound = RegExp(r'^第\s*([1-4])\s*回，先聽節拍$').firstMatch(text);
-    if (moleRound != null) return 'mole_round_${moleRound.group(1)}';
-    if (text.contains('先聽節拍')) return 'mole_beat';
-    if (text.contains('下一回節拍快一點')) return 'mole_great_faster';
-    if (text.contains('下一回我們放慢一點')) return 'mole_slow_down';
-    if (text.contains('這一回打到') && text.contains('好厲害')) return 'mole_great';
-    if (text.contains('打到') && text.contains('很不錯')) return 'mole_ok';
-    if (text.contains('打到') && text.contains('慢慢來')) return 'mole_slow';
+    // 6. 記憶打地鼠：新版台詞（先練反應／記住地鼠在哪幾個洞／點剛才有地鼠的洞／
+    //    反應點中 x 隻、記住位置 y 個）沒有對應的預錄音，舊 mole_* 錄音講的是
+    //    舊玩法的節拍台詞，故意不對應，讓它逐字唸新台詞（AI 語音／瀏覽器 TTS），
+    //    字幕和聲音才會一致。等新台詞錄好再在這裡加回對應。
 
     // 7. 成果頁講評（coachLine）
     if (text.contains('接下來要')) return 'result_next';
@@ -151,7 +171,12 @@ class Feel {
 
   /// 一般題目與陪練提示：依「幫我唸出題目」開關決定是否發聲
   static void say(MyStoreGame g, String text) {
-    if (!g.isReadAloudOn) return;
+    // 新的一句（或換頁後的第一句）出現時，上一頁的聲音不該跟過來：
+    // 就算這句因為關閉朗讀而不唸，也先把上一句停掉。
+    if (!g.isReadAloudOn) {
+      quiet();
+      return;
+    }
     _speakResolved(text);
   }
 
@@ -159,13 +184,18 @@ class Feel {
   /// [ai] 為 true 表示這句是 AI 寫的：只接受「一字不差」的內建錄音，否則用 Gemini 真人語音，
   /// 不用關鍵字去套「意思接近」的錄音（避免字幕和聲音講的不一樣）。
   static void sayAlways(MyStoreGame g, String text, {bool ai = false}) {
-    if (!g.isSoundOn) return;
+    if (!g.isSoundOn) {
+      quiet(); // 聲音關了就安靜，包含上一句還沒唸完的
+      return;
+    }
     _speakResolved(text, ai: ai);
   }
 
   static void _speakResolved(String text, {bool ai = false}) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
+    _register();
+    unawaited(Voice.stop()); // 家人錄音和旁白不能同時出聲，新旁白先停錄音
     final key = clipFor(trimmed, ai: ai);
     if (key != null) {
       unawaited(playVoiceClip(key));
@@ -205,49 +235,74 @@ class Feel {
 
   static Future<void> _playTts(String text) async {
     final seq = ++_playSeq;
+    _ttsTimer?.cancel();
+    isSpeaking.value = true;
     DeviceInput.stopSpeak();
     try {
       await _voicePlayer?.stop();
     } catch (_) {}
+    if (seq != _playSeq) return;
     // AI 語音最多等 2.5 秒；等不到就立刻用瀏覽器 zh-TW 語音唸（不再靜默等），
     // 背景生成好的版本會進快取，下次同一句直接播真人聲。
     final wav = await prefetch(text, ai: true).timeout(const Duration(milliseconds: 2500), onTimeout: () => null);
     if (seq != _playSeq) return;
     if (wav == null) {
       DeviceInput.speak(text, female: HubStore.isGirlCompanion);
+      // 瀏覽器／App TTS 沒有播完通知，用字數估時間熄掉說話中指示（約每字 0.3 秒）
+      _ttsTimer = Timer(Duration(milliseconds: (1200 + text.length * 300).clamp(1500, 30000).toInt()), () {
+        if (seq == _playSeq) isSpeaking.value = false;
+      });
       return;
     }
     try {
-      _voicePlayer ??= AudioPlayer()..audioCache = AudioCache(prefix: '');
       final src = kIsWeb ? UrlSource('data:audio/wav;base64,${base64Encode(wav)}') : BytesSource(Uint8List.fromList(wav), mimeType: 'audio/wav');
-      await _voicePlayer!.play(src);
-      if (seq == _playSeq) await _voicePlayer!.setPlaybackRate(1.15);
-    } catch (_) {}
+      await _player().play(src);
+      if (seq != _playSeq) return; // 已被下一句／quiet 取代，下一句會自己處理播放器
+      _playingSeq = seq;
+      await _player().setPlaybackRate(1.15);
+    } catch (_) {
+      if (seq == _playSeq) isSpeaking.value = false;
+    }
   }
 
   /// 循序播放內建語音檔（先 await stop 再 play 避免網頁 AbortError，絕不回退到機械音）
   static Future<void> playVoiceClip(String key) async {
+    _register();
     final seq = ++_playSeq;
-    DeviceInput.stopSpeak();
+    _ttsTimer?.cancel();
+    isSpeaking.value = true;
+    DeviceInput.stopSpeak(); // 先停瀏覽器／App TTS，避免和錄音重疊
+    unawaited(Voice.stop()); // 家人錄音也停
     final gender = HubStore.isGirlCompanion ? 'girl' : 'boy';
     try {
-      _voicePlayer ??= AudioPlayer()..audioCache = AudioCache(prefix: '');
-      await _voicePlayer!.stop();
+      await _player().stop(); // 先停上一段錄音（同一個播放器，不會兩段一起播）
+      if (seq != _playSeq) return; // 等待期間已被下一句／quiet 取代
+      await _player().play(AssetSource('lib/assets/audio/voice/$gender/$key.mp3'));
       if (seq != _playSeq) return;
-      await _voicePlayer!.play(AssetSource('lib/assets/audio/voice/$gender/$key.mp3'));
-      if (seq == _playSeq) await _voicePlayer!.setPlaybackRate(1.15);
-    } catch (_) {}
+      _playingSeq = seq;
+      await _player().setPlaybackRate(1.15);
+    } catch (_) {
+      if (seq == _playSeq) isSpeaking.value = false;
+    }
   }
 
-  static void _stopClip() {
-    _playSeq++;
+  /// 只停旁白本身（錄音播放器＋TTS），不碰家人錄音；Voice.play 開始前呼叫這個。
+  static void _stopNarration() {
+    _playSeq++; // 讓還在等 AI 語音／等 stop 的舊句子作廢，不會事後自己播出來
+    _ttsTimer?.cancel();
+    isSpeaking.value = false;
+    DeviceInput.stopSpeak();
     try {
       _voicePlayer?.stop().catchError((_) {});
     } catch (_) {}
   }
 
+  /// 全部安靜：旁白錄音、AI 語音、瀏覽器／App TTS、家人錄音都停。
+  /// 背景音樂不在這裡停（回憶短片自己用 Voice.stopMusic 控制，音樂本來就墊在旁白下）。
+  /// 換頁、開始遊戲、按「我知道了」時呼叫。
   static void quiet() {
-    _stopClip();
-    DeviceInput.stopSpeak();
+    _register();
+    _stopNarration();
+    unawaited(Voice.stop());
   }
 }

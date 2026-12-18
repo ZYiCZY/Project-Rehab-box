@@ -66,7 +66,7 @@ class _GameBalloonState extends State<GameBalloon> {
     connecting = false;
     if (!mounted) { DeviceInput.stopMic(); return; }
     if (clock.paused) DeviceInput.pauseMic(true);
-    say = mic ? '開始囉！慢慢吐氣讓熱氣球飛起來～' : '這台裝置拿不到麥克風，先用「按住＝吐氣」按鈕玩。';
+    say = mic ? '開始囉！慢慢吐氣讓熱氣球飛起來～' : '這台裝置拿不到麥克風，先用「按住＝吐氣」按鈕玩。秒數會標示為替代操作估計，不是麥克風量測。';
     Feel.say(widget.game, '開始囉，慢慢吐氣讓熱氣球飛起來');
     phase = 'play';
     startLevel = lv;
@@ -135,18 +135,21 @@ class _GameBalloonState extends State<GameBalloon> {
     final b = double.parse(best.toStringAsFixed(1));
     showResult(widget.game, 'balloon', '熱氣球回家了！', [
       ['收集星星', '$got／$seen 顆'],
-      ['最長一口氣', '$b 秒'],
+      ['最長一口氣', mic ? '$b 秒' : '$b 秒（替代操作估計）'],
       ['難度', startLevel == lv ? '第 $lv 級' : '第 $startLevel → $lv 級'],
-      ['操作方式', mic ? '麥克風' : '按鈕'],
+      ['操作方式', mic ? '麥克風' : '按鈕（替代操作估計）'],
     ], {
       'got': got,
       'best': b,
-      'level': lv
+      'level': lv,
+      'mic': mic,
+      'estimated': !mic
     }, (p) {
-      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
-      if (got > (p['got'] as int? ?? 0)) return '比上次多收集了 ${got - (p['got'] as int)} 顆星星！';
-      if (b > (p['best'] as num? ?? 0)) return '一口氣比上次長了 ${(b - (p['best'] as num)).toStringAsFixed(1)} 秒！';
-      return '跟上次差不多，每次練習都算數！';
+      final note = mic ? '' : '（替代操作估計，不是麥克風量測）';
+      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！$note';
+      if (got > (p['got'] as int? ?? 0)) return '比上次多收集了 ${got - (p['got'] as int)} 顆星星！$note';
+      if (b > (p['best'] as num? ?? 0)) return '一口氣比上次長了 ${(b - (p['best'] as num)).toStringAsFixed(1)} 秒！$note';
+      return '跟上次差不多，每次練習都算數！$note';
     });
   }
 
@@ -196,7 +199,7 @@ class _GameBalloonState extends State<GameBalloon> {
               ),
             ),
           ),
-        if (phase != 'intro') Positioned(left: 24, right: 300, bottom: 14, child: Talk(g, say, face: 'lib/assets/images/grandma_1.png')),
+        if (phase != 'intro') Positioned(left: 24, right: 300, bottom: 20, child: Talk(g, say, face: HubStore.companionAsset(1))),
       ]),
     );
   }

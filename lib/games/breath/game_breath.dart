@@ -1,6 +1,6 @@
 // 【負責人：陳佳彤】
 // 新增：三球呼吸（老師 10/1：手機版吐氣訓練，第一、二、三條依序升起）
-// 關卡照三球訓練器（Respiron）的使用說明：第 1 顆到頂 → 第 2 顆半高 → 第 2 顆到頂 → 第 3 顆到頂
+// 關卡照三球呼吸（Respiron 式三球裝置）的使用說明：第 1 顆到頂 → 第 2 顆半高 → 第 2 顆到頂 → 第 3 顆到頂
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
@@ -56,7 +56,7 @@ class _GameBreathState extends State<GameBreath> {
     connecting = false;
     if (!mounted) { DeviceInput.stopMic(); return; }
     if (clock.paused) DeviceInput.pauseMic(true);
-    say = mic ? '先慢慢吸氣，看到「吐氣」再噘嘴慢慢吐～' : '這台裝置拿不到麥克風，先用下面的「按住＝吐氣」按鈕體驗。';
+    say = mic ? '先慢慢吸氣，看到「吐氣」再噘嘴慢慢吐～' : '這台裝置拿不到麥克風，先用下面的「按住＝吐氣」按鈕體驗。秒數會標示為替代操作估計，不是麥克風量測。';
     phase = 'in';
     phaseT = 0;
     last = clock.now;
@@ -96,7 +96,7 @@ class _GameBreathState extends State<GameBreath> {
         best = max(best, exh);
         final ok = hold >= 3;
         if (ok) done++;
-        say = ok ? '做到了！這次吐氣 ${exh.toStringAsFixed(1)} 秒' : '吐了 ${exh.toStringAsFixed(1)} 秒，下次再慢一點、長一點';
+        say = (ok ? '做到了！這次吐氣 ${exh.toStringAsFixed(1)} 秒' : '吐了 ${exh.toStringAsFixed(1)} 秒，下次再慢一點、長一點') + (mic ? '' : '（替代操作估計）');
         if (ok && done % 2 == 0 && lv < 3) {
           lv++;
           HubStore.level['breath'] = lv + 1;
@@ -119,18 +119,20 @@ class _GameBreathState extends State<GameBreath> {
     final b = double.parse(best.toStringAsFixed(1));
     showResult(widget.game, 'breath', '呼吸練習完成！', [
       ['完成次數', '$done／$reps 次'],
-      ['最長吐氣', '$b 秒'],
+      ['最長吐氣', mic ? '$b 秒' : '$b 秒（替代操作估計）'],
       ['到達關卡', '第 ${lv + 1} 關'],
-      ['操作方式', mic ? '麥克風' : '按鈕'],
+      ['操作方式', mic ? '麥克風' : '按鈕（替代操作估計）'],
     ], {
       'best': b,
       'lv': lv + 1,
-      'mic': mic
+      'mic': mic,
+      'estimated': !mic
     }, (p) {
-      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
+      final note = mic ? '' : '（替代操作估計，不是麥克風量測）';
+      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！$note';
       final pb = (p['best'] as num).toDouble();
-      if (b > pb) return '比上次多吐了 ${(b - pb).toStringAsFixed(1)} 秒！';
-      return '跟上次差不多，每次練習都算數！';
+      if (b > pb) return '比上次多吐了 ${(b - pb).toStringAsFixed(1)} 秒！$note';
+      return '跟上次差不多，每次練習都算數！$note';
     });
   }
 
@@ -218,7 +220,7 @@ class _GameBreathState extends State<GameBreath> {
             ]),
           ),
         ),
-        Positioned(left: 24, right: 24, bottom: 14, child: Talk(g, say, face: 'lib/assets/images/grandma_1.png')),
+        Positioned(left: 24, right: 24, bottom: 20, child: Talk(g, say, face: HubStore.companionAsset(1))),
       ]),
     );
   }

@@ -19,6 +19,9 @@ class Voice {
 
   /// 開始錄音；沒有麥克風權限回傳 false
   static Future<bool> startRecord() async {
+    // 開始錄音前先安靜，避免旁白／上一段錄音被錄進去或跟錄音重疊
+    onPlayStart?.call();
+    await stop();
     try {
       _rec ??= AudioRecorder();
       if (!await _rec!.hasPermission()) return false;
@@ -58,6 +61,26 @@ class Voice {
 
   // ===== 播家人錄音 =====
   static AudioPlayer? _voice;
+  static int _playSeq = 0;
+  static int _playingSeq = 0;
+
+  /// 現在有沒有在播家人錄音。UI 可用 ValueListenableBuilder 顯示指示，
+  /// 點按呼叫 Voice.stop()（或 Feel.quiet()，那個會連旁白一起停）。
+  static final isSpeaking = ValueNotifier<bool>(false);
+
+  /// 家人錄音開始播之前要先停掉的東西（Feel 註冊進來停旁白＋TTS），
+  /// 避免家人錄音和旁白兩個播放器同時出聲。Feel.quiet() 則反過來停這裡。
+  static void Function()? onPlayStart;
+
+  static AudioPlayer _player() {
+    if (_voice == null) {
+      _voice = AudioPlayer();
+      _voice!.onPlayerComplete.listen((_) {
+        if (_playingSeq == _playSeq) isSpeaking.value = false;
+      });
+    }
+    return _voice!;
+  }
 
   static Source _src(Map<String, String> v) {
     // 網頁版用 data 網址最穩；App 版直接給位元組
@@ -67,22 +90,32 @@ class Voice {
 
   /// 播一段錄音，回傳長度（拿不到就 null）
   static Future<Duration?> play(Map<String, String> v) async {
+    final seq = ++_playSeq;
+    onPlayStart?.call(); // 先停旁白／TTS，不要和家人錄音重疊
+    isSpeaking.value = true;
     try {
-      _voice ??= AudioPlayer();
-      await _voice!.stop();
-      await _voice!.setSource(_src(v));
+      await _player().stop(); // 同一個播放器先停上一段，不會兩段錄音一起播
+      if (seq != _playSeq) return null; // 已被下一段／stop 取代
+      await _player().setSource(_src(v));
+      if (seq != _playSeq) return null;
       Duration? d;
       try {
-        d = await _voice!.getDuration().timeout(const Duration(seconds: 2));
+        d = await _player().getDuration().timeout(const Duration(seconds: 2));
       } catch (_) {}
-      await _voice!.resume();
+      if (seq != _playSeq) return null; // 等長度期間被停掉就不要自己播出來
+      await _player().resume();
+      if (seq != _playSeq) return null;
+      _playingSeq = seq;
       return d;
     } catch (_) {
+      if (seq == _playSeq) isSpeaking.value = false;
       return null;
     }
   }
 
   static Future<void> stop() async {
+    _playSeq++; // 讓還在載入的 play() 作廢，停了就不會事後自己播出來
+    isSpeaking.value = false;
     try {
       await _voice?.stop();
     } catch (_) {}
@@ -90,13 +123,16 @@ class Voice {
 
   // ===== 背景音樂 =====
   static AudioPlayer? _music;
+  static bool _musicOn = false;
   static const musicAsset = 'lib/assets/audio/short_music.mp3';
 
   static Future<void> startMusic({double volume = .2}) async {
+    _musicOn = true;
     try {
       _music ??= AudioPlayer()..audioCache = AudioCache(prefix: '');
       await _music!.setReleaseMode(ReleaseMode.loop);
       await _music!.setVolume(volume);
+      // 同一個播放器 play 會換掉舊的，不會兩首音樂疊在一起
       await _music!.play(AssetSource(musicAsset), volume: volume);
     } catch (_) {}
   }
@@ -115,12 +151,14 @@ class Voice {
   }
 
   static Future<void> resumeMusic() async {
+    if (!_musicOn) return; // 已 stopMusic 的音樂不要被 resume 叫回來
     try {
       await _music?.resume();
     } catch (_) {}
   }
 
   static Future<void> stopMusic() async {
+    _musicOn = false;
     try {
       await _music?.stop();
     } catch (_) {}

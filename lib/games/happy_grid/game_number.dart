@@ -272,7 +272,7 @@ class _GameNumberState extends State<GameNumber> {
         top: 108,
         child: Container(
           width: 300,
-          height: 492,
+          height: 484, // 108+484=592，底部留白不貼 625 邊
           padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
           decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(28), border: Border.all(color: _border, width: 3)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -361,10 +361,10 @@ class _GameNumberState extends State<GameNumber> {
     final bd = bannerKind == 'ok' ? _success : (bannerKind == 'warn' ? _hint : _border);
     return Positioned(
       left: 352,
-      top: 486,
+      top: 478, // 478+122=600，完整在 625 畫布內
       child: Container(
         width: 580,
-        height: 123,
+        height: 122,
         padding: const EdgeInsets.fromLTRB(14, 8, 18, 8),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(28), border: Border.all(color: bd, width: 3)),
         child: Row(children: [
@@ -384,10 +384,10 @@ class _GameNumberState extends State<GameNumber> {
         : (lastLevelChange < 0 ? '調整 ↓ $nextDesc' : '維持 $nextDesc');
     return Positioned(
       left: 250,
-      top: 96,
+      top: 88, // 88+504=592，底部按鈕完整在 625 畫布內
       child: Container(
         width: 500,
-        height: 520,
+        height: 504,
         padding: const EdgeInsets.fromLTRB(26, 18, 26, 22),
         decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(28), border: Border.all(color: _border, width: 3)),
         child: Column(children: [
@@ -420,10 +420,10 @@ class _GameNumberState extends State<GameNumber> {
 
   Widget introCard() => Positioned(
         left: 220,
-        top: 100,
+        top: 92,
         child: Container(
           width: 560,
-          height: 480,
+          height: 472, // 92+472=564，開始按鈕不貼底
           padding: const EdgeInsets.fromLTRB(36, 24, 36, 24),
           decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(28), border: Border.all(color: _border, width: 3)),
           child: Column(children: [
@@ -451,10 +451,10 @@ class _GameNumberState extends State<GameNumber> {
     final diff = prev == null ? null : roundsDone - (prev['rounds'] as int? ?? 0);
     return Positioned(
       left: 250,
-      top: 96,
+      top: 88, // 88+504=592，底部按鈕完整在 625 畫布內
       child: Container(
         width: 500,
-        height: 520,
+        height: 504,
         padding: const EdgeInsets.fromLTRB(26, 18, 26, 22),
         decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(28), border: Border.all(color: _border, width: 3)),
         child: Column(children: [
@@ -559,6 +559,6 @@ class _StarPopState extends State<_StarPop> {
         scale: lit ? 1.0 : .7,
         duration: const Duration(milliseconds: 300),
         curve: Curves.elasticOut,
-        child: Icon(Icons.star_rounded, size: 72, color: lit ? _star : const Color(0xFFEAD9BF)),
+        child: Icon(Icons.star_rounded, size: 60, color: lit ? _star : const Color(0xFFEAD9BF)),
       );
 }

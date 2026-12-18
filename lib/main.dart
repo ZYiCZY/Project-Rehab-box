@@ -29,9 +29,19 @@ import 'package:mystore/core/ui.dart';
 void main() {
   runApp(
     MaterialApp(
+      title: '巷口健仔店',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(fontFamily: 'Noto Sans TC', fontFamilyFallback: const ['PingFang TC', 'Microsoft JhengHei']),
-      builder: (context, child) => LandscapeGuard(child: child!), // 新增：手機直拿時提醒橫過來
+      // SafeArea 放在 LandscapeGuard 外面（物理方向的座標）再轉向：
+      // 若放在轉向後的畫面裡，瀏海／底部指示條的邊距會對到錯的邊。
+      // 畫布是 FittedBox 縮放，避開安全區只會整體縮小一點，不會切到底部按鈕。
+      // 外層墊牆面色，安全區露出的邊才不會是白／黑條。
+      builder: (context, child) => ColoredBox(
+        color: const Color(0xFFEBDAB6),
+        child: SafeArea(child: LandscapeGuard(child: child!)),
+      ),
+      // 不設 resizeToAvoidBottomInset: false：登入填名字、貼金鑰有輸入框，
+      // 鍵盤彈出時讓畫布縮小、輸入框看得到，比被鍵盤蓋住好。底部被切是安全區問題，上面已處理。
       home: Scaffold(
         body: GameWidget<MyStoreGame>(
           game: MyStoreGame(), 

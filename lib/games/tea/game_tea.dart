@@ -18,11 +18,13 @@ class GameTea extends StatefulWidget {
 
 class _GameTeaState extends State<GameTea> {
   final clock = ActivityClock();
-  static const cups = [
-    ['孫子', '半杯就好', .5, 'lib/assets/images/boy_0.png'],
-    ['鄰居阿姨', '八分滿', .8, 'lib/assets/images/neighbor_0.png'],
-    ['阿公', '多一點點', .65, 'lib/assets/images/grandpa_0.png'],
-  ];
+  // 客人稱呼跟著使用者選的頭像／陪練走：第三杯是長者自己的稱呼與頭像，
+  // 不再寫死「阿公」跟阿嬤的頭像對不上；鄰居圖是戴帽的叔叔。
+  List<List<Object>> get cups => [
+        [HubStore.companionLabel, '半杯就好', .5, HubStore.companionAsset(0)],
+        ['鄰居叔叔', '八分滿', .8, 'lib/assets/images/neighbor_0.png'],
+        [HubStore.profileName ?? '阿嬤', '多一點點', .65, HubStore.profileFace ?? 'lib/assets/images/grandma_0.png'],
+      ];
   int cup = 0;
   String phase = 'intro'; // intro / connecting / pour / done
   bool useSlider = false;
@@ -54,7 +56,7 @@ class _GameTeaState extends State<GameTea> {
     final ok = await DeviceInput.startTilt((a) => sensorAngle = a);
     if (!mounted) return;
     useSlider = !ok;
-    say = ok ? '慢慢傾斜手機倒茶～手越穩，茶面越平靜。' : '這台裝置拿不到傾斜感測，先用右邊的滑桿往上推來倒茶。';
+    say = ok ? '慢慢傾斜手機倒茶～手越穩，茶面越平靜。' : '這台裝置拿不到傾斜感測，先用右邊的滑桿往上推來倒茶。分數會標示為替代操作估計，不是感測器量測。';
     nextCup();
   }
 
@@ -123,17 +125,19 @@ class _GameTeaState extends State<GameTea> {
     final st = (results.map((r) => r['steady']!).reduce((a, b) => a + b) / results.length).round();
     showResult(widget.game, 'tea', '茶都倒好了！', [
       ['倒得剛好', '$good／${results.length} 杯'],
-      ['手的穩定度', '$st 分'],
+      ['手的穩定度', useSlider ? '$st 分（替代操作估計）' : '$st 分'],
       ['溢出', results.any((r) => r['spill']! > 0) ? '有一點' : '沒有'],
-      ['操作方式', useSlider ? '滑桿' : '手機傾斜'],
+      ['操作方式', useSlider ? '滑桿（替代操作估計）' : '手機傾斜'],
     ], {
       'good': good,
       'steady': st,
-      'slider': useSlider
+      'slider': useSlider,
+      'estimated': useSlider
     }, (p) {
-      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！';
-      if (st > (p['steady'] ?? 0)) return '手比上次穩了 ${st - (p['steady'] as int)} 分！';
-      return st == p['steady'] ? '跟上次一樣穩！' : '今天手比較累，休息一下也很好。';
+      final note = useSlider ? '（替代操作估計，不是感測器量測）' : '';
+      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！$note';
+      if (st > (p['steady'] ?? 0)) return '手比上次穩了 ${st - (p['steady'] as int)} 分！$note';
+      return (st == p['steady'] ? '跟上次一樣穩！' : '今天手比較累，休息一下也很好。') + note;
     });
   }
 
@@ -196,7 +200,7 @@ class _GameTeaState extends State<GameTea> {
           ),
         if (phase == 'intro')
           Positioned(left: 24, top: 404, child: BigBtn(g, '開始倒茶', primary: true, width: 244, height: 80, size: 32, onTap: start)),
-        Positioned(left: 24, right: 24, bottom: 14, child: Talk(g, say, face: 'lib/assets/images/grandma_1.png')),
+        Positioned(left: 24, right: 24, bottom: 20, child: Talk(g, say, face: HubStore.companionAsset(1))),
       ]),
     );
   }

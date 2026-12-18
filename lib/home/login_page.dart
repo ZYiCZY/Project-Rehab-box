@@ -13,7 +13,14 @@ import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/ui.dart';
 import 'package:mystore/home/family_page.dart';
 
+// 頭像與稱呼要對得上圖：grandma＝阿嬤、grandpa＝阿公、neighbor（戴帽、紅上衣）＝叔叔
+const faceOptions = [
+  ('lib/assets/images/grandma_0.png', '阿嬤'),
+  ('lib/assets/images/grandpa_0.png', '阿公'),
+  ('lib/assets/images/neighbor_0.png', '叔叔'),
+];
 const faces = ['lib/assets/images/grandma_0.png', 'lib/assets/images/grandpa_0.png', 'lib/assets/images/neighbor_0.png'];
+const _genericNames = ['阿姨', '叔叔', '阿嬤', '阿公'];
 
 class LoginPage extends StatefulWidget {
   final MyStoreGame game;
@@ -70,10 +77,13 @@ class _LoginPageState extends State<LoginPage> {
     });
   }
 
-  Future<void> setFace(String f) async {
+  Future<void> setFace(String f, String label) async {
     if (choosing) return;
     choosing = true;
     try {
+      // 用的是通用稱呼時，稱呼跟著選的頭像走（選阿公的圖就叫阿公，不會圖文不符）；
+      // 自己輸入的暱稱則保留不動。
+      if (_genericNames.contains(name)) name = label;
       await HubStore.addProfile(name, f);
       if (mounted) setState(() => phase = 'done');
     } finally {
@@ -161,7 +171,7 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: 14),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             // 點一下只是「選」（填進下面的框框），按「下一步」才會往下，比較不會點錯
-            for (final n in ['阿姨', '叔叔', '阿嬤', '阿公'])
+            for (final n in _genericNames)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: BigBtn(g, ctrl.text == n ? '✓ $n' : n, primary: ctrl.text == n, width: 140, onTap: () => setState(() => ctrl.text = n)),
@@ -192,7 +202,16 @@ class _LoginPageState extends State<LoginPage> {
           Text('之後點這個頭像就能進來（2／2）', style: ts(g, 20, color: C.muted)),
           const SizedBox(height: 18),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            for (final f in faces) Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: faceCard(f, name, null, () => setFace(f))),
+            for (final (f, label) in faceOptions)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: faceCard(
+                  f,
+                  label,
+                  _genericNames.contains(name) && name != label ? '選這張就叫$label' : (name != label ? name : null),
+                  () => setFace(f, label),
+                ),
+              ),
           ]),
           TextButton(onPressed: () => setState(() => phase = 'name'), child: Text('‹ 上一步', style: ts(g, 20, color: C.muted))),
         ]);
@@ -233,7 +252,21 @@ class _LoginPageState extends State<LoginPage> {
     return Scene(
       bg: 'lib/assets/images/photo_alley.jpg',
       veil: .65, // 背景淡一點，前景的頭像卡片才清楚（Figma 規格：柔化遮罩 70%）
-      child: Center(child: Panel(padding: const EdgeInsets.fromLTRB(30, 22, 30, 18), child: SizedBox(width: 820, child: body))),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Center(
+          child: Panel(
+            padding: const EdgeInsets.fromLTRB(30, 22, 30, 18),
+            child: SizedBox(
+              width: 820,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 545),
+                child: SingleChildScrollView(shrinkWrap: true, child: body),
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

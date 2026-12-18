@@ -356,9 +356,27 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
   }
 
   Future<void> _init() async {
-    await MemoryStore.load();
+    // 載入不能卡住：讀紀錄逾時／出錯就用示範照片照樣播；
+    // 先載照片只是為了不閃爍，逾時或解碼失敗也不能讓畫面停在黑屏。
+    try {
+      await MemoryStore.load().timeout(const Duration(seconds: 3), onTimeout: () {});
+    } catch (_) {}
     if (!mounted) return;
-    pics = MemoryStore.todayPick();
+    try {
+      pics = MemoryStore.todayPick();
+    } catch (_) {
+      pics = MemoryStore.demo;
+    }
+    // 壞掉的照片資料直接跳過，不要讓解碼錯誤把整個短片弄掛
+    pics = pics.where((p) {
+      if (p.asset != null) return true;
+      try {
+        return p.bytes != null && p.bytes!.isNotEmpty;
+      } catch (_) {
+        return false;
+      }
+    }).toList();
+    if (pics.isEmpty) pics = MemoryStore.demo;
     final open = MemoryStore.todayOpening();
     final end = _ending;
     scenes = [
@@ -374,13 +392,15 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
     for (final sc in scenes) {
       if (sc.ai) Feel.prefetch(sc.spoken);
     }
-    // 先把照片載好，照片出場時才不會先出現一個空白框
-    for (final p in pics) {
-      if (!mounted) return;
-      try {
-        await precacheImage(p.asset != null ? AssetImage(p.asset!) : MemoryImage(p.bytes!), context).timeout(const Duration(seconds: 2)); // 最多等 2 秒，不會卡住
-      } catch (_) {}
-    }
+    // 先把照片載好，照片出場時才不會先出現一個空白框（平行載、最多等約 1.5 秒）
+    try {
+      await Future.wait([
+        for (final p in pics)
+          precacheImage(p.asset != null ? AssetImage(p.asset!) : MemoryImage(p.bytes!), context)
+              .timeout(const Duration(milliseconds: 1500), onTimeout: () {})
+              .catchError((_) {}),
+      ]).timeout(const Duration(seconds: 2), onTimeout: () => []);
+    } catch (_) {}
     if (!mounted) return;
     setState(() => loaded = true);
     if (_sound) Voice.startMusic(volume: .2);
@@ -461,6 +481,14 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
   }
 
   void close() {
+    if (!loaded) {
+      clock.stop();
+      Feel.quiet();
+      Voice.stop();
+      Voice.stopMusic();
+      widget.game.overlays.remove('MemoryShort');
+      return;
+    }
     // 研究用：看到第幾幕、有沒有看完、有幾張是 AI 寫的、有幾張是家人的聲音、暫停幾次
     HubStore.log.add({
       'time': DateTime.now().toIso8601String(),
@@ -582,11 +610,16 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
             offset: Offset(0, 24 * (1 - enter)),
             child: Panel(
               padding: const EdgeInsets.fromLTRB(26, 16, 26, 20),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                Text(sc.title, style: ts(g, 30, w: FontWeight.w900, serif: true, color: C.accent)),
-                const SizedBox(height: 8),
-                _typing(sc.text, sec - .6, ts(g, 28, w: FontWeight.w700).copyWith(height: 1.5)),
-              ]),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 230),
+                child: SingleChildScrollView(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                    Text(sc.title, style: ts(g, 30, w: FontWeight.w900, serif: true, color: C.accent)),
+                    const SizedBox(height: 8),
+                    _typing(sc.text, sec - .6, ts(g, 28, w: FontWeight.w700).copyWith(height: 1.5)),
+                  ]),
+                ),
+              ),
             ),
           ),
         ),
@@ -596,10 +629,13 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
         Positioned(
           left: 46,
           top: 330,
+          bottom: 96,
           width: 600,
-          child: Wrap(spacing: 12, runSpacing: 12, children: [
-            for (int k = 0; k < games.length; k++) _chip(games[k], (sec - chipsAt - k * .45) / .6),
-          ]),
+          child: SingleChildScrollView(
+            child: Wrap(spacing: 12, runSpacing: 12, children: [
+              for (int k = 0; k < games.length; k++) _chip(games[k], (sec - chipsAt - k * .45) / .6),
+            ]),
+          ),
         ),
     ]);
   }
@@ -810,13 +846,18 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       // 下集預告
       Positioned(
         left: 30 - 60 * (1 - teaser),
-        bottom: 22,
+        bottom: 26,
+        width: 540,
         child: Opacity(
           opacity: teaser,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             decoration: BoxDecoration(color: const Color(0xFF2E2017).withValues(alpha: .85), borderRadius: BorderRadius.circular(16), border: Border.all(color: C.gold, width: 2)),
-            child: Text(next != null ? '下集預告：$next' : '明天練習完，還有新的回憶', style: ts(g, 24, w: FontWeight.w900, color: C.gold)),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(next != null ? '下集預告：$next' : '明天練習完，還有新的回憶', maxLines: 1, style: ts(g, 24, w: FontWeight.w900, color: C.gold)),
+            ),
           ),
         ),
       ),
@@ -826,7 +867,29 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     final g = widget.game;
-    if (!loaded) return Container(color: const Color(0xFF2E2017));
+    if (!loaded) {
+      // 按下「看回憶短片」立刻有反應：顯示準備中＋可以先回首頁，不會黑屏沒反應
+      return Scene(
+        bg: null,
+        veil: 0,
+        child: Stack(children: [
+          Positioned.fill(child: Container(color: const Color(0xFF2E2017))),
+          Center(
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const Companion(height: 150),
+              const SizedBox(height: 14),
+              Text('回憶短片準備中…', style: ts(g, 34, w: FontWeight.w900, serif: true, color: C.card)),
+              const SizedBox(height: 10),
+              Text('馬上就好，請等一下下', style: ts(g, 24, color: C.card)),
+              const SizedBox(height: 20),
+              const CircularProgressIndicator(color: C.gold),
+              const SizedBox(height: 26),
+              BigBtn(g, '回首頁', width: 220, height: 66, size: 26, onTap: close),
+            ]),
+          ),
+        ]),
+      );
+    }
     final sc = scenes[i];
     final t = clock.value;
     final sec = t * (clock.duration?.inMilliseconds ?? 0) / 1000;
@@ -873,18 +936,18 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
             Positioned(left: 40, top: 26, child: Text('暫停中，按「繼續」會從這一段重新播', style: ts(g, 22, w: FontWeight.w700, color: C.card))),
           Positioned(
             right: 32,
-            bottom: 14,
+            bottom: 20,
             child: Row(children: [
               if (_finished) ...[
                 BigBtn(g, '再看一次', quiet: true, width: 190, height: 62, size: 24, onTap: _replay),
                 const SizedBox(width: 12),
-                BigBtn(g, '看完了', primary: true, width: 200, height: 62, size: 26, onTap: close),
+                BigBtn(g, '回首頁', primary: true, width: 200, height: 62, size: 26, onTap: close),
               ] else ...[
                 paused
                     ? BigBtn(g, '繼續 ▶', primary: true, width: 190, height: 62, size: 26, onTap: _resume)
                     : BigBtn(g, '暫停', width: 160, height: 62, size: 26, onTap: _pause),
                 const SizedBox(width: 12),
-                BigBtn(g, '收起來', quiet: true, width: 150, height: 62, size: 24, onTap: close),
+                BigBtn(g, '回首頁', quiet: true, width: 150, height: 62, size: 24, onTap: close),
               ],
             ]),
           ),

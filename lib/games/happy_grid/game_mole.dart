@@ -132,7 +132,7 @@ class _GameMoleState extends State<GameMole> {
   }
   int round = 0, roundLevel = 1;
   String phase = 'intro';
-  String say = '先試一次，不計分。看到地鼠就點牠。';
+  String say = '這是記憶打地鼠，有兩段：先練反應，地鼠出現就點；再練記憶，躲起來後點記住的洞。先試一次，不計分。';
   int? upHole;
   DateTime? appearedAt, recallAt;
   bool hit = false;
@@ -165,7 +165,7 @@ class _GameMoleState extends State<GameMole> {
       current = round == 1 ? MoleConfig.levels.first : model.choose(round == 4); // 第一回固定最慢最少，先學會再加速
       roundLevel = current.positions - 1;
       phase = 'ready';
-      say = '先練反應：地鼠冒出來就點牠。';
+      say = '第一段・反應：地鼠出現就點牠。';
       target.clear();
       selected.clear();
       currentReactionMs.clear();
@@ -199,7 +199,7 @@ class _GameMoleState extends State<GameMole> {
     final cfg = config;
     setState(() {
       phase = 'memoryReady';
-      say = '接下來，記住地鼠在哪幾個洞。';
+      say = '第二段・記憶：記住地鼠在哪幾個洞，躲起來後點記住的洞。';
     });
     Feel.say(widget.game, say);
     await wait(1600);
@@ -242,7 +242,7 @@ class _GameMoleState extends State<GameMole> {
         say = '找到了！還有一個洞。';
         if (selected.length == 2) {
           phase = 'intro'; selected.clear();
-          say = '兩個都找到了！正式開始後，先點兩次地鼠，再記位置。';
+          say = '兩個都找到了！正式開始有兩段：先練反應，出現就點；再練記憶，躲起來點記住的洞。';
         }
       });
       return;
@@ -288,9 +288,20 @@ class _GameMoleState extends State<GameMole> {
       'reactionWindowMs': reactionWindowMs, 'reactionMs': List<int?>.of(currentReactionMs),
       'wrongReactionTaps': wrongReactionTaps, 'nextLevel': lv,
     });
+    final hits = currentReactionMs.whereType<int>().length;
+    final reactionLine = hits == reactionTrials
+        ? '反應很好，$hits 隻都點中了！'
+        : hits > 0
+            ? '反應點中 $hits／$reactionTrials 隻，另一隻跑掉了，沒關係。'
+            : '這回地鼠跑得快，反應沒點中也沒關係，下回再試。';
+    final memoryLine = correct == cfg.positions
+        ? '記憶也很好，${cfg.positions} 個位置全記住了！'
+        : correct > 0
+            ? '記憶記住了 $correct／${cfg.positions} 個位置，很努力了。'
+            : '這回位置比較難記，記住 0／${cfg.positions} 個也沒關係，我們慢慢來。';
     setState(() {
       phase = 'feedback';
-      say = '反應點中 ${currentReactionMs.whereType<int>().length}／$reactionTrials 隻；記住位置 $correct／${cfg.positions} 個。';
+      say = '$reactionLine$memoryLine';
     });
     Feel.say(widget.game, say);
   }
@@ -302,10 +313,10 @@ class _GameMoleState extends State<GameMole> {
     final acc = (100 * correct / total).round();
     final rt = reactionMs.isEmpty ? null : reactionMs.reduce((a, b) => a + b) / reactionMs.length / 1000;
     setState(() => phase = 'done');
-    showResult(widget.game, 'mole', '打地鼠完成！', [
-      ['記住的位置', '$correct／$total 個'],
-      ['反應點中', '${reactionMs.length}／${rounds * reactionTrials} 隻'],
-      ['平均反應', rt == null ? '未點中' : '${rt.toStringAsFixed(2)} 秒'],
+    showResult(widget.game, 'mole', '記憶打地鼠完成！', [
+      ['反應（出現就點）', '點中 ${reactionMs.length}／${rounds * reactionTrials} 隻'],
+      ['記憶（躲起來找位置）', '記住 $correct／$total 個位置'],
+      ['平均反應時間', rt == null ? '這次沒有點中，下次慢慢來' : '點中時平均 ${rt.toStringAsFixed(2)} 秒'],
       ['下次難度', '第 $lv 級'],
     ], {
       'mode': 'reaction_memory_v2', 'reactionPosterior': [...model.reaction],
@@ -314,8 +325,8 @@ class _GameMoleState extends State<GameMole> {
       'reactionTrials': rounds * reactionTrials, 'level': lv,
       'lvl': roundData.first['level'], 'rounds': roundData,
     }, (p) {
-      if (p == null || p['mode'] != 'reaction_memory_v2') return '第一次完成！記住了 $correct／$total 個位置。';
-      return '完成 $rounds 回，記住了 $correct／$total 個位置。';
+      if (p == null || p['mode'] != 'reaction_memory_v2') return '第一次完成記憶打地鼠！反應點中 ${reactionMs.length} 隻，記憶記住了 $correct／$total 個位置。';
+      return '完成 $rounds 回：反應點中 ${reactionMs.length} 隻，記憶記住了 $correct／$total 個位置，慢慢來就好。';
     });
   }
 
@@ -366,22 +377,22 @@ class _GameMoleState extends State<GameMole> {
       'cover' => '地鼠躲起來了',
       'recall' => '找出位置',
       'feedback' => '本回完成',
-      _ => '反應＋記憶',
+      _ => '記憶打地鼠',
     };
     return Scene(child: Stack(children: [
       TopBar(g, '記憶打地鼠', clock: clock, howToKey: 'mole_memory_v1',
-        howTo: const ['看見地鼠冒出來，就點牠。', '接著記住同時出現的地鼠位置。', '地鼠躲起來後，點剛才的位置。'],
+        howTo: const ['第一段・反應：地鼠出現就點牠。', '第二段・記憶：先記住地鼠在哪幾個洞。', '地鼠躲起來後，點剛才記住的洞。'],
         sub: round == 0 ? null : '第 $round／$rounds 回', onHome: () {
           alive = false;
           HubStore.queue = [];
           goHub(g);
         }),
       Positioned(left: 24, top: 98, width: 330, child: Column(children: [
-        Panel(child: SizedBox(width: 290, height: 225, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Panel(child: SizedBox(width: 290, height: 196, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(label, textAlign: TextAlign.center, style: ts(g, 34, w: FontWeight.w900)),
           const SizedBox(height: 14),
           if (phase.startsWith('demo')) Text(phase == 'demoTap' ? '點中間那一隻' : phase == 'demoWatch' ? '記住這兩個洞' : '點剛才的兩個洞', style: ts(g, 25))
-          else if (phase == 'intro') Text('① 地鼠出現就點牠\n② 記住地鼠的洞\n③ 躲起來後點那些洞', textAlign: TextAlign.center, style: ts(g, 24))
+          else if (phase == 'intro') Text('第一段・反應：出現就點\n第二段・記憶：記住洞\n躲起來後點記住的洞', textAlign: TextAlign.center, style: ts(g, 24))
           else if (phase == 'ready' || phase == 'reaction') Text('看到就點', style: ts(g, 25))
           else ...[
           Text('位置 第 ${round == 0 ? initialLevel : roundLevel} 級', style: ts(g, 26, w: FontWeight.w700)),
@@ -391,9 +402,9 @@ class _GameMoleState extends State<GameMole> {
         ]))),
         const SizedBox(height: 16),
         if (phase == 'intro') ...[
-          BigBtn(g, '先試玩（不計分）', primary: true, width: 330, height: 78, onTap: () => setState(() { phase = 'demoTap'; say = '點中間的地鼠，不計分。'; })),
+          BigBtn(g, '先試玩（不計分）', primary: true, width: 330, height: 72, onTap: () => setState(() { phase = 'demoTap'; say = '先練反應：點中間的地鼠，不計分。'; })),
           const SizedBox(height: 8),
-          BigBtn(g, '會玩了，正式開始', width: 330, height: 64, onTap: beginRound),
+          BigBtn(g, '會玩了，正式開始', width: 330, height: 60, onTap: beginRound),
         ] else if (phase == 'demoWatch')
           BigBtn(g, '藏起來', primary: true, width: 330, height: 70, onTap: () => setState(() { phase = 'demoRecall'; say = '點剛才的兩個洞，順序不限。'; }))
         else if (phase == 'feedback')
@@ -404,7 +415,7 @@ class _GameMoleState extends State<GameMole> {
       ])),
       Positioned(left: 400, top: 96, width: 486,
         child: Wrap(spacing: 18, runSpacing: 12, children: List.generate(9, hole))),
-      Positioned(left: 24, right: 24, bottom: 14, child: Talk(g, say)),
+      Positioned(left: 24, right: 24, bottom: 12, child: Talk(g, say)),
     ]));
   }
 }

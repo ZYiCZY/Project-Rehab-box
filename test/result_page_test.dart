@@ -6,7 +6,7 @@ import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/home/hub_menu.dart';
 
 void main() {
-  testWidgets('成果頁：孫子講評＋繼續／回首頁，版面不會超出畫面', (tester) async {
+  testWidgets('成果頁：孫子講評＋下一個活動／回首頁，版面不會超出畫面', (tester) async {
     SharedPreferences.setMockInitialValues({});
     await tester.binding.setSurfaceSize(const Size(1000, 625));
     final g = MyStoreGame();
@@ -23,7 +23,7 @@ void main() {
     HubStore.queue = ['GamePuzzle'];
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: HubResult(game: g))));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('繼續').hitTestable(), findsOneWidget);
+    expect(find.text('下一個活動').hitTestable(), findsOneWidget);
     expect(find.text('回首頁').hitTestable(), findsOneWidget);
     expect(find.textContaining('接下來要懷舊拼圖'), findsOneWidget);
     expect(find.text('看回憶短片').hitTestable(), findsOneWidget);
@@ -33,7 +33,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: HubResult(key: UniqueKey(), game: g))));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('看回憶短片').hitTestable(), findsOneWidget);
-    expect(find.text('再選一個').hitTestable(), findsOneWidget);
+    expect(find.text('再選一個活動').hitTestable(), findsOneWidget);
     expect(find.text('回首頁').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.binding.setSurfaceSize(null);

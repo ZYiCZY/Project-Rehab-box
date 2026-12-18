@@ -133,7 +133,7 @@ class _FindGameCardState extends State<FindGameCard> {
       g.cardStart = null;
       g.overlays.clear();
       g.overlays.add(cooked ? 'FindGameFinish' : 'HubMenu');
-    }, null, resume: '繼續翻牌', leave: cooked ? '結算已完成的菜' : '結束回首頁',
+    }, null, resume: '繼續翻牌', leave: cooked ? '結算已完成的菜' : '回首頁',
       note: '牌的位置會保留。結束時，沒做完的菜不計分。');
   }
 
