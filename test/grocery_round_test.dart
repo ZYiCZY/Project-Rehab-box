@@ -16,7 +16,7 @@ void main() {
       await tester.pumpWidget(MaterialApp(home: Scaffold(
         body: FindGameCard(key: UniqueKey(), game: game),
       )));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 700)); await tester.pump();
       expect(game.roundHint, 0);
       expect(game.roundWrong, 0);
       expect(game.cardStart, isNull);
@@ -25,17 +25,17 @@ void main() {
 
     await start();
     await tester.tap(find.text('我記好了'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700)); await tester.pump();
     await tester.tap(find.byKey(const ValueKey('ingredient-0')));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700)); await tester.pump();
     await tester.tap(find.text('看提示'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700)); await tester.pump();
     expect(find.textContaining('亮起來了'), findsOneWidget);
     expect(game.roundHint, 1);
     await tester.tap(find.text('休息一下'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700)); await tester.pump();
     await tester.tap(find.text('繼續翻牌'));
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 700)); await tester.pump();
     expect(find.text('看提示'), findsOneWidget);
     expect(game.playLog, isEmpty);
     await start();
