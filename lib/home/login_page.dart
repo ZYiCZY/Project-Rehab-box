@@ -111,7 +111,7 @@ class _LoginPageState extends State<LoginPage> {
         ),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           avatarImage(face, height: 120),
-          FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: ts(g, 30, w: FontWeight.w900))),
+          if (label.isNotEmpty) FittedBox(fit: BoxFit.scaleDown, child: Text(label, style: ts(g, 30, w: FontWeight.w900))),
           if (sub != null) Text(sub, style: ts(g, 18, color: C.muted)),
         ]),
       ),
@@ -208,7 +208,7 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: 18),
           Wrap(alignment: WrapAlignment.center, spacing: 14, runSpacing: 12, children: [
             for (final (f, label) in faceOptions.where((o) => (name == '姐姐' || name == '阿姨') ? (o.$2 == '姐姐' || o.$2 == '阿姨') : (name == '哥哥' || name == '叔叔') ? (o.$2 == '哥哥' || o.$2 == '叔叔') : true))
-              faceCard(f, label, null, () => setFace(f, label), w: 150),
+              faceCard(f, '', null, () => setFace(f, label), w: 150),
           ]),
           TextButton(onPressed: () => setState(() => phase = 'name'), child: Text('‹ 上一步', style: ts(g, 20, color: C.muted))),
         ]);
