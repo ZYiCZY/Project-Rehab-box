@@ -305,7 +305,7 @@ class _GameMoleState extends State<GameMole> {
     showResult(widget.game, 'mole', '打地鼠完成！', [
       ['記住的位置', '$correct／$total 個'],
       ['反應點中', '${reactionMs.length}／${rounds * reactionTrials} 隻'],
-      ['平均反應', rt == null ? '—' : '${rt.toStringAsFixed(2)} 秒'],
+      ['平均反應', rt == null ? '未點中' : '${rt.toStringAsFixed(2)} 秒'],
       ['下次難度', '第 $lv 級'],
     ], {
       'mode': 'reaction_memory_v2', 'reactionPosterior': [...model.reaction],
@@ -314,8 +314,8 @@ class _GameMoleState extends State<GameMole> {
       'reactionTrials': rounds * reactionTrials, 'level': lv,
       'lvl': roundData.first['level'], 'rounds': roundData,
     }, (p) {
-      if (p == null || p['mode'] != 'reaction_memory_v2') return '這是新版第一次紀錄，慢慢練習就好！';
-      return '完成了 $rounds 回反應與位置記憶練習。';
+      if (p == null || p['mode'] != 'reaction_memory_v2') return '第一次完成！記住了 $correct／$total 個位置。';
+      return '完成 $rounds 回，記住了 $correct／$total 個位置。';
     });
   }
 

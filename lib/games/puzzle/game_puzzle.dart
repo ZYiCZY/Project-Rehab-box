@@ -452,9 +452,9 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       'familyVoice': familyVoice != null,
     }, (p) {
       if (goal > 0) return '完成了 $n×$n 的照片拼圖。';
-      if (p == null || p['mode'] != 'puzzle_3_levels_v1') return '新版拼圖完成，留下第一筆紀錄！';
+      if (p == null || p['mode'] != 'puzzle_3_levels_v1') return '第一次完成 $n×$n 拼圖，交換了 $moves 次。';
       if (p['n'] != n) return '這次的拼圖格數不同，慢慢拼就好。';
-      return '慢慢拼，聊聊以前的事最重要。';
+      return '完成 $n×$n 拼圖，交換了 $moves 次。';
     });
   }
 

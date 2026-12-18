@@ -155,9 +155,9 @@ class _LoginPageState extends State<LoginPage> {
       case 'name':
         body = Column(mainAxisSize: MainAxisSize.min, children: [
           Text('歡迎來到巷口健仔店', style: ts(g, 40, w: FontWeight.w900, serif: true)),
-          Text('可自行設定，也可請家人協助（1／2）', style: ts(g, 20, color: C.muted)),
+          Text('第一次設定（1／2）・需要時可請家人協助', style: ts(g, 20, color: C.muted)),
           const SizedBox(height: 10),
-          Text('我們要怎麼稱呼您？點一個，或自己輸入', style: ts(g, 28, w: FontWeight.w700)),
+          Text('您想用什麼名字？可以輸入暱稱或點選稱呼', style: ts(g, 28, w: FontWeight.w700)),
           const SizedBox(height: 14),
           Row(mainAxisAlignment: MainAxisAlignment.center, children: [
             // 點一下只是「選」（填進下面的框框），按「下一步」才會往下，比較不會點錯

@@ -595,6 +595,7 @@ class _HubResultState extends State<HubResult> {
           child: SizedBox(
             width: 760,
             child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Flexible(child: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
               Text(ResultData.title, style: ts(g, 38, w: FontWeight.w900, serif: true)),
               const SizedBox(height: 6),
               // 量表（像油錶）：N15 Snyder 2022 長者最容易看懂、也最喜歡的呈現方式
@@ -630,7 +631,7 @@ class _HubResultState extends State<HubResult> {
               ]),
               if (ResultData.newLetter) ...[
                 const SizedBox(height: 8),
-                Text('今天的章蓋好了！回憶短片和孫子的新信都準備好了', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
+                Text('今天已蓋章，回憶短片裡有一封新信。', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
               ],
               const SizedBox(height: 12),
               // 孫子講評＋問下一步
@@ -645,9 +646,10 @@ class _HubResultState extends State<HubResult> {
                   ),
                 ),
               ]),
+              ]))),
               const SizedBox(height: 14),
               Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                BigBtn(g, '休息一下', primary: true, width: 230, size: 28, onTap: () {
+                BigBtn(g, '回首頁', primary: true, width: 230, size: 28, onTap: () {
                   Feel.quiet();
                   HubStore.queue = [];
                   goHub(g);

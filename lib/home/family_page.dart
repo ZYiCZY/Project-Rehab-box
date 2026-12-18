@@ -3,6 +3,7 @@ import 'weekly_share.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:mystore/core/practice_summary.dart';
 import 'package:flutter/services.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/ai.dart';
@@ -47,7 +48,7 @@ class _FamilyPageState extends State<FamilyPage> {
     final now = DateTime.now();
     final start = DateTime(now.year, now.month, now.day - 6);
     return HubStore.log.where((e) {
-      final t = DateTime.tryParse(e['time'] ?? '');
+      final t = DateTime.tryParse(e['time'].toString())?.toLocal();
       return t != null && !t.isBefore(start) && !t.isAfter(now) && HubStore.metric.containsKey(e['game']);
     }).toList();
   }
@@ -164,7 +165,7 @@ class _FamilyPageState extends State<FamilyPage> {
     final plays = recent.reversed.toList();
     return Panel(child: ListView(children: [
       Row(children: [
-        Expanded(child: Text('本機紀錄・目前選取的長者', style: ts(g, 24, w: FontWeight.w800))),
+        Expanded(child: Text('近 7 天・僅此裝置的個人紀錄', style: ts(g, 24, w: FontWeight.w800))),
         BigBtn(g, '分享摘要', width: 190, height: 60, size: 24, onTap: shareWeekly),
       ]),
       Text(facts().join('　'), style: ts(g, 23)),
@@ -172,12 +173,21 @@ class _FamilyPageState extends State<FamilyPage> {
       for (final p in plays)
         ListTile(
           title: Text(MemoryStore.names[p['game']] ?? '活動', style: ts(g, 24)),
-          trailing: Text((p['time'] as String).split('T').first, style: ts(g, 22)),
+          subtitle: Text(practiceSummary(p), style: ts(g, 20)),
+          trailing: Text(stamp(p), style: ts(g, 20)),
         ),
     ]));
   }
 
+  String stamp(Map<String, dynamic> row) {
+    final t = DateTime.tryParse(row['time'].toString())?.toLocal();
+    if (t == null) return '日期不詳';
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.month}/${t.day} ${two(t.hour)}:${two(t.minute)}';
+  }
+
   Widget records(BuildContext context) {
+    final sessions = recent.reversed.toList();
     final g = widget.game;
     final days14 = HubStore.dailyCounts(14);
     final maxC = days14.fold<int>(1, (a, b) => b > a ? b : a);
@@ -190,7 +200,7 @@ class _FamilyPageState extends State<FamilyPage> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // 先用一句話說重點，圖只是輔助（長者和家屬不一定看得懂圖：Reading Turchioe 2020）
               Text('最近 14 天，有 ${days14.where((c) => c > 0).length} 天有練習', style: ts(g, 24, w: FontWeight.w900, color: C.accent)),
-              Text('每天玩了幾個遊戲：', style: ts(g, 18, color: C.muted)),
+              Text('每天完成幾次練習', style: ts(g, 18, color: C.muted)),
               const SizedBox(height: 8),
               SizedBox(
                 height: 112,
@@ -227,10 +237,21 @@ class _FamilyPageState extends State<FamilyPage> {
       Expanded(
         child: Panel(
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 10),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: ListView(padding: EdgeInsets.zero, children: [
+            Text('近 7 天・共 ${sessions.length} 次', style: ts(g, 24, w: FontWeight.w800)),
+            if (sessions.isEmpty) Text('完成練習後，這裡會顯示結果。', style: ts(g, 20)),
+            for (final row in sessions.take(3)) ...[
+              const SizedBox(height: 10),
+              Row(children: [
+                Expanded(child: Text(MemoryStore.names[row['game']] ?? '活動', style: ts(g, 22, w: FontWeight.w700))),
+                Text(stamp(row), style: ts(g, 19, color: C.muted)),
+              ]),
+              Text(practiceSummary(row), style: ts(g, 20)),
+            ],
+            const Divider(height: 24),
             Row(children: [
-              Expanded(flex: 4, child: Text('遊戲', style: ts(g, 18, color: C.muted))),
-              Expanded(flex: 2, child: Text('次數', style: ts(g, 18, color: C.muted))),
+              Expanded(flex: 4, child: Text('全部遊戲', style: ts(g, 18, color: C.muted))),
+              Expanded(flex: 2, child: Text('累計', style: ts(g, 18, color: C.muted))),
               Expanded(flex: 3, child: Text('最近', style: ts(g, 18, color: C.muted))),
             ]),
             for (final gm in _games)

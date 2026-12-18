@@ -220,7 +220,7 @@ class HubStore {
   static int? daysSince(String game) {
     final p = plays(game);
     if (p.isEmpty) return null;
-    final t = DateTime.tryParse(p.last['time'] ?? '');
+    final t = DateTime.tryParse(p.last['time'].toString())?.toLocal();
     if (t == null) return null;
     final now = DateTime.now();
     return DateTime(now.year, now.month, now.day).difference(DateTime(t.year, t.month, t.day)).inDays;
@@ -255,8 +255,8 @@ class HubStore {
     final out = List<int>.filled(days, 0);
     for (final e in log) {
       if (metric[e['game']] == null) continue;
-      final t = DateTime.tryParse(e['time'] ?? '');
-      if (t == null) continue;
+      final t = DateTime.tryParse(e['time'].toString())?.toLocal();
+      if (t == null || t.isAfter(now)) continue;
       final k = d0.difference(DateTime(t.year, t.month, t.day)).inDays;
       if (k >= 0 && k < days) out[days - 1 - k]++;
     }
