@@ -26,13 +26,13 @@ void main() {
     expect(find.text('下一個活動').hitTestable(), findsOneWidget);
     expect(find.text('回首頁').hitTestable(), findsOneWidget);
     expect(find.textContaining('接下來要懷舊拼圖'), findsOneWidget);
-    expect(find.text('看回憶短片').hitTestable(), findsOneWidget);
+    expect(find.text('看回憶故事').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     HubStore.queue = [];
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: HubResult(key: UniqueKey(), game: g))));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('看回憶短片').hitTestable(), findsOneWidget);
+    expect(find.text('看回憶故事').hitTestable(), findsOneWidget);
     expect(find.text('再選一個活動').hitTestable(), findsOneWidget);
     expect(find.text('回首頁').hitTestable(), findsOneWidget);
     expect(tester.takeException(), isNull);

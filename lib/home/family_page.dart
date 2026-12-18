@@ -374,7 +374,7 @@ class _FamilyPageState extends State<FamilyPage> {
               BigBtn(g, '研究資料', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _DataDialog(g: g))),
             ]),
             const SizedBox(height: 12),
-            BigBtn(g, '回憶短片的照片', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _MemoryPhotosDialog(g: g))),
+            BigBtn(g, '回憶故事的照片', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _MemoryPhotosDialog(g: g))),
             const SizedBox(height: 12),
             BigBtn(g, '播放家人影片（本機）', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, const LocalVideoPlayer())),
             const SizedBox(height: 12),
@@ -657,7 +657,7 @@ class _MemoryPhotosDialogState extends State<_MemoryPhotosDialog> {
       child: Panel(
         padding: const EdgeInsets.all(22),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('回憶短片的照片（$n／${MemoryStore.maxPhotos} 張）', style: ts(g, 26, w: FontWeight.w900)),
+          Text('回憶故事的照片（$n／${MemoryStore.maxPhotos} 張）', style: ts(g, 26, w: FontWeight.w900)),
           Text('長者每天練習完，會看到 3 張照片做成的短片。每天換一組。\n沒有加照片的話，會用懷舊拼圖的照片或示範照片。', textAlign: TextAlign.center, style: ts(g, 18, color: C.muted)),
           const SizedBox(height: 10),
           SizedBox(

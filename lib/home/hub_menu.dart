@@ -366,7 +366,7 @@ class _HubMenuState extends State<HubMenu> {
                         child: Container(
                           color: Colors.black.withValues(alpha: .45),
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                          child: Text(practiced ? '今天的回憶短片 ▶' : '今天練習完，就能看回憶短片', maxLines: 1, style: ts(g, 20, w: FontWeight.w800, color: C.card)),
+                          child: Text(practiced ? '今天的回憶故事 ▶' : '今天練習完，就能看回憶故事', maxLines: 1, style: ts(g, 20, w: FontWeight.w800, color: C.card)),
                         ),
                       ),
                     ]),
@@ -656,7 +656,7 @@ class _HubResultState extends State<HubResult> {
               ],
               if (ResultData.newLetter) ...[
                 const SizedBox(height: 8),
-                Text('今天已蓋章，回憶短片裡有一封新信。', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
+                Text('今天已蓋章，回憶故事裡有一封新信。', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
               ],
               const SizedBox(height: 8),
               // 孫子講評＋問下一步
@@ -685,7 +685,7 @@ class _HubResultState extends State<HubResult> {
                   openGame(g, hasNext ? HubStore.queue.removeAt(0) : 'GamePicker');
                 }),
                 const SizedBox(width: 14),
-                BigBtn(g, '看回憶短片', width: 240, size: 27, onTap: () {
+                BigBtn(g, '看回憶故事', width: 240, size: 27, onTap: () {
                   Feel.quiet();
                   HubStore.queue = [];
                   // 先回首頁再疊上短片；短片載入中會顯示「準備中」畫面，按下去立刻有反應

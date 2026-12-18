@@ -879,7 +879,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               const Companion(height: 150),
               const SizedBox(height: 14),
-              Text('回憶短片準備中…', style: ts(g, 34, w: FontWeight.w900, serif: true, color: C.card)),
+              Text('回憶故事準備中…', style: ts(g, 34, w: FontWeight.w900, serif: true, color: C.card)),
               const SizedBox(height: 10),
               Text('馬上就好，請等一下下', style: ts(g, 24, color: C.card)),
               const SizedBox(height: 20),
