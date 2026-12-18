@@ -35,7 +35,7 @@ class FindRecipeFirstUnlock extends StatelessWidget {
                           child: Container(
                             width: 1000,
                             height: 625,
-                            decoration: const BoxDecoration(
+                            decoration: BoxDecoration(
                               image: DecorationImage(
                                 image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,

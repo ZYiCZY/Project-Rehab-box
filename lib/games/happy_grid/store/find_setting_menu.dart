@@ -135,7 +135,7 @@ class _FindSettingMenuState extends State<FindSettingMenu> {
                   child: Stack(
                     children: [
                       Positioned(left: 0, top: 0, child: Container(width: 1000, height: 625, decoration: const BoxDecoration(color: Color(0xFFEBDAB6)))),
-                      Positioned(left: 0, top: 0, child: Container(width: 1000, height: 625, decoration: const BoxDecoration(image: DecorationImage(image: artImageProvider("lib/assets/images/background_0.jpg"), fit: BoxFit.cover)))),
+                      Positioned(left: 0, top: 0, child: Container(width: 1000, height: 625, decoration: BoxDecoration(image: DecorationImage(image: artImageProvider("lib/assets/images/background_0.jpg"), fit: BoxFit.cover)))),
                       Positioned(left: 0, top: 0, child: Opacity(opacity: 0.55, child: Container(width: 1000, height: 625, decoration: const BoxDecoration(color: Color(0xFFFFFDF5))))),
                     ],
                   ),
