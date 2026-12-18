@@ -261,7 +261,7 @@ class _LoginPageState extends State<LoginPage> {
               width: 820,
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxHeight: 545),
-                child: SingleChildScrollView(shrinkWrap: true, child: body),
+                child: SingleChildScrollView(child: body),
               ),
             ),
           ),

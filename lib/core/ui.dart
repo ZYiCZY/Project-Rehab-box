@@ -187,7 +187,7 @@ Future<void> canvasDialog(BuildContext context, Widget child) => showDialog(
                   type: MaterialType.transparency,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 960, maxHeight: 585),
-                    child: SingleChildScrollView(shrinkWrap: true, child: child),
+                    child: SingleChildScrollView(child: child),
                   ),
                 ),
               ),
