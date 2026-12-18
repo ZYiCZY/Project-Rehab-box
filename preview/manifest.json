@@ -1,11 +1,11 @@
 {
-    "name": "mystore",
-    "short_name": "mystore",
+    "name": "巷口健仔店",
+    "short_name": "巷口健仔店",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#fff5df",
+    "theme_color": "#b84e14",
+    "description": "巷口健仔店｜居家練習",
     "orientation": "landscape",
     "prefer_related_applications": false,
     "icons": [

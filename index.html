@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant-TW">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
     href value below to reflect the base path you are serving from.
 
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
+    The path provided below has to start and end with a slash "/"
+    in order for it to work correctly.
 
     For more details:
     * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
@@ -18,21 +18,81 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="巷口健仔店｜居家練習">
+  <meta name="theme-color" content="#fff5df">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="mystore">
+  <meta name="apple-mobile-web-app-title" content="巷口健仔店">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>mystore</title>
+  <title>巷口健仔店</title>
+  <!-- 內嵌繁中字型先載：pubspec 的 assets/fonts/NotoSansTC-400.ttf
+       build 後在 assets/assets/fonts/ 底下。只 preload 400 一個，
+       不要跟 main.dart.js 搶太多頻寬；載入畫面先用它，App 進來也已在快取。
+       家族名故意跟 Flutter 註冊的 'Noto Sans TC' 分開，避免互相干擾。 -->
+  <link rel="preload" href="assets/assets/fonts/NotoSansTC-400.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="main.dart.js" as="script">
   <link rel="manifest" href="manifest.json">
+  <style>
+    @font-face {
+      font-family: 'NotoSansTCBoot';
+      src: url('assets/assets/fonts/NotoSansTC-400.ttf') format('truetype');
+      font-weight: 400;
+      font-display: swap; /* 字型還沒到先用系統繁中字，不等、不出豆腐字 */
+    }
+    #boot {
+      position: fixed; inset: 0; display: grid; place-content: center;
+      text-align: center; color: #59321f; background: #fff5df;
+      font-family: 'NotoSansTCBoot', 'PingFang TC', 'Microsoft JhengHei',
+        'Noto Sans TC', system-ui, sans-serif;
+      font-size: 28px; font-weight: 700; line-height: 1.5;
+    }
+    #boot small { font-size: 20px; font-weight: 400; }
+    #boot .spinner {
+      width: 44px; height: 44px; margin: 0 auto 18px; border-radius: 50%;
+      border: 5px solid #e8d5b5; border-top-color: #b84e14;
+      animation: boot-spin 0.9s linear infinite;
+    }
+    @keyframes boot-spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #boot .spinner { animation-duration: 2.4s; }
+    }
+    #boot button {
+      display: none; margin: 18px auto 0; padding: 12px 32px;
+      font: inherit; font-size: 22px; color: #fffdf5; background: #b84e14;
+      border: 0; border-radius: 16px; cursor: pointer;
+    }
+  </style>
 </head>
-<body>
+<body style="background:#fff5df">
+  <div id="boot" role="status" aria-live="polite">
+    <div>
+      <div class="spinner" aria-hidden="true"></div>
+      巷口健仔店<br>
+      <small id="boot-msg">正在開啟練習…</small>
+      <button id="boot-reload" type="button" onclick="location.reload()">重新整理</button>
+    </div>
+  </div>
+  <script>
+    // 第一幀畫出來就拿掉載入畫面；超過 20 秒還沒好，多半是網路慢或載入失敗，
+    // 給一句看得懂的話和重新整理按鈕，不要讓長者對著空白畫面等。
+    var bootTimer = setTimeout(function () {
+      var msg = document.getElementById('boot-msg');
+      var btn = document.getElementById('boot-reload');
+      if (msg) msg.textContent = '網路較慢，請稍等，或重新整理。';
+      if (btn) btn.style.display = 'block';
+    }, 20000);
+    window.addEventListener('flutter-first-frame', function () {
+      clearTimeout(bootTimer);
+      var boot = document.getElementById('boot');
+      if (boot) boot.remove();
+    }, { once: true });
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
