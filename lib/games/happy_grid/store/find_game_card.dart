@@ -280,7 +280,7 @@ class _FindGameCardState extends State<FindGameCard> {
         if (showNames || st != 0)
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(item.name, style: TextStyle(color: const Color(0xFF4A3222), fontSize: h < 100 ? 20 : (widget.game.isLargeFont ? 30 : 26), fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700, height: 1.2)),
+            child: Text(item.name, style: TextStyle(color: const Color(0xFF4A3222), fontSize: h < 100 ? 20 : (widget.game.isLargeFont ? 30 : 26), fontFamily: 'Noto Sans TC', fontWeight: FontWeight.w700, height: 1.2)),
           ),
       ]),
     );
@@ -479,7 +479,7 @@ class _FindGameCardState extends State<FindGameCard> {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: widget.game.isLargeFont ? 37 : 34,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -562,7 +562,7 @@ class _FindGameCardState extends State<FindGameCard> {
                           style: TextStyle(
                             color: const Color(0xFF4A3222) /* color-text */,
                             fontSize: widget.game.isLargeFont ? 50 : 44,
-                            fontFamily: 'Noto Serif TC',
+                            fontFamily: 'Noto Sans TC',
                             fontWeight: FontWeight.w700,
                             height: 1.30,
                           ),

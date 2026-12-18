@@ -237,7 +237,7 @@ class _GameNumberState extends State<GameNumber> {
         ),
       );
 
-  TextStyle _t(double s, {bool serif = false, Color color = _text, FontWeight w = FontWeight.w700}) => TextStyle(fontSize: g.isLargeFont ? s * 1.12 : s, fontFamily: serif ? 'Noto Serif TC' : 'Noto Sans TC', fontWeight: w, color: color, height: 1.3);
+  TextStyle _t(double s, {bool serif = false, Color color = _text, FontWeight w = FontWeight.w700}) => TextStyle(fontSize: g.isLargeFont ? s * 1.12 : s, fontFamily: serif ? 'Noto Sans TC' : 'Noto Sans TC', fontWeight: w, color: color, height: 1.3);
 
   Widget btn(String label, VoidCallback onTap, {bool primary = true, double w = 200, double h = 76}) => GestureDetector(
         onTap: () {
@@ -346,7 +346,7 @@ class _GameNumberState extends State<GameNumber> {
         child: Stack(children: [
           if (coverAsWood)
             Positioned.fill(child: Container(margin: const EdgeInsets.all(10), decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: _card.withValues(alpha: .6), width: 2)))),
-          if (showNum) Center(child: Text('$n', style: TextStyle(fontSize: 64, fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700, color: isCorrect ? _success : _text))),
+          if (showNum) Center(child: Text('$n', style: TextStyle(fontSize: 64, fontFamily: 'Noto Sans TC', fontWeight: FontWeight.w700, color: isCorrect ? _success : _text))),
           if (isCorrect) Positioned(right: -2, top: -2, child: _badge('✓', _success)),
           if (isHint) Positioned(right: -2, top: -2, child: _badge('?', _hint)),
         ]),
@@ -415,7 +415,7 @@ class _GameNumberState extends State<GameNumber> {
 
   Widget _stat(String l, String v, Color c) => SizedBox(
         width: 210,
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: _t(22, color: _border, w: FontWeight.w500)), Text(v, style: _t(30, color: c, w: FontWeight.w500))]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text(l, style: _t(22, color: _border, w: FontWeight.w500)), FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(v, maxLines: 1, style: _t(30, color: c, w: FontWeight.w500)))]), // 一行放不下就縮小，不換行把按鈕推出畫面
       );
 
   Widget introCard() => Positioned(

@@ -161,7 +161,7 @@ class _FindSettingMenuState extends State<FindSettingMenu> {
                           ),
                         ),
                       ),
-                      Positioned(left: 48, top: 36, child: Text('設定', style: TextStyle(color: Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 50 : 44, fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700))),
+                      Positioned(left: 48, top: 36, child: Text('設定', style: TextStyle(color: Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 50 : 44, fontFamily: 'Noto Sans TC', fontWeight: FontWeight.w700))),
                       Positioned(left: 48, top: 148, child: Text('字的大小', style: TextStyle(color: Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 38 : 30, fontFamily: 'Noto Sans TC', fontWeight: FontWeight.w500))),
                       Positioned(left: 48, top: 222, child: Container(width: 584, height: 2, decoration: const BoxDecoration(color: Color(0xFFD9BF8F)))),
                       Positioned(left: 48, top: 252, child: Text('聲音', style: TextStyle(color: Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 38 : 30, fontFamily: 'Noto Sans TC', fontWeight: FontWeight.w500))),

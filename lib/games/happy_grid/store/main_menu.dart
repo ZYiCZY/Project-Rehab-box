@@ -288,7 +288,7 @@ class _MainMenuState extends State<MainMenu> {
                             style: TextStyle(
                               color: const Color(0xFF4A3222) /* color-text */,
                               fontSize: widget.game.isLargeFont ? 72 : 64,
-                              fontFamily: 'Noto Serif TC',
+                              fontFamily: 'Noto Sans TC',
                               fontWeight: FontWeight.w700,
                               height: 1.25,
                             ),

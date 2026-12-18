@@ -377,11 +377,10 @@ class _GameMoleState extends State<GameMole> {
     final rt = reactionMs.isEmpty ? null : reactionMs.reduce((a, b) => a + b) / reactionMs.length / 1000;
     setState(() => phase = 'done');
     showResult(widget.game, 'mole', '記憶打地鼠完成！', [
-      ['反應（出現就點）', '點中 ${reactionMs.length}／${rounds * reactionTrials} 隻'],
-      ['記憶（躲起來找位置）', '記住 $correct／$total 個位置'],
-      ['平均反應時間', rt == null ? '這次沒有點中，下次慢慢來' : '點中時平均 ${rt.toStringAsFixed(2)} 秒'],
-      ['下次設定（示範）', '反應窗口 ${(model.choose(false).reactionWindowMs / 1000).toStringAsFixed(1)} 秒・記 ${model.choose(false).positions} 個位置'],
-      ['目標成功率', '${(model.target * 100).round()}%（反應與記憶同時成功）'],
+      ['反應', '點中 ${reactionMs.length}／${rounds * reactionTrials} 隻'],
+      ['記憶', '記住 $correct／$total 個位置'],
+      ['平均反應', rt == null ? '這次沒有點中' : '平均 ${rt.toStringAsFixed(2)} 秒'],
+      ['下次（示範）', '${(model.choose(false).reactionWindowMs / 1000).toStringAsFixed(1)} 秒・記 ${model.choose(false).positions} 個'],
     ], {
       'mode': 'reaction_memory_v2', 'reactionPosterior': [...model.reaction],
       'memoryPosterior': [...model.memory], 'targetRate': model.target, 'acc': acc, 'memoryCorrect': correct,
@@ -392,13 +391,15 @@ class _GameMoleState extends State<GameMole> {
       'memoryEstimate': model.meanLevel(model.memory),
       'seed': widget.seed,
     }, (p) {
-      if (p == null || p['mode'] != 'reaction_memory_v2') return '第一次完成記憶打地鼠！反應點中 ${reactionMs.length} 隻，記憶記住了 $correct／$total 個位置。';
-      return '完成 $rounds 回：反應點中 ${reactionMs.length} 隻，記憶記住了 $correct／$total 個位置，慢慢來就好。';
+      // 細節數字已在下面的格子裡，這行保持短，畫面才放得下兩條能力估計
+      final goal = '（目標成功率 ${(model.target * 100).round()}%）';
+      if (p == null || p['mode'] != 'reaction_memory_v2') return '第一次完成記憶打地鼠！$goal';
+      return '完成 $rounds 回，慢慢來就好。$goal';
     }, bars: [
-      ['反應能力（估計）', (model.meanLevel(model.reaction) - 1) / 6,
-        '第 ${model.meanLevel(model.reaction).toStringAsFixed(1)}／7 級'],
-      ['記憶能力（估計）', (model.meanLevel(model.memory) - 1) / 6,
-        '第 ${model.meanLevel(model.memory).toStringAsFixed(1)}／7 級'],
+      ['反應能力', (model.meanLevel(model.reaction) - 1) / 6,
+        '${model.meanLevel(model.reaction).toStringAsFixed(1)}／7'],
+      ['記憶能力', (model.meanLevel(model.memory) - 1) / 6,
+        '${model.meanLevel(model.memory).toStringAsFixed(1)}／7'],
     ]);
   }
 
@@ -467,8 +468,8 @@ class _GameMoleState extends State<GameMole> {
           else if (phase == 'intro') Text('反應：出現就點\n記憶：記住位置\n躲起來後找出來', textAlign: TextAlign.center, style: ts(g, 22))
           else if (phase == 'ready' || phase == 'reaction') Text('看到就點', style: ts(g, 25))
           else ...[
-          Text('位置 第 ${round == 0 ? initialLevel : roundLevel} 級', style: ts(g, 26, w: FontWeight.w700)),
-          Text('記住 ${cfg.positions} 個位置', style: ts(g, 25)),
+          // 合成一行：面板高度有限，原本三行會把「已選 x／y」擠到看不見
+          Text('第 ${round == 0 ? initialLevel : roundLevel} 級・記住 ${cfg.positions} 個', style: ts(g, 25, w: FontWeight.w700)),
           if (phase == 'recall') Text('已選 ${selected.length}／${cfg.positions}', style: ts(g, 25, color: C.accent))
           else Text(phase == 'watch' ? '現在先別點' : '不限時作答', style: ts(g, 20, color: C.muted)), ],
         ]))))),

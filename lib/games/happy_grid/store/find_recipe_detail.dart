@@ -76,7 +76,7 @@ class FindRecipeDetail extends StatelessWidget {
                       style: TextStyle(
                         color: const Color(0xFF4A3222) /* color-text */,
                         fontSize: game.isLargeFont ? 50 : 44,
-                        fontFamily: 'Noto Serif TC',
+                        fontFamily: 'Noto Sans TC',
                         fontWeight: FontWeight.w700,
                         height: 1.30,
                       ),
@@ -214,7 +214,7 @@ class FindRecipeDetail extends StatelessWidget {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: game.isLargeFont ? 34 : 26,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.35,
                               ),
@@ -261,7 +261,7 @@ class FindRecipeDetail extends StatelessWidget {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: game.isLargeFont ? 38 : 30,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.35,
                               ),
@@ -278,7 +278,7 @@ class FindRecipeDetail extends StatelessWidget {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: game.isLargeFont ? 36 : 28,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.35,
                               ),
@@ -312,7 +312,7 @@ class FindRecipeDetail extends StatelessWidget {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: game.isLargeFont ? 36 : 28,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.35,
                               ),

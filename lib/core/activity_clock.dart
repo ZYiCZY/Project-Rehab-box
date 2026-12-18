@@ -1,12 +1,15 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
+
 /// Monotonic active time. Each game owns its clock and its pending delays.
 class ActivityClock {
   ActivityClock({this.onPaused});
   final void Function(bool)? onPaused;
 
-  final _watch = Stopwatch()..start();
-  final _origin = DateTime.now();
+  // 用 clock.stopwatch()：正式執行等同 Stopwatch；測試時跟著假時間走，才能驗證遊戲節奏。
+  final _watch = clock.stopwatch()..start();
+  final _origin = clock.now();
   final _pending = <_Delay>{};
   bool get paused => !_watch.isRunning;
   DateTime get now => _origin.add(_watch.elapsed);

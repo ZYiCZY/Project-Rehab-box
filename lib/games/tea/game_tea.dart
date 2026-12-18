@@ -135,9 +135,10 @@ class _GameTeaState extends State<GameTea> {
     final st = (results.map((r) => r['steady']!).reduce((a, b) => a + b) / results.length).round();
     showResult(widget.game, 'tea', '茶都倒好了！', [
       ['倒得剛好', '$good／${results.length} 杯'],
-      ['手的穩定度（示範估計）', useSlider ? '$st 分（替代操作估計）' : '$st 分（示範估計，非量測）'],
+      // 「估計」標在說明和操作方式裡；上面那行講評保持短，結果頁才放得下
+      ['手的穩定度（估計）', '$st 分'],
       ['溢出', results.any((r) => r['spill']! > 0) ? '有一點' : '沒有'],
-      ['操作方式', useSlider ? '滑桿（替代操作估計）' : '手機傾斜'],
+      ['操作方式', useSlider ? '滑桿（替代估計）' : '手機傾斜'],
     ], {
       'good': good,
       'steady': st,
@@ -146,8 +147,8 @@ class _GameTeaState extends State<GameTea> {
       'adaptive': 'none_fixed_targets', // 3 杯固定 50/80/65%，未依表現調整；報告勿寫每款都自適應
       'estimated': useSlider
     }, (p) {
-      final note = useSlider ? '（替代操作估計，不是感測器量測）' : '';
-      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！$note';
+      const note = '';
+      if (p == null) return '下次可以跟今天比一比！';
       if (st > (p['steady'] ?? 0)) return '手比上次穩了 ${st - (p['steady'] as int)} 分！$note';
       return (st == p['steady'] ? '跟上次一樣穩！' : '今天手比較累，休息一下也很好。') + note;
     });
@@ -172,9 +173,11 @@ class _GameTeaState extends State<GameTea> {
               width: 220,
               height: 290,
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset(cups[c][3] as String, height: 150),
+                Image.asset(cups[c][3] as String, height: 140),
                 Text(cups[c][0] as String, style: ts(g, 28, w: FontWeight.w900)),
-                Text('要「${cups[c][1]}」', style: ts(g, 28, w: FontWeight.w700, color: C.accent)),
+                // 「要」單獨一行，杯量放大一行，220 寬才不會把「好」」擠到第三行
+                Text('要', style: ts(g, 22, color: C.muted)),
+                FittedBox(fit: BoxFit.scaleDown, child: Text('「${cups[c][1]}」', maxLines: 1, style: ts(g, 28, w: FontWeight.w900, color: C.accent))),
               ]),
             ),
           ),
@@ -260,7 +263,7 @@ class _TeaPainter extends CustomPainter {
     for (double x = cx - 18; x < cx + cw + 18; x += 18) {
       c.drawLine(Offset(x, ty), Offset(x + 10, ty), dash);
     }
-    final tp = TextPainter(text: const TextSpan(text: '倒到這裡', style: TextStyle(color: C.accent, fontSize: 24, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
+    final tp = TextPainter(text: const TextSpan(text: '倒到這裡', style: TextStyle(fontFamily: 'Noto Sans TC', color: C.accent, fontSize: 24, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
     tp.paint(c, Offset(cx + cw + 14, ty - 16));
     // 茶壺
     c.save();
@@ -303,7 +306,7 @@ class _TeaPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = min(12, (angle - 25) / 4 + 3));
     }
-    final at = TextPainter(text: TextSpan(text: '傾斜 ${angle.round()}°', style: const TextStyle(color: C.muted, fontSize: 22)), textDirection: TextDirection.ltr)..layout();
+    final at = TextPainter(text: TextSpan(text: '傾斜 ${angle.round()}°', style: const TextStyle(fontFamily: 'Noto Sans TC', color: C.muted, fontSize: 22)), textDirection: TextDirection.ltr)..layout();
     at.paint(c, Offset(16, h - 34));
   }
 

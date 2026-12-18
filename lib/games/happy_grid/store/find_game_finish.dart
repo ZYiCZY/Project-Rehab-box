@@ -309,7 +309,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: widget.game.isLargeFont ? 50 : 44,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.30,
                               ),
@@ -367,7 +367,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                                             style:  TextStyle(
                                               color: const Color(0xFF4A3222),
                                               fontSize: widget.game.isLargeFont ? 30 : 25,
-                                              fontFamily: 'Noto Serif TC',
+                                              fontFamily: 'Noto Sans TC',
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),

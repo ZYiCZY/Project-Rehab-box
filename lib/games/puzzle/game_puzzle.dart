@@ -110,6 +110,26 @@ class PuzzlePreview {
     return sum / (n * n);
   }
 
+  /// 看起來幾乎一樣的兩塊（例如大片沙地、白牆）：平均灰階差 < [tol]。
+  /// 回傳 a*100+b（雙向），拼圖判定完成時兩塊互換也算對——長者肉眼分不出來，
+  /// 不該因為「看起來已經拼好」卻不結束而卡住。
+  static Set<int> lookalike(List<int> pixels, int n, {double tol = 10}) {
+    final w = 90 ~/ n, h = 60 ~/ n;
+    final same = <int>{};
+    for (int a = 0; a < n * n; a++) {
+      for (int b = a + 1; b < n * n; b++) {
+        double d = 0;
+        for (int y = 0; y < h; y++) {
+          for (int x = 0; x < w; x++) {
+            d += (pixels[(a ~/ n * h + y) * 90 + a % n * w + x] - pixels[(b ~/ n * h + y) * 90 + b % n * w + x]).abs();
+          }
+        }
+        if (d / (w * h) < tol) { same..add(a * 100 + b)..add(b * 100 + a); }
+      }
+    }
+    return same;
+  }
+
   static Future<List<int>> sample(Uint8List bytes) async {
     final codec=await ui.instantiateImageCodec(bytes, targetWidth: 360);
     try {
@@ -157,6 +177,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   bool choosing = false;
   bool aged = false; // 人工老化示範（灰階/低對比/泛黃/顆粒）
   double? ambiguityValue;
+  List<int>? _pixels; // 這張照片的 90×60 灰階取樣，用來判斷長得一樣的拼塊
+  Set<int> _same = {};
   final estimates = <String,double>{};
   DateTime? playStart;
   int? solvedMs;
@@ -350,10 +372,12 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     byDwell = false;
     final requested = goal;
     if (requested > 0) grid = requested + 2;
+    _pixels = null;
     try {
       final photo = _photos[best];
       final bytes = photo.bytes ?? (await rootBundle.load(photo.src)).buffer.asUint8List();
       final pixels = await PuzzlePreview.sample(bytes);
+      _pixels = pixels;
       // 權重 .55/.45 為示範設定、未驗證；格數/歧義度/步數/時間都記錄供之後驗證。
       for (final side in [2,3,4,5]) {
         final ambiguity = PuzzlePreview.ambiguity(pixels, side);
@@ -395,16 +419,22 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     else { playLevel=goal; }
     playStart = clock.now;
     solvedMs = null;
+    _same = _pixels == null ? {} : PuzzlePreview.lookalike(_pixels!, n);
     order = List.generate(n * n, (k) => k);
     do {
       order.shuffle(r);
-    } while (List.generate(n * n, (k) => k).every((k) => order[k] == k));
+    } while (_solved());
     setState(() {
       idx = i;
       phase = 'play';
       sel = null;
     });
   }
+
+  /// 稱呼：有名字就「阿嬤，」，沒有就不加，避免句首只剩一個逗號。
+  String _call() => (HubStore.profileName ?? '').trim().isEmpty ? '' : '${HubStore.profileName!.trim()}，';
+
+  bool _solved() => List.generate(n * n, (k) => k).every((k) => order[k] == k || _same.contains(order[k] * 100 + k));
 
   void tapPiece(int pos) {
     if (phase != 'play' || solvedMs != null || clock.paused) return;
@@ -421,7 +451,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
         sel = null;
       }
     });
-    if (List.generate(n * n, (k) => k).every((k) => order[k] == k)) {
+    if (_solved()) {
       solvedMs = clock.now.difference(playStart!).inMilliseconds;
       clock.wait(const Duration(milliseconds: 500), () {
         if (!mounted) return;
@@ -632,7 +662,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
             const SizedBox(height: 14),
             Text('交換 $moves 次', style: ts(g, 24, w: FontWeight.w700)),
             Text('第 $playLevel 級・$n×$n', style: ts(g, 22, w: FontWeight.w700)),
-            Text(sel == null ? '① 點一塊（不用拖曳）' : '② 再點另一塊就交換\n點原塊可取消', textAlign: TextAlign.center, style: ts(g, 22, color: C.accent, w: FontWeight.w700)),
+            Text(sel == null ? '① 先點一塊\n（不用拖曳）' : '② 再點另一塊\n就交換位置', textAlign: TextAlign.center, style: ts(g, 22, color: C.accent, w: FontWeight.w700)),
           ]),
         ),
       ]);
@@ -690,7 +720,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       body = Column(children: [
         ClipRRect(borderRadius: BorderRadius.circular(14), child: _img(ph, width: 360, height: 200)),
         const SizedBox(height: 14),
-        Talk(g, '${HubStore.profileName ?? ''}，這張照片對您來說特別嗎？'),
+        Talk(g, '${_call()}這張照片對您來說特別嗎？'),
         const SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           BigBtn(g, '很特別', primary: true, width: 260, height: 72, onTap: () {
@@ -710,7 +740,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       body = Column(children: [
         ClipRRect(borderRadius: BorderRadius.circular(14), child: _img(ph, width: 360, height: 200)),
         const SizedBox(height: 14),
-        Talk(g, recording ? '請說說看，說完按「說好了」' : '${HubStore.profileName ?? ''}，$q'),
+        Talk(g, recording ? '請說說看，說完按「說好了」' : '${_call()}$q'),
         const SizedBox(height: 14),
         if (recording)
           // 錄音中：只留兩個按鈕，不會按錯

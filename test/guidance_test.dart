@@ -45,6 +45,19 @@ void main() {
     expect([b.answer(false), b.answer(false)], [0, -1]);
     expect(b.level, 3);
   });
+  test('拼圖：長得一樣的拼塊互換也算拼好，不同的不算', () {
+    // 2×2：左上、右上是同一片平坦沙地（灰階 128），下面兩塊完全不同
+    final px = List<int>.generate(5400, (i) {
+      final x = i % 90, y = i ~/ 90;
+      if (y < 30) return 128 + (x % 3); // 細微紋理，肉眼看不出差別
+      return x < 45 ? 20 : 230;
+    });
+    final same = PuzzlePreview.lookalike(px, 2);
+    expect(same.contains(0 * 100 + 1), isTrue);
+    expect(same.contains(1 * 100 + 0), isTrue);
+    expect(same.contains(2 * 100 + 3), isFalse);
+    expect(same.contains(0 * 100 + 2), isFalse);
+  });
   test('拼圖依跨次完成紀錄逐級升級，舊版紀錄不計入', () {
     expect([for (int i = 1; i <= 4; i++) PuzzleDifficulty.size(i)], [2, 3, 4, 5]);
     expect(PuzzleDifficulty.nextLevel(1, []), 1);

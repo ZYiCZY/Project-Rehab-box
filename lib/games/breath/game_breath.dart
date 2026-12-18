@@ -198,9 +198,9 @@ class _GameBreathState extends State<GameBreath> {
     final b = double.parse(best.toStringAsFixed(1));
     showResult(widget.game, 'breath', '呼吸練習完成！', [
       ['完成次數', '$done／$reps 次'],
-      ['最長吐氣', mic ? '$b 秒' : '$b 秒（替代操作估計）'],
+      ['最長吐氣', '$b 秒'],
       ['到達關卡', '第 ${lv + 1} 關'],
-      ['操作方式', '${source.label}・相對強度（非 kPa）'],
+      ['操作方式', source.label],
     ], {
       'best': b,
       'lv': lv + 1,
@@ -211,8 +211,8 @@ class _GameBreathState extends State<GameBreath> {
       'flashEvents': flashEvents,
       'estimated': !mic
     }, (p) {
-      final note = mic ? '' : '（替代操作估計，不是麥克風量測）';
-      if (p == null) return '第一次的紀錄，下次可以跟今天比一比！$note';
+      const note = ''; // 替代操作已標在「操作方式」格子裡，這行保持短
+      if (p == null) return '下次可以跟今天比一比！';
       final pb = (p['best'] as num).toDouble();
       if (b > pb) return '比上次多吐了 ${(b - pb).toStringAsFixed(1)} 秒！$note';
       return '跟上次差不多，每次練習都算數！$note';
@@ -271,31 +271,36 @@ class _GameBreathState extends State<GameBreath> {
                 child: SizedBox(
                   width: 456,
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('這一關', style: ts(g, 22, color: C.muted)),
+                    Text('這一關', style: ts(g, 20, color: C.muted)),
                     Text(levels[lv][2] as String, style: ts(g, 28, w: FontWeight.w900)),
-                    const SizedBox(height: 12),
-                    Text(big, style: ts(g, 40, w: FontWeight.w900, color: phase == 'out' ? C.water : C.text)),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
+                    Text(big, style: ts(g, 36, w: FontWeight.w900, color: phase == 'out' ? C.water : C.text)),
+                    const SizedBox(height: 8),
                     ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: LinearProgressIndicator(value: (flow / 1.2).clamp(0, 1), minHeight: 22, color: C.water, backgroundColor: C.wall),
+                      child: LinearProgressIndicator(value: (flow / 1.2).clamp(0, 1), minHeight: 20, color: C.water, backgroundColor: C.wall),
                     ),
                     const SizedBox(height: 6),
-                    Text('最長吐氣 ${best.toStringAsFixed(1)} 秒', style: ts(g, 22, color: C.muted)),
-                    Text('輸入來源：${phase == 'intro' ? '尚未開始' : source.label}・相對強度 ${flow.toStringAsFixed(2)}（非 kPa）',
-                        style: ts(g, 20, color: C.muted)),
+                    // 面板要矮：太高會把下面的「開始」「按住＝吐氣」推到孫子對話框底下，按不到
                     Row(children: [
-                      ChoiceChip(
-                        label: Text('閃光量測模式（示範）', style: ts(g, 20)),
-                        selected: flashMode,
-                        onSelected: (v) => setState(() { flashMode = v; flashOn = false; _wasAboveFlash = false; }),
+                      Text('最長吐氣 ${best.toStringAsFixed(1)} 秒', style: ts(g, 22, color: C.muted)),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: () => setState(() { flashMode = !flashMode; flashOn = false; _wasAboveFlash = false; }),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                          decoration: BoxDecoration(color: flashMode ? C.accent : C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.border, width: 1.5)),
+                          child: Text('閃光量測${flashMode ? '：開' : ''}', style: ts(g, 16, color: flashMode ? Colors.white : C.muted)),
+                        ),
                       ),
                     ]),
+                    Text('來源：${phase == 'intro' ? '尚未開始' : source.label}・強度 ${flow.toStringAsFixed(2)}（相對值，非 kPa）',
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 17, color: C.muted)),
                   ]),
                 ),
               ),
               const SizedBox(height: 16),
-              if (phase == 'intro') BigBtn(g, '開始', primary: true, width: 500, height: 84, size: 34, onTap: start),
+              if (phase == 'intro') BigBtn(g, '開始', primary: true, width: 500, height: 76, size: 34, onTap: start),
               if (phase != 'intro' && !mic)
                 Listener(
                   onPointerDown: (_) => holding = true,
@@ -303,7 +308,7 @@ class _GameBreathState extends State<GameBreath> {
                   onPointerCancel: (_) => holding = false,
                   child: Container(
                     width: 500,
-                    height: 90,
+                    height: 80,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(color: holding ? C.water : C.card, borderRadius: BorderRadius.circular(22), border: Border.all(color: holding ? C.water : C.border, width: 3)),
                     child: Text('按住＝吐氣', style: ts(g, 32, w: FontWeight.w900, color: holding ? Colors.white : C.text)),
@@ -313,8 +318,11 @@ class _GameBreathState extends State<GameBreath> {
           ),
         ),
         Positioned(left: 24, right: 24, bottom: 20, child: Talk(g, say, face: HubStore.companionAsset(1))),
+        // 閃光量測（示範）：只在左下角放一塊黑白方塊給慢動作攝影對時，
+        // 不再整面變黑——整面黑時長者看不到按鈕，誤觸就不知道怎麼關。
         if (flashMode)
-          Positioned.fill(
+          Positioned(
+            left: 0, bottom: 0, width: 150, height: 150,
             child: IgnorePointer(
               child: Container(color: flashOn ? Colors.white : Colors.black),
             ),

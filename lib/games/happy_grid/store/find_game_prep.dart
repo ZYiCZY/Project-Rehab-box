@@ -167,9 +167,10 @@ class _FindGamePrepState extends State<FindGamePrep> {
             : C.border;
     return GestureDetector(
       onTap: () => _toggle(e),
+      // 9 張排成 5＋4 兩排：原本 196 寬一排 4 張要三排，第 9 張被下面的對話框蓋住點不到
       child: Container(
-        width: 196,
-        height: 132,
+        width: 176,
+        height: 150,
         decoration: BoxDecoration(
           color: picked ? C.warnBg : C.card,
           borderRadius: BorderRadius.circular(22),
@@ -177,10 +178,10 @@ class _FindGamePrepState extends State<FindGamePrep> {
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           if (e.imagePath.isNotEmpty)
-            Image.asset(e.imagePath, width: 62, height: 62, fit: BoxFit.contain)
+            Image.asset(e.imagePath, width: 70, height: 70, fit: BoxFit.contain)
           else
             Text(e.category, style: ts(widget.game, 20, color: C.muted)),
-          Text(e.name, style: ts(widget.game, 32, w: FontWeight.w900)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(e.name, maxLines: 1, style: ts(widget.game, 32, w: FontWeight.w900))),
         ]),
       ),
     );

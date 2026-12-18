@@ -433,7 +433,7 @@ class _FindGameCookState extends State<FindGameCook> {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: widget.game.isLargeFont ? 37 : 34,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -505,7 +505,7 @@ class _FindGameCookState extends State<FindGameCook> {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: widget.game.isLargeFont ? 50 : 44,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.30,
                               ),
@@ -537,7 +537,7 @@ class _FindGameCookState extends State<FindGameCook> {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: widget.game.isLargeFont ? 42 : 34,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.35,
                               ),

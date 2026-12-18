@@ -95,7 +95,7 @@ class FindRecipeFirstUnlock extends StatelessWidget {
                               style: TextStyle(
                                 color:const Color(0xFF4A3222) /* color-text */,
                                 fontSize: game.isLargeFont ? 50 : 44,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.30,
                               ),
@@ -132,7 +132,7 @@ class FindRecipeFirstUnlock extends StatelessWidget {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: game.isLargeFont ? 44 : 36,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.35,
                               ),

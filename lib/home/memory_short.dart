@@ -564,7 +564,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
             height: 52,
             alignment: Alignment.center,
             decoration: BoxDecoration(shape: BoxShape.circle, color: C.warnBg, border: Border.all(color: C.border, width: 2)),
-            child: Text(_short[k] ?? '', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: C.border, fontFamily: 'Noto Serif TC')),
+            child: Text(_short[k] ?? '', style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, color: C.border, fontFamily: 'Noto Sans TC')),
           ),
           const SizedBox(width: 10),
           Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

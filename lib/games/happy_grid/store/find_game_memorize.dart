@@ -299,7 +299,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
                                 fontSize: widget.game.isLargeFont ? 37 : 34,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -371,7 +371,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                               style:  TextStyle(
                                 color:const Color(0xFF4A3222),
                                 fontSize: widget.game.isLargeFont ? 50 : 44,
-                                fontFamily: 'Noto Serif TC',
+                                fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w700,
                                 height: 1.30,
                               ),
@@ -419,7 +419,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                                     left: 0,
                                     top: 0,
                                     child: Container(
-                                      width: 360,
+                                      width: 330, // 原本 360 被外框裁掉右邊圓角，旁邊加了備料按鈕後更明顯
                                       height: 76,
                                       decoration: ShapeDecoration(
                                         color: const Color(0xFFB84E14) /* color-primary */,
@@ -512,7 +512,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
                                     SizedBox(width: 58, height: 58, child: Image.asset(ing.imagePath, fit: BoxFit.contain)),
                                     const SizedBox(height: 4),
-                                    FittedBox(fit: BoxFit.scaleDown, child: Text(ing.name, style: TextStyle(color: const Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 44 : 36, fontFamily: 'Noto Serif TC', fontWeight: FontWeight.w700, height: 1.2))),
+                                    FittedBox(fit: BoxFit.scaleDown, child: Text(ing.name, style: TextStyle(color: const Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 44 : 36, fontFamily: 'Noto Sans TC', fontWeight: FontWeight.w700, height: 1.2))),
                                   ]),
                                 ),
                             ],

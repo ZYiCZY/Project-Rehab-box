@@ -613,8 +613,11 @@ class _HubResultState extends State<HubResult> {
                 ],
                 Flexible(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                    Text(levelLabel[ResultData.level]!, style: ts(g, 40, w: FontWeight.w900, serif: true, color: ResultData.level == 'better' ? C.good : C.text)),
-                    const SizedBox(height: 2),
+                    // 「本次練習紀錄」和上面的標題重複，省下這一行讓下面的內容放得下
+                    if (ResultData.level != 'recorded') ...[
+                      Text(levelLabel[ResultData.level]!, style: ts(g, 40, w: FontWeight.w900, serif: true, color: ResultData.level == 'better' ? C.good : C.text)),
+                      const SizedBox(height: 2),
+                    ],
                     Text(ResultData.compare, style: ts(g, 26, w: FontWeight.w800, color: C.good)),
                     if (ResultData.level != 'recorded')
                       Text('指針越往右越好，只跟自己比', style: ts(g, 18, color: C.muted)),
@@ -629,41 +632,56 @@ class _HubResultState extends State<HubResult> {
                     width: 340,
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     decoration: BoxDecoration(color: C.wall.withValues(alpha: .6), borderRadius: BorderRadius.circular(14)),
-                    child: Row(children: [
-                      Text(s[0], style: ts(g, 20, color: C.muted)),
-                      const SizedBox(width: 10),
-                      Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(s[1], maxLines: 1, style: ts(g, 24, w: FontWeight.w900)))),
-                    ]),
+                    // 說明＋數值太長時分兩行，數值才不會被縮到看不清楚
+                    child: s[0].length + s[1].length > 15
+                        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                            Text(s[0], style: ts(g, 18, color: C.muted)),
+                            FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(s[1], maxLines: 1, style: ts(g, 22, w: FontWeight.w900))),
+                          ])
+                        : Row(children: [
+                            Text(s[0], style: ts(g, 20, color: C.muted)),
+                            const SizedBox(width: 10),
+                            Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: Text(s[1], maxLines: 1, style: ts(g, 24, w: FontWeight.w900)))),
+                          ]),
                   ),
               ]),
               // 能力估計條（demo 展示能力辨識；是模型估計，不是量測值）
-              for (final b in ResultData.bars) ...[
-                const SizedBox(height: 8),
+              // 兩條並排一行，結果頁才放得下，不用往下捲才看得到記憶那條
+              if (ResultData.bars.isNotEmpty) ...[
+                const SizedBox(height: 10),
                 Row(children: [
-                  SizedBox(width: 190, child: Text(b[0] as String, style: ts(g, 22, w: FontWeight.w800))),
-                  Expanded(child: Container(height: 26,
-                    decoration: BoxDecoration(color: C.wall, borderRadius: BorderRadius.circular(13)),
-                    child: FractionallySizedBox(alignment: Alignment.centerLeft,
-                      widthFactor: (b[1] as double).clamp(0.0, 1.0).toDouble(),
-                      child: Container(decoration: BoxDecoration(color: C.good, borderRadius: BorderRadius.circular(13)))))),
-                  const SizedBox(width: 12),
-                  Text(b[2] as String, style: ts(g, 22, w: FontWeight.w900)),
+                  for (final b in ResultData.bars) ...[
+                    if (b != ResultData.bars.first) const SizedBox(width: 20),
+                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Row(children: [
+                        Text('${b[0]}（估計）', style: ts(g, 22, w: FontWeight.w800)),
+                        const SizedBox(width: 8),
+                        Text('${b[2]}', style: ts(g, 22, w: FontWeight.w900, color: C.good)),
+                      ]),
+                      const SizedBox(height: 4),
+                      Container(height: 22,
+                        decoration: BoxDecoration(color: C.wall, borderRadius: BorderRadius.circular(11)),
+                        child: FractionallySizedBox(alignment: Alignment.centerLeft,
+                          widthFactor: (b[1] as double).clamp(0.0, 1.0).toDouble(),
+                          child: Container(decoration: BoxDecoration(color: C.good, borderRadius: BorderRadius.circular(11))))),
+                    ])),
+                  ],
                 ]),
               ],
               if (ResultData.newLetter) ...[
                 const SizedBox(height: 8),
                 Text('今天已蓋章，回憶短片裡有一封新信。', style: ts(g, 22, w: FontWeight.w700, color: C.accent)),
               ],
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               // 孫子講評＋問下一步
               Row(children: [
-                const Companion(height: 96, cue: 'cheer'),
+                const Companion(height: 80, cue: 'cheer'),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                     decoration: BoxDecoration(color: C.warnBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.accent.withValues(alpha: .5), width: 2)),
-                    child: Text(extra == null ? line : 'AI：$extra', style: ts(g, 25, w: FontWeight.w800)),
+                    child: Text(extra == null ? line : 'AI：$extra', style: ts(g, 23, w: FontWeight.w800)),
                   ),
                 ),
               ]),
@@ -711,7 +729,7 @@ class ResultGauge extends StatelessWidget {
       tween: Tween(begin: 0, end: target),
       duration: const Duration(milliseconds: 1400),
       curve: Curves.easeOutBack,
-      builder: (_, v, _) => CustomPaint(size: const Size(250, 140), painter: _GaugePainter(v.clamp(0, 1))),
+      builder: (_, v, _) => CustomPaint(size: const Size(220, 124), painter: _GaugePainter(v.clamp(0, 1))),
     );
   }
 }
