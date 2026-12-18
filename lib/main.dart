@@ -30,6 +30,7 @@ void main() {
   runApp(
     MaterialApp(
       debugShowCheckedModeBanner: false,
+      theme: ThemeData(fontFamily: 'Noto Sans TC', fontFamilyFallback: const ['PingFang TC', 'Microsoft JhengHei']),
       builder: (context, child) => LandscapeGuard(child: child!), // 新增：手機直拿時提醒橫過來
       home: Scaffold(
         body: GameWidget<MyStoreGame>(

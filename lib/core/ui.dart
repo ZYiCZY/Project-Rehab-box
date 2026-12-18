@@ -25,7 +25,7 @@ const _sans = 'Noto Sans TC';
 const _serif = 'Noto Serif TC';
 
 TextStyle ts(MyStoreGame g, double size, {FontWeight w = FontWeight.w500, Color color = C.text, bool serif = false}) =>
-    TextStyle(fontSize: g.isLargeFont ? size * 1.15 : size, fontWeight: w, color: color, fontFamily: serif ? _serif : _sans, height: 1.35);
+    TextStyle(fontSize: g.isLargeFont ? size * 1.15 : size, fontWeight: w, color: color, fontFamily: serif ? _serif : _sans, fontFamilyFallback: const ['Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei'], height: 1.35);
 
 /// 1000×625 的固定畫布，和原本畫面一樣用 FittedBox 縮放
 class Scene extends StatelessWidget {

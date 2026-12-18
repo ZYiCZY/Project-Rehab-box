@@ -859,9 +859,9 @@ class GamePicker extends StatelessWidget {
               const SizedBox(width: 18),
               card(context, '數字記憶', '依序點數字', const _NumberIcon(), () => start('GameNumber')),
               const SizedBox(width: 18),
-              card(context, '記憶打地鼠', '反應＋位置記憶', const _MoleIcon(), () => start('GameMole')),
+              card(context, '記憶打地鼠', '先點地鼠，再記位置', const _MoleIcon(), () => start('GameMole')),
               const SizedBox(width: 18),
-              card(context, '懷舊拼圖', '老照片回憶', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle')),
+              card(context, '懷舊拼圖', '點兩塊交換位置', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle')),
             ]),
             const SizedBox(height: 22),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [

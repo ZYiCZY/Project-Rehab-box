@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-Hant-TW">
 <head>
   <!--
     If you are serving your web app in a path other than the root, change the
@@ -18,7 +18,7 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="巷口健仔店｜居家練習">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
@@ -29,10 +29,13 @@
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>mystore</title>
+  <title>巷口健仔店</title>
+  <link rel="preload" href="main.dart.js" as="script">
   <link rel="manifest" href="manifest.json">
 </head>
-<body>
+<body style="background:#fff5df">
+  <div id="boot" role="status" style="position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:#59321f;font:600 24px system-ui">巷口健仔店<br><small>正在開啟練習…</small></div>
+  <script>window.addEventListener('flutter-first-frame',()=>document.getElementById('boot')?.remove(),{once:true});</script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader

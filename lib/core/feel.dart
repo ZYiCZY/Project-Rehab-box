@@ -210,12 +210,13 @@ class Feel {
       await _voicePlayer?.stop();
     } catch (_) {}
     // 還沒生成好就等一下（最多 12 秒）；沒有金鑰或失敗就不唸，只看字幕（絕不退回機械音）
-    final wav = await prefetch(text, ai: true).timeout(const Duration(seconds: 12), onTimeout: () => null);
+    final wav = await prefetch(text, ai: true).timeout(const Duration(seconds: 4), onTimeout: () => null);
     if (wav == null || seq != _playSeq) return;
     try {
       _voicePlayer ??= AudioPlayer()..audioCache = AudioCache(prefix: '');
       final src = kIsWeb ? UrlSource('data:audio/wav;base64,${base64Encode(wav)}') : BytesSource(Uint8List.fromList(wav), mimeType: 'audio/wav');
       await _voicePlayer!.play(src);
+      if (seq == _playSeq) await _voicePlayer!.setPlaybackRate(1.15);
     } catch (_) {}
   }
 
@@ -229,6 +230,7 @@ class Feel {
       await _voicePlayer!.stop();
       if (seq != _playSeq) return;
       await _voicePlayer!.play(AssetSource('lib/assets/audio/voice/$gender/$key.mp3'));
+      if (seq == _playSeq) await _voicePlayer!.setPlaybackRate(1.15);
     } catch (_) {}
   }
 

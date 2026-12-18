@@ -41,9 +41,7 @@ Widget _img(_Photo p, {double? width, double? height}) => p.bytes != null
 _Photo _userPhoto(Uint8List b, int i) => _Photo('', '這張照片', '這張照片是在哪裡拍的？', ['家裡', '出去玩', '工作的地方', '想不起來也沒關係'],
     '照片裡有誰？', ['家人', '朋友', '我自己', '其他人'], '看著這張照片，好像又回到了那一天……', b);
 
-// 停留時間的判斷（設計參數，不是文獻給的數字）：
-// 少於 2 秒當作「滑過去」不算；最後選停留最久的那張。
-const _minDwell = 2.0;
+// 保留瀏覽時間供分析，照片由使用者明確選擇。
 
 final _defaultPhotos = <_Photo>[
   _Photo('lib/assets/images/background_0.png', '巷口柑仔店', '這是哪裡呢？', ['柑仔店', '菜市場', '廟口'], '小時候在柑仔店最常買什麼？', ['糖果', '汽水', '餅乾', '想不起來也沒關係'],
@@ -221,7 +219,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     setState(() => phase = phase == 'q1' ? 'q2' : 'check');
   }
 
-  // 新增：記錄長者在每張照片停留多久，停最久的那張拿來拼（停留久＝可能有感觸）
+  // 新增：記錄長者在每張照片停留多久，使用者決定要拼哪一張
   List<double> dwell = List<double>.filled(_photos.length, 0);
   int view = 0;
   late DateTime viewStart = clock.now;
@@ -328,17 +326,13 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   bool? special; // 驗證題：長者說這張特不特別
   int seen = 1; // 看過幾張
   bool get seenAll => seen >= math.min(5, _photos.length);
-  Future<void> pickByDwell() async {
+  Future<void> pickCurrentPhoto() async {
     if (choosing || phase != 'browse') return;
     setState(() => choosing = true);
     _addDwell();
-    int best = 0;
-    for (int i = 1; i < dwell.length; i++) {
-      if (dwell[i] > dwell[best]) best = i;
-    }
-    if (dwell[best] < _minDwell) best = view; // 每張都很快滑過，就隨機挑一張
+    final best = view;
     bestDwell = dwell[best];
-    byDwell = dwell[best] >= _minDwell;
+    byDwell = false;
     final requested = goal;
     if (requested > 0) {
       grid = requested + 2;
@@ -539,9 +533,9 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
         const SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           BigBtn(g, last ? '再看一次' : '下一張', width: 260, onTap: choosing ? null : nextPhoto),
-          if (demo || last || seenAll) ...[
+          ...[
             const SizedBox(width: 20),
-            BigBtn(g, choosing ? '準備中…' : '看好了', primary: true, width: 260, onTap: choosing ? null : pickByDwell),
+            BigBtn(g, choosing ? '準備中…' : '拼這一張', primary: true, width: 260, onTap: choosing ? null : pickCurrentPhoto),
           ],
         ]),
         TextButton(onPressed: choosing ? null : () => setState(() => phase = 'family'), child: Text('照片設定', style: ts(g, 20, color: C.muted))),
@@ -588,7 +582,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
             const SizedBox(height: 14),
             Text('交換 $moves 次', style: ts(g, 24, w: FontWeight.w700)),
             Text('第 $playLevel 級・$n×$n', style: ts(g, 22, w: FontWeight.w700)),
-            Text('不限時', style: ts(g, 22, color: C.muted)),
+            Text(sel == null ? '不用拖曳' : '再點原塊取消', style: ts(g, 22, color: C.muted)),
           ]),
         ),
       ]);
@@ -700,7 +694,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     }
     return Scene(
       child: Stack(children: [
-        TopBar(g, '懷舊拼圖', clock: clock, onPause: () { Voice.stop(); if (recording) stopTell(save: true); }, howToKey: 'puzzle', howTo: const ['先選一張照片。', '點兩塊，它們就會交換位置，把照片拼回來。', '拼好之後，聊聊這張照片的故事。'], sub: phase == 'play' ? '第 $playLevel 級・點兩塊交換' : null, onHome: () {
+        TopBar(g, '懷舊拼圖', clock: clock, onPause: () { Voice.stop(); if (recording) stopTell(save: true); }, howToKey: 'puzzle', howTo: const ['先選一張照片。', '點兩塊，它們就會交換位置，把照片拼回來。', '拼好之後，聊聊這張照片的故事。'], sub: phase == 'play' ? '第 $playLevel 級・${sel == null ? '點第一塊' : '點另一塊交換'}' : null, onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),
