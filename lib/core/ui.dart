@@ -342,25 +342,44 @@ Future<void> restDialog(BuildContext context, MyStoreGame game, ActivityClock cl
   }
 }
 
-class Companion extends StatelessWidget {
+/// 角色動畫：水彩去背圖用 transform 做呼吸浮動／眨眼（快速壓扁）／揮手搖擺／慶祝彈跳／安慰輕晃
+class Companion extends StatefulWidget {
   final double height;
   final String cue;
   const Companion({super.key, required this.height, this.cue = 'idle'});
+  @override
+  State<Companion> createState() => _CompanionState();
+}
 
+class _CompanionState extends State<Companion> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+  @override
+  void dispose() { _c.dispose(); super.dispose(); }
   @override
   Widget build(BuildContext context) {
     final reduced = MediaQuery.disableAnimationsOf(context);
-    final cheer = cue == 'cheer';
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: 1),
-      duration: Duration(milliseconds: reduced ? 0 : (cheer ? 950 : 1600)),
-      child: avatarImage(HubStore.companionExpr(switch (cue) { 'cheer' || 'celebrate' => 'celebrate', 'hint' || 'thinking' => 'thinking', 'comfort' => 'comfort', _ => 'happy' }), height: height, semanticLabel: '陪練${HubStore.companionLabel}'),
-      builder: (_, t, child) {
-        final wave = Curves.easeInOut.transform((1 - (t * 2 - 1).abs()).clamp(0.0, 1.0));
-        return Transform.translate(
-          offset: Offset(0, -wave * height * (cheer ? .105 : .035)),
-          child: Transform.rotate(angle: cue == 'hint' ? .10 * wave : 0, child: child),
-        );
+    final cue = widget.cue;
+    final expr = switch (cue) { 'cheer' || 'celebrate' => 'celebrate', 'hint' || 'thinking' => 'thinking', 'comfort' => 'comfort', _ => 'happy' };
+    final child = avatarImage(HubStore.companionExpr(expr), height: widget.height, semanticLabel: '陪練${HubStore.companionLabel}');
+    if (reduced) return child;
+    return AnimatedBuilder(
+      animation: _c,
+      child: child,
+      builder: (_, child) {
+        final t = _c.value;
+        final breathe = (t * 2 % 1); // 2 秒一呼吸
+        final bob = (1 - (breathe * 2 - 1).abs());
+        final blinkPhase = (t * 4) % 1; // 每秒眨一次
+        final blink = blinkPhase > .96 ? .92 : 1.0;
+        double dy = -bob * widget.height * .03;
+        double rot = 0, scale = 1 + bob * .015;
+        if (cue == 'cheer' || cue == 'celebrate') { dy = -(1 - (t * 4 % 1 * 2 - 1).abs()) * widget.height * .12; scale = 1.03; }
+        if (cue == 'comfort') rot = .05 * (bob * 2 - 1);
+        if (cue == 'hint' || cue == 'thinking') rot = .08 * (bob * 2 - 1);
+        if (cue == 'wave' || cue == 'idle') rot = .04 * (bob * 2 - 1);
+        return Transform.translate(offset: Offset(0, dy),
+          child: Transform.rotate(angle: rot,
+            child: Transform.scale(scaleX: scale, scaleY: scale * blink, alignment: Alignment.bottomCenter, child: child)));
       },
     );
   }

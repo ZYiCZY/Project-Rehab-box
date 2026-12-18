@@ -11,6 +11,7 @@ import 'package:mystore/core/ai.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/feel.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/local_video.dart';
 import 'package:mystore/core/voice.dart';
 import 'package:mystore/core/device_input.dart';
 import 'package:mystore/home/memory_short.dart';
@@ -346,6 +347,8 @@ class _FamilyPageState extends State<FamilyPage> {
             ]),
             const SizedBox(height: 12),
             BigBtn(g, '回憶短片的照片', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _MemoryPhotosDialog(g: g))),
+            const SizedBox(height: 12),
+            BigBtn(g, '播放家人影片（本機）', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, const LocalVideoPlayer())),
             const SizedBox(height: 12),
             // 長者在懷舊拼圖按「我想說給家人聽」錄的話
             BigBtn(g, '長輩說給您聽的話', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _ToldDialog(g: g))),
