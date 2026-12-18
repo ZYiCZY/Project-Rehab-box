@@ -191,7 +191,7 @@ class _GameTeaState extends State<GameTea> {
             width: useSlider ? 560 : 680,
             height: 380,
             decoration: BoxDecoration(color: const Color(0xFFF8EFE1), borderRadius: BorderRadius.circular(26), border: Border.all(color: C.border, width: 3)),
-            child: CustomPaint(painter: _TeaPainter(angle, fill, cups[c][2] as double, jitter, clock.now.millisecondsSinceEpoch / 1000)),
+            child: _TeaScene(angle: angle, fill: fill, target: cups[c][2] as double, jitter: jitter, t: clock.now.millisecondsSinceEpoch / 1000),
           ),
         ),
         // 右：滑桿（沒有感測器時）
@@ -222,95 +222,60 @@ class _GameTeaState extends State<GameTea> {
   }
 }
 
-class _TeaPainter extends CustomPainter {
+/// 水彩茶壺＋茶杯（透明去背圖），茶水位/目標線/水流依量測值即時畫
+class _TeaScene extends StatelessWidget {
   final double angle, fill, target, jitter, t;
-  _TeaPainter(this.angle, this.fill, this.target, this.jitter, this.t);
+  const _TeaScene({required this.angle, required this.fill, required this.target, required this.jitter, required this.t});
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(builder: (_, box) {
+        final w = box.maxWidth, h = box.maxHeight;
+        final cupW = 250.0, cupRight = 46.0, cupBottom = 26.0;
+        final cupCx = w - cupRight - cupW / 2;
+        // 杯內茶面：fill 0→杯底附近，1→杯口
+        final teaBottom = cupBottom + 96 + fill * 74;
+        final targetBottom = cupBottom + 96 + target * 74;
+        return Stack(children: [
+          Positioned(left: 0, right: 0, bottom: 0, height: 44, child: Container(color: const Color(0xFFE8D5B8))),
+          // 茶杯
+          Positioned(right: cupRight, bottom: cupBottom, child: avatarImage('lib/assets/images/tea_cup.png', width: cupW)),
+          // 茶面（水位）
+          if (fill > .01)
+            Positioned(
+              left: cupCx - 78, bottom: teaBottom,
+              child: Container(width: 156, height: 26 + min(8.0, jitter / 14),
+                decoration: BoxDecoration(color: const Color(0xCCB9782F), borderRadius: BorderRadius.all(Radius.elliptical(78, 15)))),
+            ),
+          // 目標線
+          Positioned(left: cupCx - 96, bottom: targetBottom + 12, child: CustomPaint(size: const Size(192, 4), painter: _DashPainter())),
+          Positioned(left: cupCx + 100, bottom: targetBottom, child: const Text('倒到這裡', style: TextStyle(fontFamily: 'Noto Sans TC', color: C.accent, fontSize: 22, fontWeight: FontWeight.w900))),
+          // 水流
+          if (angle > 25) Positioned.fill(child: CustomPaint(painter: _StreamPainter(angle, cupCx, h - teaBottom - 10))),
+          // 茶壺（隨傾斜角轉動）
+          Positioned(left: 26, top: 44, child: Transform.rotate(angle: angle * pi / 180 * .55, alignment: const Alignment(.25, 0), child: avatarImage('lib/assets/images/tea_pot.png', width: 330))),
+          Positioned(left: 16, bottom: 8, child: Text('傾斜 ${angle.round()}°', style: const TextStyle(fontFamily: 'Noto Sans TC', color: C.muted, fontSize: 22))),
+        ]);
+      });
+}
+
+class _DashPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
-    final h = s.height;
-    c.drawRect(Rect.fromLTWH(0, h - 40, s.width, 40), Paint()..color = const Color(0xFFE8D5B8));
-    // 杯子
-    final cx = s.width - 270.0, cw = 140.0, ch = 170.0, cy = h - 40 - ch;
-    final cupPath = Path()
-      ..moveTo(cx, cy)
-      ..lineTo(cx + cw, cy)
-      ..lineTo(cx + cw - 14, cy + ch)
-      ..lineTo(cx + 14, cy + ch)
-      ..close();
-    c.drawPath(cupPath, Paint()..color = Colors.white);
-    c.save();
-    c.clipPath(cupPath);
-    final lvl = cy + ch - ch * fill;
-    final amp = min(10.0, jitter / 12);
-    final tea = Path()..moveTo(cx, lvl);
-    for (double i = 0; i <= cw; i += 6) {
-      tea.lineTo(cx + i, lvl + sin(i / 9 + t * 11) * amp);
-    }
-    tea
-      ..lineTo(cx + cw, cy + ch)
-      ..lineTo(cx, cy + ch)
-      ..close();
-    c.drawPath(tea, Paint()..color = const Color(0xFFB9782F));
-    c.restore();
-    c.drawPath(cupPath, Paint()
-      ..color = const Color(0xFF4A3222)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5);
-    // 目標線
-    final ty = cy + ch - ch * target;
-    final dash = Paint()
-      ..color = C.accent
-      ..strokeWidth = 4;
-    for (double x = cx - 18; x < cx + cw + 18; x += 18) {
-      c.drawLine(Offset(x, ty), Offset(x + 10, ty), dash);
-    }
-    final tp = TextPainter(text: const TextSpan(text: '倒到這裡', style: TextStyle(fontFamily: 'Noto Sans TC', color: C.accent, fontSize: 24, fontWeight: FontWeight.w900)), textDirection: TextDirection.ltr)..layout();
-    tp.paint(c, Offset(cx + cw + 14, ty - 16));
-    // 茶壺
-    c.save();
-    c.translate(150, 130);
-    c.scale(.75);
-    c.rotate(angle * pi / 180);
-    final pot = Paint()..color = const Color(0xFF3F6FA0);
-    final line = Paint()
-      ..color = const Color(0xFF2C4F73)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 5;
-    final spout = Path()
-      ..moveTo(70, -10)
-      ..quadraticBezierTo(120, -20, 142, -52)
-      ..lineTo(152, -44)
-      ..quadraticBezierTo(128, 0, 76, 16)
-      ..close();
-    c.drawPath(spout, pot);
-    c.drawPath(spout, line);
-    c.drawArc(Rect.fromCircle(center: const Offset(-92, 0), radius: 32), pi * .5, pi, false, Paint()
-      ..color = const Color(0xFF2C4F73)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 12);
-    c.drawOval(Rect.fromCenter(center: Offset.zero, width: 170, height: 130), pot);
-    c.drawOval(Rect.fromCenter(center: Offset.zero, width: 170, height: 130), line);
-    c.drawRect(const Rect.fromLTWH(-22, -78, 44, 14), Paint()..color = const Color(0xFF2C4F73));
-    c.drawCircle(const Offset(0, -82), 9, Paint()..color = const Color(0xFF2C4F73));
-    c.drawCircle(const Offset(-24, -8), 11, Paint()..color = Colors.white);
-    c.drawCircle(const Offset(22, 18), 8, Paint()..color = Colors.white);
-    c.restore();
-    // 茶水
-    if (angle > 25) {
-      final r = angle * pi / 180;
-      final sx = 150 + (cos(r) * 147 - sin(r) * -48) * .75, sy = 130 + (sin(r) * 147 + cos(r) * -48) * .75;
-      final stream = Path()
-        ..moveTo(sx, sy)
-        ..quadraticBezierTo(sx + 50, sy + 20, cx + cw / 2, max(lvl, cy));
-      c.drawPath(stream, Paint()
-        ..color = const Color(0xFFB9782F)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = min(12, (angle - 25) / 4 + 3));
-    }
-    final at = TextPainter(text: TextSpan(text: '傾斜 ${angle.round()}°', style: const TextStyle(fontFamily: 'Noto Sans TC', color: C.muted, fontSize: 22)), textDirection: TextDirection.ltr)..layout();
-    at.paint(c, Offset(16, h - 34));
+    final p = Paint()..color = C.accent..strokeWidth = 4;
+    for (double x = 0; x < s.width; x += 18) c.drawLine(Offset(x, 2), Offset(x + 10, 2), p);
   }
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
 
+class _StreamPainter extends CustomPainter {
+  final double angle, cupCx, teaY;
+  _StreamPainter(this.angle, this.cupCx, this.teaY);
+  @override
+  void paint(Canvas c, Size s) {
+    final sx = 330.0, sy = 128.0;
+    final stream = Path()..moveTo(sx, sy)..quadraticBezierTo(sx + 70, sy + 26, cupCx, teaY);
+    c.drawPath(stream, Paint()..color = const Color(0xFFB9782F)..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeWidth = min(11, (angle - 25) / 4 + 3));
+  }
   @override
   bool shouldRepaint(covariant CustomPainter o) => true;
 }
