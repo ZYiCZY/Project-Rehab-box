@@ -52,6 +52,7 @@ void main() {
             'HubMenu': (context, game) => HubMenu(game: game as MyStoreGame),
             'LoginPage': (context, game) => LoginPage(game: game as MyStoreGame),
             'FamilyPage': (context, game) => FamilyPage(game: game as MyStoreGame),
+            'MyRecords': (context, game) => FamilyPage(game: game as MyStoreGame, personalOnly: true),
             'GamePicker': (context, game) => GamePicker(game: game as MyStoreGame),
             'HubResult': (context, game) => HubResult(game: game as MyStoreGame),
             'Letters': (context, game) => Letters(game: game as MyStoreGame),
