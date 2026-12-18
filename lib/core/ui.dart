@@ -62,7 +62,7 @@ class Scene extends StatelessWidget {
 }
 
 /// 大按鈕：至少 76 高、粗字、底下有立體陰影（和原本按鈕一樣）
-class BigBtn extends StatelessWidget {
+class BigBtn extends StatefulWidget {
   final MyStoreGame g;
   final String label;
   final VoidCallback? onTap;
@@ -74,11 +74,22 @@ class BigBtn extends StatelessWidget {
   final bool quiet;
   const BigBtn(this.g, this.label, {super.key, this.onTap, this.primary = false, this.quiet = false, this.width = 300, this.height = 76, this.size = 30});
   @override
-  Widget build(BuildContext context) => GestureDetector(
+  State<BigBtn> createState() => _BigBtnState();
+}
+
+class _BigBtnState extends State<BigBtn> {
+  bool _down = false;
+  @override
+  Widget build(BuildContext context) {
+    final g = widget.g, label = widget.label, onTap = widget.onTap, primary = widget.primary, quiet = widget.quiet, width = widget.width, height = widget.height, size = widget.size;
+    return GestureDetector(
         onTap: onTap,
+        onTapDown: (_) => setState(() => _down = true),
+        onTapUp: (_) => setState(() => _down = false),
+        onTapCancel: () => setState(() => _down = false),
         child: Opacity(
           opacity: onTap == null ? .45 : 1,
-          child: Container(
+          child: Transform.translate(offset: Offset(0, _down ? 5 : 0), child: Container(
             width: width,
             height: height,
             alignment: Alignment.center,
@@ -86,14 +97,15 @@ class BigBtn extends StatelessWidget {
               color: primary ? C.accent : C.card,
               borderRadius: BorderRadius.circular(22),
               border: Border.all(color: primary ? C.accent : (quiet ? C.muted.withValues(alpha: .6) : C.border), width: quiet ? 2 : 3),
-              boxShadow: quiet ? null : [BoxShadow(color: primary ? const Color(0xFF7E3209) : C.border, offset: const Offset(0, 5))],
+              boxShadow: quiet ? null : [BoxShadow(color: primary ? const Color(0xFF7E3209) : C.border, offset: Offset(0, _down ? 1 : 6)), const BoxShadow(color: Color(0x33000000), offset: Offset(0, 3), blurRadius: 6)],
             ),
             padding: const EdgeInsets.symmetric(horizontal: 14),
             // 字太長時自動縮小，不會超出按鈕
             child: FittedBox(fit: BoxFit.scaleDown, child: Text(label, maxLines: 1, style: ts(g, size, w: FontWeight.w700, color: primary ? C.card : (quiet ? C.muted : C.text)))),
-          ),
+          )),
         ),
-      );
+    );
+  }
 }
 
 class Panel extends StatelessWidget {

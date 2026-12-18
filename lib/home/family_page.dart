@@ -201,7 +201,9 @@ class _FamilyPageState extends State<FamilyPage> {
             padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               // 先用一句話說重點，圖只是輔助（長者和家屬不一定看得懂圖：Reading Turchioe 2020）
-              Text('最近 14 天，有 ${days14.where((c) => c > 0).length} 天有練習', style: ts(g, 24, w: FontWeight.w900, color: C.accent)),
+              Text('本週 ${days14.sublist(7).fold<int>(0,(a,b)=>a+b)} 次・上週 ${days14.sublist(0,7).fold<int>(0,(a,b)=>a+b)} 次', style: ts(g, 34, w: FontWeight.w900, color: C.accent)),
+              Text('最近 14 天 ${days14.where((c) => c > 0).length} 天有訓練・累計 ${HubStore.stamps.length} 天有紀錄', style: ts(g, 20, w: FontWeight.w700)),
+              Text(days14.sublist(7).fold<int>(0,(a,b)=>a+b) >= days14.sublist(0,7).fold<int>(0,(a,b)=>a+b) ? '教練一句話：本週節奏穩住或進步，下一輪可以挑戰進階難度。' : '教練一句話：本週次數少一點，先恢復固定節奏再加難度。', style: ts(g, 20)),
               Text('每天完成幾次練習', style: ts(g, 18, color: C.muted)),
               const SizedBox(height: 8),
               SizedBox(
@@ -259,10 +261,14 @@ class _FamilyPageState extends State<FamilyPage> {
             for (final gm in _games)
               Padding(
                 padding: const EdgeInsets.only(top: 9),
-                child: Row(children: [
-                  Expanded(flex: 4, child: Text(gm[1], style: ts(g, 22, w: FontWeight.w700))),
-                  Expanded(flex: 2, child: Text('${HubStore.plays(gm[0]).length}', style: ts(g, 22))),
-                  Expanded(flex: 3, child: Text(_ago(HubStore.daysSince(gm[0])), style: ts(g, 22))),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(flex: 4, child: Text(gm[1], style: ts(g, 22, w: FontWeight.w700))),
+                    Expanded(flex: 2, child: Text('${HubStore.plays(gm[0]).length}', style: ts(g, 22))),
+                    Expanded(flex: 3, child: Text(_ago(HubStore.daysSince(gm[0])), style: ts(g, 22))),
+                  ]),
+                  const SizedBox(height: 4),
+                  Container(height: 12, decoration: BoxDecoration(color: HubStore.plays(gm[0]).isEmpty ? const Color(0xFFD94A3B) : HubStore.trend(gm[0]) > 0 ? C.good : HubStore.trend(gm[0]) < 0 ? const Color(0xFFD94A3B) : C.gold, borderRadius: BorderRadius.circular(6))),
                 ]),
               ),
           ]),

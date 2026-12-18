@@ -122,9 +122,9 @@ class _GameNumberState extends State<GameNumber> {
       Feel.sfx(g, 'wrong');
       if (lives <= 0) {
         phase = 'gameover';
-        banner = '生命用完了，今天辛苦了！看看今天的成績吧。';
+        banner = '這一輪結束，來看成績和下一個挑戰。';
         bannerKind = 'warn';
-        Feel.say(g, '生命用完了，今天辛苦了');
+        Feel.say(g, '這一輪結束，來看成績');
         setState(() {});
         clock.wait(const Duration(milliseconds: 2600), () => alive ? summary() : null);
         return;
@@ -459,7 +459,7 @@ class _GameNumberState extends State<GameNumber> {
         padding: const EdgeInsets.fromLTRB(26, 18, 26, 22),
         decoration: BoxDecoration(color: _card, borderRadius: BorderRadius.circular(28), border: Border.all(color: _border, width: 3)),
         child: Column(children: [
-          Text('今天辛苦了！', style: _t(44, serif: true)),
+          Text('完成一輪！', style: _t(44, serif: true)),
           Text('今天練習了 $roundsDone 回', style: _t(30, color: _primary)),
           const Divider(color: _floor, thickness: 2),
           Wrap(runSpacing: 6, children: [

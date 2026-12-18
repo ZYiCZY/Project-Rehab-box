@@ -117,7 +117,7 @@ class _GameBalloonState extends State<GameBalloon> {
         if (Adaptive.answer('balloon', correct: true, maxLevel: 5) > 0) say = '升級了！星星會飛快一點喔～';
       } else if (!s.judged && s.x < .28 - .05) {
         s.judged = true; // 星星飛過去了沒收到
-        if (Adaptive.answer('balloon', correct: false, maxLevel: 5) < 0) say = '沒關係，星星放慢一點，慢慢吹～';
+        if (Adaptive.answer('balloon', correct: false, maxLevel: 5) < 0) say = '節奏放慢一點，穩穩吹，挑戰下一顆星。';
       }
     }
     stars.removeWhere((s) => s.x < -.1);

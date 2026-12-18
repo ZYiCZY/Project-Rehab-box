@@ -36,7 +36,7 @@ class AiHelper {
   /// 給一張照片（JPEG 的 base64），回傳 {name, story, q1, a1, q2, a2}；失敗回傳 null
   static Future<Map<String, dynamic>?> photoQuestions(String jpegB64, String callName) async {
     if (key.isEmpty) return null;
-    const prompt = '你在陪一位台灣長者看他自己的老照片，做懷舊聊天。請看這張照片，用繁體中文、口語、溫和的語氣，只回傳 JSON：\n'
+    const prompt = '你是一位訓練夥伴，陪一位 50–65 歲樂齡成人看自己的照片聊天，語氣像同儕教練，尊重自主、不哄小孩。請看這張照片，用繁體中文、口語、溫和的語氣，只回傳 JSON：\n'
         '{"name":"4到6個字的照片標題","story":"一句40字內的場景描述，像在說故事","q1":"一個簡單的問題，關於照片的地點或場合","a1":["3個簡短選項"],"q2":"一個引導回憶的問題，例如當時跟誰、在做什麼、心情如何","a2":["4個簡短選項，最後一個固定是「想不起來也沒關係」"]}\n'
         '規則：看不清楚的不要亂猜，不要猜人名或關係；問題要簡單、一次只問一件事；不要提到年紀、病痛或已過世的人。';
     for (final model in models) {
@@ -49,7 +49,7 @@ class AiHelper {
   /// 家人頁週報：給這週的統計（純文字），回傳一段話；失敗回傳 null
   static Future<String?> weeklyReport(String facts) async {
     if (key.isEmpty) return null;
-    final prompt = '你是長照據點的復健小幫手。下面是一位長者這週用「巷口健仔店」復健遊戲的紀錄。'
+    final prompt = '你是樂齡訓練教練。下面是一位 50–65 歲成人這週用「巷口健仔店」復健遊戲的紀錄。'
         '請用繁體中文、溫和口語，寫一段給家屬看的週報（150 字以內），描述參與天數與活動，提供一個陪伴建議，不推論健康或能力變化。\n'
         '規則：只能根據下面的數字說話，不要編造；不可以做醫療診斷、不可以說能治療或改善任何疾病；不要提到病名；用「長輩」稱呼。\n\n$facts';
     for (final model in models) {
@@ -65,7 +65,7 @@ class AiHelper {
   /// AI 只「看照片、寫字」，不改照片、不合成人臉或聲音。
   static Future<Map<String, String>?> memoryLine(String b64, {String mime = 'image/jpeg'}) async {
     if (key.isEmpty) return null;
-    const prompt = '你在幫一位台灣長者做「回憶短片」：一張一張播他的照片，旁邊有人溫柔地唸一段話。請看這張照片，用繁體中文、口語、溫暖的語氣，只回傳 JSON：\n'
+    const prompt = '你在幫一位 50–65 歲樂齡成人做「回憶短片」：一張一張播他的照片，旁邊有人溫柔地唸一段話。請看這張照片，用繁體中文、口語、溫暖的語氣，只回傳 JSON：\n'
         '{"line":"2句、40字以內的旁白，像坐在旁邊陪他看照片時說的話","ask":"1個簡單、好回答的聊天問題（15字以內）"}\n'
         '規則：只說照片裡看得到的東西，看不清楚的不要亂猜；不要猜人名、年代或關係；不要提到年紀、病痛、過世；不要說教。';
     for (final model in models) {
@@ -87,7 +87,7 @@ class AiHelper {
   /// 回憶短片的開場白：依今天的練習結果（純文字，只有數字，沒有名字和照片）寫一句；失敗回傳 null
   static Future<String?> shortOpening(String facts) async {
     if (key.isEmpty) return null;
-    final prompt = '你是陪長者練習的孫子。長者剛練習完，下面是今天的紀錄。請用繁體中文、口語、溫暖的語氣，寫一句 35 字以內的開場白，'
+    final prompt = '你是陪練夥伴。使用者剛完成一輪訓練，下面是今天的紀錄。請用繁體中文、口語、溫暖的語氣，寫一句 35 字以內的開場白，'
         '先具體稱讚今天做到的事（只能根據紀錄，不要編造），最後接「送您一段回憶」。用「您」稱呼，不要提病名或療效。只回傳那一句話。\n\n$facts';
     for (final model in models) {
       final r = await _call(model, [
@@ -135,8 +135,8 @@ class AiHelper {
   static Future<List<int>?> speech(String text, {required bool female}) async {
     if (key.isEmpty || text.trim().isEmpty) return null;
     final style = female
-        ? '台灣國語口音，像孫女跟阿嬤聊天：溫柔、親切、慢慢地說，咬字清楚'
-        : '台灣國語口音，像孫子跟阿嬤聊天：溫柔、親切、慢慢地說，咬字清楚';
+        ? '台灣國語口音，像成年女兒跟爸媽聊天：自然、清楚、有活力，咬字清楚'
+        : '台灣國語口音，像成年兒子跟爸媽聊天：自然、清楚、有活力，咬字清楚';
     for (final model in ttsModels) {
       try {
         final r = await http
