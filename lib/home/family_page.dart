@@ -25,7 +25,8 @@ const _games = [
 
 class FamilyPage extends StatefulWidget {
   final MyStoreGame game;
-  const FamilyPage({super.key, required this.game});
+  final bool personalOnly;
+  const FamilyPage({super.key, required this.game, this.personalOnly = false});
   @override
   State<FamilyPage> createState() => _FamilyPageState();
 }
@@ -88,7 +89,7 @@ class _FamilyPageState extends State<FamilyPage> {
   String _ago(int? d) => d == null ? '沒玩過' : (d == 0 ? '今天' : '$d 天前');
 
   void close() {
-    widget.game.overlays.remove('FamilyPage');
+    widget.game.overlays.remove(widget.personalOnly ? 'MyRecords' : 'FamilyPage');
     widget.game.overlays.add('HubMenu');
   }
 
@@ -125,12 +126,12 @@ class _FamilyPageState extends State<FamilyPage> {
           child: Row(children: [
             Image.asset(HubStore.profileFace ?? 'lib/assets/images/grandma_0.png', height: 60),
             const SizedBox(width: 8),
-            Text('${HubStore.profileName}（編號 ${HubStore.profileId}）', style: ts(g, 26, w: FontWeight.w800, serif: true)),
-            const Spacer(),
+            Expanded(child: Text(widget.personalOnly ? '我的紀錄' : '${HubStore.profileName}（編號 ${HubStore.profileId}）', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 26, w: FontWeight.w800, serif: true))),
+            const SizedBox(width: 12),
             BigBtn(g, '回首頁', width: 160, height: 60, size: 26, onTap: close),
           ]),
         ),
-        Positioned(
+        if (!widget.personalOnly) Positioned(
           left: 24,
           top: 86,
           child: Row(children: [
@@ -143,7 +144,8 @@ class _FamilyPageState extends State<FamilyPage> {
           tabBtn('據點紀錄', 3),
           ]),
         ),
-        Positioned(left: 24, right: 24, top: 158, bottom: 18, child: [records, report, manage, centerSummary][tab](context)),
+        Positioned(left: 24, right: 24, top: widget.personalOnly ? 92 : 158, bottom: 18,
+          child: widget.personalOnly ? records(context) : [records, report, manage, centerSummary][tab](context)),
       ]),
     );
   }
@@ -214,8 +216,8 @@ class _FamilyPageState extends State<FamilyPage> {
             child: SizedBox(
               width: double.infinity,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('陪伴小建議', style: ts(g, 24, w: FontWeight.w800)),
-                    Text(tip, style: ts(g, 22)),
+                    Text(widget.personalOnly ? '練習提醒' : '陪伴小建議', style: ts(g, 24, w: FontWeight.w800)),
+                    Text(widget.personalOnly ? '這是您在此裝置上的活動紀錄，不代表健康或復健成效。' : tip, style: ts(g, 22)),
               ]),
             ),
           ),
