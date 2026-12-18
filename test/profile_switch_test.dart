@@ -66,11 +66,11 @@ void main() {
     await tester.tap(find.text('關閉'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.text('設定與管理'));
+    await tester.ensureVisible(find.text('設定與管理')); await tester.pump(); await tester.tap(find.text('設定與管理'));
     await tester.pump();
-    await tester.tap(find.text('關').last);
+    await tester.ensureVisible(find.text('關').last); await tester.pump(); await tester.tap(find.text('關').last);
     await tester.pump();
-    await tester.tap(find.descendant(of: find.byType(FamilyPage), matching: find.text('回首頁')));
+    await tester.ensureVisible(find.descendant(of: find.byType(FamilyPage), matching: find.text('回首頁'))); await tester.pump(); await tester.tap(find.descendant(of: find.byType(FamilyPage), matching: find.text('回首頁')));
     await waitForText('開啟語音');
     await tester.tap(find.text('開啟語音'));
     await waitForText('再聽一次');
