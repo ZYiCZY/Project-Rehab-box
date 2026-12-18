@@ -1,5 +1,5 @@
 name: Deploy web to GitHub Pages
-# 推 main 就自動：測試 → 編譯正式版（根目錄）與 preview/ → 發布到 gh-pages。
+# 推 main 就自動：測試 → 編譯唯一正式版，並保留 preview/ 轉址 → 發布到 gh-pages。
 # 測試沒過就不部署，網站維持上一版。
 on:
   push:
@@ -26,10 +26,10 @@ jobs:
         run: |
           flutter build web --release --base-href /Project-Rehab-box/
           mkdir -p public && cp -r build/web/. public/
-      - name: Build preview/
+      - name: Keep old preview links working
         run: |
-          flutter build web --release --base-href /Project-Rehab-box/preview/
-          mkdir -p public/preview && cp -r build/web/. public/preview/
+          mkdir -p public/preview
+          cp web/preview/index.html public/preview/index.html
           touch public/.nojekyll
       - uses: peaceiris/actions-gh-pages@v4
         with:

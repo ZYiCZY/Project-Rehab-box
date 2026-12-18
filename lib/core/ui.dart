@@ -357,44 +357,109 @@ Future<void> restDialog(BuildContext context, MyStoreGame game, ActivityClock cl
   }
 }
 
-/// 角色動畫：水彩去背圖用 transform 做呼吸浮動／眨眼（快速壓扁）／揮手搖擺／慶祝彈跳／安慰輕晃
+/// 陪練只在出現或表情改變時做短動作，保留原畫比例，不持續搖晃。
 class Companion extends StatefulWidget {
   final double height;
   final String cue;
+
   const Companion({super.key, required this.height, this.cue = 'idle'});
+
   @override
   State<Companion> createState() => _CompanionState();
 }
 
-class _CompanionState extends State<Companion> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(seconds: 4))..repeat();
+enum _CompanionMotion { idle, wave, celebrate, comfort, thinking }
+
+class _CompanionState extends State<Companion>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _motion = AnimationController(vsync: this);
+  bool? _reduceMotion;
+
+  static _CompanionMotion _kind(String cue) => switch (cue) {
+    'cheer' || 'celebrate' => _CompanionMotion.celebrate,
+    'hint' || 'thinking' => _CompanionMotion.thinking,
+    'comfort' => _CompanionMotion.comfort,
+    'wave' => _CompanionMotion.wave,
+    _ => _CompanionMotion.idle,
+  };
+
+  void _play() {
+    _motion.duration = switch (_kind(widget.cue)) {
+      _CompanionMotion.idle => const Duration(milliseconds: 1800),
+      _CompanionMotion.wave => const Duration(milliseconds: 820),
+      _CompanionMotion.celebrate => const Duration(milliseconds: 620),
+      _CompanionMotion.comfort => const Duration(milliseconds: 920),
+      _CompanionMotion.thinking => const Duration(milliseconds: 1100),
+    };
+    _motion.forward(from: 0);
+  }
+
   @override
-  void dispose() { _c.dispose(); super.dispose(); }
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (_reduceMotion == reduceMotion) return;
+    _reduceMotion = reduceMotion;
+    if (reduceMotion) {
+      _motion.value = 0;
+    } else {
+      _play();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant Companion oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_reduceMotion != true && _kind(oldWidget.cue) != _kind(widget.cue)) {
+      _play();
+    }
+  }
+
+  @override
+  void dispose() {
+    _motion.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final reduced = MediaQuery.disableAnimationsOf(context);
-    final cue = widget.cue;
-    final expr = switch (cue) { 'cheer' || 'celebrate' => 'celebrate', 'hint' || 'thinking' => 'thinking', 'comfort' => 'comfort', _ => 'happy' };
-    final child = avatarImage(HubStore.companionExpr(expr), height: widget.height, semanticLabel: '陪練${HubStore.companionLabel}');
-    if (reduced) return child;
+    final kind = _kind(widget.cue);
+    final expression = switch (kind) {
+      _CompanionMotion.celebrate => 'celebrate',
+      _CompanionMotion.comfort => 'comfort',
+      _CompanionMotion.thinking => 'thinking',
+      _ => 'happy',
+    };
+    final artwork = avatarImage(
+      HubStore.companionExpr(expression),
+      height: widget.height,
+      semanticLabel: '陪練${HubStore.companionLabel}',
+    );
+    if (_reduceMotion == true) return artwork;
+
     return AnimatedBuilder(
-      animation: _c,
-      child: child,
+      animation: _motion,
+      child: artwork,
       builder: (_, child) {
-        final t = _c.value;
-        final breathe = (t * 2 % 1); // 2 秒一呼吸
-        final bob = (1 - (breathe * 2 - 1).abs());
-        final blinkPhase = (t * 4) % 1; // 每秒眨一次
-        final blink = 1.0; // 不壓扁，避免看起來閃爍
-        double dy = -bob * widget.height * .03;
-        double rot = 0, scale = 1 + bob * .015;
-        if (cue == 'cheer' || cue == 'celebrate') { dy = -(1 - (t * 4 % 1 * 2 - 1).abs()) * widget.height * .12; scale = 1.03; }
-        if (cue == 'comfort') rot = .05 * (bob * 2 - 1);
-        if (cue == 'hint' || cue == 'thinking') rot = .08 * (bob * 2 - 1);
-        if (cue == 'wave' || cue == 'idle') rot = .04 * (bob * 2 - 1);
-        return Transform.translate(offset: Offset(0, dy),
-          child: Transform.rotate(angle: rot,
-            child: Transform.scale(scaleX: scale, scaleY: scale * blink, alignment: Alignment.bottomCenter, child: child)));
+        final t = _motion.value;
+        final blend = Curves.easeInOutSine.transform(
+          t < .5 ? t * 2 : (1 - t) * 2,
+        );
+        final (lift, tilt) = switch (kind) {
+          _CompanionMotion.idle => (.012, 0.0),
+          _CompanionMotion.wave => (.022, .033),
+          _CompanionMotion.celebrate => (.038, -.018),
+          _CompanionMotion.comfort => (.005, -.022),
+          _CompanionMotion.thinking => (.003, .025),
+        };
+        return Transform.translate(
+          offset: Offset(0, -blend * widget.height * lift),
+          child: Transform.rotate(
+            alignment: Alignment.bottomCenter,
+            angle: blend * tilt,
+            child: child,
+          ),
+        );
       },
     );
   }

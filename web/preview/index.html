@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>巷口健仔店｜前往正式版</title>
+  <link rel="canonical" href="https://zyiczy.github.io/Project-Rehab-box/">
+</head>
+<body>
+  <p>預覽入口已併入正式版。<a href="../" id="official">前往巷口健仔店</a></p>
+  <script>
+    const current = new URL(window.location.href);
+    current.pathname = current.pathname.replace(/\/preview(?:\/index\.html|\/)?$/, '/');
+    const official = document.getElementById('official');
+    official.href = current.href;
+    if (official.href !== window.location.href) window.location.replace(official.href);
+  </script>
+</body>
+</html>
