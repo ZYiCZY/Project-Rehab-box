@@ -101,13 +101,17 @@ Uint8List? _cachedBytes(String path) {
   return _bytesCache.putIfAbsent(key, () => base64Decode(data));
 }
 
+final _widgetCache = <String, Widget>{};
 Widget avatarImage(String path, {double? height, double? width, BoxFit? fit, String? semanticLabel}) {
-  final bytes = _cachedBytes(path);
-  if (bytes != null) {
-    // gaplessPlayback＋快取 bytes：倒茶等高頻重繪時圖片不會閃爍消失
-    return Image.memory(bytes, height: height, width: width, gaplessPlayback: true, fit: fit ?? (artPath(path).contains('background') || artPath(path).contains('photo_') ? BoxFit.cover : BoxFit.contain), semanticLabel: semanticLabel);
-  }
-  return Image.asset(path, height: height, width: width, gaplessPlayback: true, fit: fit, semanticLabel: semanticLabel);
+  // 快取 Widget 本身：感測器高頻 setState 重建時圖片不重新解碼、不閃爍淡出
+  final key = '${artPath(path)}|$height|$width|$fit|$semanticLabel';
+  return _widgetCache.putIfAbsent(key, () {
+    final bytes = _cachedBytes(path);
+    final img = bytes != null
+        ? Image.memory(bytes, height: height, width: width, gaplessPlayback: true, fit: fit ?? (artPath(path).contains('background') || artPath(path).contains('photo_') ? BoxFit.cover : BoxFit.contain), semanticLabel: semanticLabel)
+        : Image.asset(path, height: height, width: width, gaplessPlayback: true, fit: fit, semanticLabel: semanticLabel);
+    return RepaintBoundary(child: img);
+  });
 }
 
 ImageProvider artImageProvider(String path) {

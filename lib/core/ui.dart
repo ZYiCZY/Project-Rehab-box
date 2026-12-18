@@ -385,7 +385,7 @@ class _CompanionState extends State<Companion> with SingleTickerProviderStateMix
         final breathe = (t * 2 % 1); // 2 秒一呼吸
         final bob = (1 - (breathe * 2 - 1).abs());
         final blinkPhase = (t * 4) % 1; // 每秒眨一次
-        final blink = blinkPhase > .96 ? .92 : 1.0;
+        final blink = 1.0; // 不壓扁，避免看起來閃爍
         double dy = -bob * widget.height * .03;
         double rot = 0, scale = 1 + bob * .015;
         if (cue == 'cheer' || cue == 'celebrate') { dy = -(1 - (t * 4 % 1 * 2 - 1).abs()) * widget.height * .12; scale = 1.03; }
