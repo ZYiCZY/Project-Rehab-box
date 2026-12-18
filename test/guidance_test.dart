@@ -9,6 +9,9 @@ import 'package:mystore/games/happy_grid/game_number.dart';
 import 'package:mystore/games/happy_grid/game_mole.dart';
 import 'package:mystore/games/tea/game_tea.dart';
 import 'package:mystore/games/puzzle/game_puzzle.dart';
+import 'dart:math';
+import 'package:mystore/games/happy_grid/store/find_game_prep.dart';
+import 'package:mystore/games/happy_grid/store/recipe_data.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -23,26 +26,51 @@ void main() {
       expect(PuzzlePreview.ambiguity(List.filled(5400,128),n),1.0);
     }
   });
-  test('記憶打地鼠五級參數、記憶正確率門檻', () {
-    expect(List.generate(5, (i) => MoleConfig.at(i + 1).positions), [2, 3, 4, 5, 6]);
-    expect(List.generate(5, (i) => MoleConfig.at(i + 1).reactionWindowMs), [4000, 3500, 3000, 2500, 2000]);
+  test('記憶打地鼠七級參數、對照組B階梯法', () {
+    expect(List.generate(7, (i) => MoleConfig.at(i + 1).positions), [1, 2, 3, 4, 5, 6, 7]);
+    expect(List.generate(7, (i) => MoleConfig.at(i + 1).reactionWindowMs),
+        [5500, 4000, 3500, 3000, 2500, 2000, 1500]);
     // 記憶觀察時間固定，不隨難度改變（與反應窗口拆開）
-    expect(List.generate(5, (i) => MoleConfig.at(i + 1).memoryObserveMs), [3000, 3000, 3000, 3000, 3000]);
-    expect(List.generate(5, (i) => MoleConfig.at(i + 1).kinds), [1, 2, 2, 3, 4]);
-    expect(MoleConfig.decision(3, 4), 1);
-    expect(MoleConfig.decision(2, 4), 0);
-    expect(MoleConfig.decision(1, 4), -1);
-    expect(MoleConfig.at(0).positions, 2);
-    expect(MoleConfig.at(99).positions, 6);
+    expect(List.generate(7, (i) => MoleConfig.at(i + 1).memoryObserveMs),
+        [3000, 3000, 3000, 3000, 3000, 3000, 3000]);
+    expect(List.generate(7, (i) => MoleConfig.at(i + 1).kinds), [1, 1, 2, 2, 3, 4, 4]);
+    expect(MoleConfig.at(0).positions, 1);
+    expect(MoleConfig.at(99).positions, 7);
+    // 對照組 B：連對 3 升、連錯 2 降，夾在 1–7 級
+    final b = MoleStaircase(3);
+    expect([b.answer(true), b.answer(true), b.answer(false)], [0, 0, 0]);
+    expect(b.level, 3);
+    expect([b.answer(true), b.answer(true), b.answer(true)], [0, 0, 1]);
+    expect(b.level, 4);
+    expect([b.answer(false), b.answer(false)], [0, -1]);
+    expect(b.level, 3);
   });
   test('拼圖依跨次完成紀錄逐級升級，舊版紀錄不計入', () {
-    expect([for (int i = 1; i <= 3; i++) PuzzleDifficulty.size(i)], [2, 3, 4]);
+    expect([for (int i = 1; i <= 4; i++) PuzzleDifficulty.size(i)], [2, 3, 4, 5]);
     expect(PuzzleDifficulty.nextLevel(1, []), 1);
     expect(PuzzleDifficulty.nextLevel(1, [{'level': 1}]), 1);
     expect(PuzzleDifficulty.nextLevel(1, [{'mode': 'puzzle_3_levels_v1', 'level': 1, 'nextLevel': 1}]), 2);
     expect(PuzzleDifficulty.nextLevel(2, [{'mode': 'puzzle_3_levels_v1', 'level': 1, 'nextLevel': 2}]), 2);
     expect(PuzzleDifficulty.nextLevel(2, [{'mode': 'puzzle_3_levels_v1', 'level': 2, 'nextLevel': 2}]), 3);
-    expect(PuzzleDifficulty.nextLevel(3, [{'mode': 'puzzle_3_levels_v1', 'level': 3, 'nextLevel': 3}]), 3);
+    expect(PuzzleDifficulty.nextLevel(3, [{'mode': 'puzzle_3_levels_v1', 'level': 3, 'nextLevel': 3}]), 4);
+    expect(PuzzleDifficulty.nextLevel(4, [{'mode': 'puzzle_3_levels_v1', 'level': 4, 'nextLevel': 4}]), 4);
+  });
+
+  test('備料干擾項：6 個、不含正確與其他版本食材、三策略皆然', () {
+    for (final recipe in prepRecipes) {
+      final excluded = {
+        for (final e in recipe.ingredients) e.name,
+        ...recipe.variantIngredientNames,
+      };
+      for (final strategy in PrepStrategy.values) {
+        final d = chooseDistractors(recipe, prepIngredients, strategy, Random(3));
+        expect(d.length, 6);
+        expect(d.map((e) => e.name).toSet().length, 6);
+        expect(d.any((e) => excluded.contains(e.name)), isFalse);
+      }
+    }
+    expect(prepIngredients.length, greaterThanOrEqualTo(15));
+    expect(prepRecipes.length, inInclusiveRange(8, 10));
   });
 
   testWidgets(

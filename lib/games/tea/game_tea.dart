@@ -97,7 +97,17 @@ class _GameTeaState extends State<GameTea> {
     }
     still = (pouring && flow == 0) ? still + dt : 0;
     setState(() => angle = a);
-    if (pouring && still > 1) judge();
+    if (pouring && still > 1) {
+      // 最低水量才結算：不小心碰一下、杯子還很空時不算倒完，繼續倒。
+      final target = cups[cup][2] as double;
+      if (fill < target * .5) {
+        pouring = false;
+        still = 0;
+        setState(() => say = '還沒倒夠喔，慢慢傾斜，再多倒一點。');
+      } else {
+        judge();
+      }
+    }
   }
 
   Future<void> judge() async {
@@ -125,13 +135,15 @@ class _GameTeaState extends State<GameTea> {
     final st = (results.map((r) => r['steady']!).reduce((a, b) => a + b) / results.length).round();
     showResult(widget.game, 'tea', '茶都倒好了！', [
       ['倒得剛好', '$good／${results.length} 杯'],
-      ['手的穩定度', useSlider ? '$st 分（替代操作估計）' : '$st 分'],
+      ['手的穩定度（示範估計）', useSlider ? '$st 分（替代操作估計）' : '$st 分（示範估計，非量測）'],
       ['溢出', results.any((r) => r['spill']! > 0) ? '有一點' : '沒有'],
       ['操作方式', useSlider ? '滑桿（替代操作估計）' : '手機傾斜'],
     ], {
       'good': good,
       'steady': st,
       'slider': useSlider,
+      'steadyNote': '示範估計（傾斜角速度換算），無文獻/預試依據',
+      'adaptive': 'none_fixed_targets', // 3 杯固定 50/80/65%，未依表現調整；報告勿寫每款都自適應
       'estimated': useSlider
     }, (p) {
       final note = useSlider ? '（替代操作估計，不是感測器量測）' : '';

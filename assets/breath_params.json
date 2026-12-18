@@ -1,0 +1,8 @@
+{
+  "_comment": "三球呼吸示範設定。thresholds 為相對強度門檻（非 kPa、非壓力量測），之後可換成壓力-流量曲線量測值。flashThreshold 供延遲量測閃光畫面。",
+  "thresholds": [0.12, 0.4, 0.68],
+  "unit": "相對強度",
+  "flashThreshold": 0.4,
+  "holdSeconds": 3,
+  "repsPerSession": 5
+}

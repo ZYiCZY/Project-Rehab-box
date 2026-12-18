@@ -397,7 +397,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                           ),
                         ),
                         Positioned(
-                          left: 185,
+                          left: 24,
                           top: 368,
                           child: GestureDetector(
                             onTap: () {
@@ -411,7 +411,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                               widget.game.overlays.add('FindGameCard');
                             },
                             child: Container(
-                              width: 360,
+                              width: 330,
                               height: 76,
                               child: Stack(
                                 children: [
@@ -453,6 +453,41 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                                     ),
                                   ),
                                 ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        // v4 題目四：備料模式（9 選 3）與翻牌並列，示範設定
+                        Positioned(
+                          left: 376,
+                          top: 368,
+                          child: GestureDetector(
+                            onTap: () {
+                              final start = widget.game.memorizeStart;
+                              widget.game.memorizeSeconds = start == null ? 0 : DateTime.now().difference(start).inMilliseconds / 1000;
+                              widget.game.overlays.remove('FindGameMemorize');
+                              widget.game.overlays.add('FindGamePrep');
+                            },
+                            child: Container(
+                              width: 330,
+                              height: 76,
+                              alignment: Alignment.center,
+                              decoration: ShapeDecoration(
+                                color: const Color(0xFFFFFDF5),
+                                shape: RoundedRectangleBorder(
+                                  side: const BorderSide(width: 3, color: Color(0xFFB84E14)),
+                                  borderRadius: BorderRadius.circular(20),
+                                ),
+                              ),
+                              child: Text(
+                                '備料挑戰（9 選 3）',
+                                style: TextStyle(
+                                  color: const Color(0xFFB84E14),
+                                  fontSize: widget.game.isLargeFont ? 34 : 28,
+                                  fontFamily: 'Noto Sans TC',
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.20,
+                                ),
                               ),
                             ),
                           ),

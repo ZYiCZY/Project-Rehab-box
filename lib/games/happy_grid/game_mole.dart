@@ -70,15 +70,45 @@ class MoleConfig {
   final int positions, reactionWindowMs, kinds, memoryObserveMs;
   /// 舊紀錄相容：displayMs 指反應窗口。
   int get displayMs => reactionWindowMs;
+  // v4：前後各加一級（共 7 級）。最易 1 個位置、5.5 秒窗口，
+  // 讓弱的玩家也追得到 75% 目標；最難 7 個位置、1.5 秒，
+  // 讓強的玩家在 85% 條件下也不會太容易。模擬見 tools/mole_sim.py --sweep。
   static const levels = [
-    MoleConfig(2, 4000, 1), MoleConfig(3, 3500, 2),
-    MoleConfig(4, 3000, 2), MoleConfig(5, 2500, 3),
-    MoleConfig(6, 2000, 4),
+    MoleConfig(1, 5500, 1), MoleConfig(2, 4000, 1),
+    MoleConfig(3, 3500, 2), MoleConfig(4, 3000, 2),
+    MoleConfig(5, 2500, 3), MoleConfig(6, 2000, 4),
+    MoleConfig(7, 1500, 4),
   ];
-  static MoleConfig at(int level) => levels[(level - 1).clamp(0, 4).toInt()];
-  // 記憶率：≥75% 升級累積、<50% 降級、中間不變且中斷連對。
-  static int decision(int correct, int total) =>
-      correct * 4 >= total * 3 ? 1 : (correct * 2 < total ? -1 : 0);
+  static MoleConfig at(int level) =>
+      levels[(level - 1).clamp(0, levels.length - 1).toInt()];
+}
+
+/// 對照組 B 階梯法（計畫書基準）：連對 3 次升一級、連錯 2 次降一級。
+/// 遊戲本體用 MolePosterior 自適應；此類供對照組/消融與測試使用，
+/// 取代舊的 MoleConfig.decision（≥75% 升、<50% 降，與計畫書不符，已移除）。
+class MoleStaircase {
+  int level;
+  int _correctStreak = 0, _wrongStreak = 0;
+  MoleStaircase([this.level = 1]);
+  int get correctStreak => _correctStreak;
+  int get wrongStreak => _wrongStreak;
+  /// 回傳 1=升級、-1=降級、0=不變。
+  int answer(bool correct) {
+    if (correct) {
+      _wrongStreak = 0;
+      if (++_correctStreak >= 3) {
+        _correctStreak = 0;
+        if (level < MoleConfig.levels.length) { level++; return 1; }
+      }
+    } else {
+      _correctStreak = 0;
+      if (++_wrongStreak >= 2) {
+        _wrongStreak = 0;
+        if (level > 1) { level--; return -1; }
+      }
+    }
+    return 0;
+  }
 }
 
 // Prototype likelihoods. Target = joint probability of a hit AND a
@@ -135,6 +165,11 @@ class _GameMoleState extends State<GameMole> {
   void initState() {
     super.initState();
     final prev = HubStore.last['mole'];
+    // 75%/85% 切換在教學頁（示範設定），選擇沿用上次紀錄，app 內可切、不用改程式。
+    final prevTarget = prev?['targetRate'];
+    if (prevTarget is num && (prevTarget == .75 || prevTarget == .85)) {
+      model.target = prevTarget.toDouble();
+    }
     if (prev?['mode'] == 'reaction_memory_v2') {
       for (final pair in [('reactionPosterior',model.reaction),('memoryPosterior',model.memory)]) {
         final values = prev?[pair.$1];
@@ -160,7 +195,7 @@ class _GameMoleState extends State<GameMole> {
   final selected = <int>{};
   final roundData = <Map<String, dynamic>>[];
   bool alive = true;
-  int get lv => model.choose(false).positions - 1;
+  int get lv => model.choose(false).positions;
   int get initialLevel => lv;
   MoleConfig get config => current;
   bool get active => alive && mounted;
@@ -180,7 +215,7 @@ class _GameMoleState extends State<GameMole> {
     setState(() {
       round++;
       current = round == 1 ? MoleConfig.levels.first : model.choose(round == 4); // 第一回固定最慢最少，先學會再加速
-      roundLevel = current.positions - 1;
+      roundLevel = current.positions;
       phase = 'ready';
       say = '第一段・反應：地鼠出現就點牠。';
       target.clear();
@@ -207,7 +242,17 @@ class _GameMoleState extends State<GameMole> {
         appearedAt = clock.now;
         say = '地鼠出現了，點牠！';
       });
-      await wait(reactionWindowMs);
+      // 點中後約 0.6 秒就進下一次，不空等整個窗口（模型只看窗口內有沒有點中）。
+      final shownAt = clock.now;
+      while (active &&
+          clock.now.difference(shownAt).inMilliseconds < reactionWindowMs &&
+          !(hit &&
+              clock.now.difference(shownAt).inMilliseconds >=
+                  (currentReactionMs.isEmpty
+                      ? reactionWindowMs
+                      : (currentReactionMs.last ?? 0) + 600))) {
+        await wait(80);
+      }
       if (!active) return;
       if (!hit) currentReactionMs.add(null);
       setState(() { upHole = null; appearedAt = null; phase = 'ready'; });
@@ -335,7 +380,7 @@ class _GameMoleState extends State<GameMole> {
       ['反應（出現就點）', '點中 ${reactionMs.length}／${rounds * reactionTrials} 隻'],
       ['記憶（躲起來找位置）', '記住 $correct／$total 個位置'],
       ['平均反應時間', rt == null ? '這次沒有點中，下次慢慢來' : '點中時平均 ${rt.toStringAsFixed(2)} 秒'],
-      ['下次難度', '第 $lv 級'],
+      ['下次設定（示範）', '反應窗口 ${(model.choose(false).reactionWindowMs / 1000).toStringAsFixed(1)} 秒・記 ${model.choose(false).positions} 個位置'],
       ['目標成功率', '${(model.target * 100).round()}%（反應與記憶同時成功）'],
     ], {
       'mode': 'reaction_memory_v2', 'reactionPosterior': [...model.reaction],

@@ -8,6 +8,7 @@ import 'package:mystore/games/happy_grid/store/find_tutorial_menu.dart';
 import 'package:mystore/games/happy_grid/store/find_game_eat.dart';
 import 'package:mystore/games/happy_grid/store/find_game_memorize.dart';
 import 'package:mystore/games/happy_grid/store/find_game_card.dart';
+import 'package:mystore/games/happy_grid/store/find_game_prep.dart';
 import 'package:mystore/games/happy_grid/store/find_game_cook.dart';
 import 'package:mystore/games/happy_grid/store/find_game_relax.dart';
 import 'package:mystore/games/happy_grid/store/find_game_finish.dart';
@@ -53,6 +54,7 @@ void main() {
             'FindGameEat': (context, game) => FindGameEat(game: game as MyStoreGame),
             'FindGameMemorize': (context, game) => FindGameMemorize(game: game as MyStoreGame),
             'FindGameCard': (context, game) => FindGameCard(key: UniqueKey(), game: game as MyStoreGame),
+            'FindGamePrep': (context, game) => FindGamePrep(key: UniqueKey(), game: game as MyStoreGame),
             'FindGameCook': (context, game) => FindGameCook(game: game as MyStoreGame),
             'FindGameRelax': (context, game) => FindGameRelax(game: game as MyStoreGame),
             'FindGameFinish': (context, game) => FindGameFinish(game: game as MyStoreGame),

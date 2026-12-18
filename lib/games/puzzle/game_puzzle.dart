@@ -61,10 +61,11 @@ List<_Photo> _photos = _defaultPhotos;
 
 // 每次活動完成一張照片；同級完成兩次才升級，跨次使用從本機紀錄累計。
 class PuzzleDifficulty {
-  static int size(int level) => level.clamp(1, 3).toInt() + 1;
+  // v4：格數 2×2（入門示範）到 5×5，對齊計畫書 3×3–5×5，2×2 保留給第一次玩。
+  static int size(int level) => level.clamp(1, 4).toInt() + 1;
   static int nextLevel(int level, List<Map<String, dynamic>> prior) {
-    final lv = level.clamp(1, 3).toInt();
-    if (lv >= 3) return 3;
+    final lv = level.clamp(1, 4).toInt();
+    if (lv >= 4) return 4;
     final previous = prior.isEmpty ? null : prior.last;
     return previous != null &&
         previous['mode'] == 'puzzle_3_levels_v1' &&
@@ -76,25 +77,37 @@ class PuzzleDifficulty {
 // Local preview estimator. Adjacent edge matching uses a 90×60 centre
 // crop. A small best/runner-up distance gap means more ambiguity.
 class PuzzlePreview {
+  /// 歧義度：每片與其他片的左右＋上下相鄰邊距離，取最佳/次佳差距。
+  /// 差距越小越難分（歧義度接近 1）。電腦估計，非長者實際難度。
   static double ambiguity(List<int> pixels, int n) {
-    final w=90~/n, h=60~/n;
-    double sum=0;
-    for(int a=0;a<n*n;a++) {
-      final distances=<double>[];
-      for(int b=0;b<n*n;b++) {
-        if(a==b) continue;
-        double d=0;
-        for(int y=0;y<h;y++) {
-          final i=(a~/n*h+y)*90+(a%n+1)*w-1;
-          final j=(b~/n*h+y)*90+b%n*w;
-          d+=(pixels[i]-pixels[j]).abs();
-        }
-        distances.add(d/h);
-      }
+    final w = 90 ~/ n, h = 60 ~/ n;
+    double edgeGap(List<double> distances) {
       distances.sort();
-      sum+=1-(distances[1]-distances[0])/(distances[1]+1);
+      return 1 - (distances[1] - distances[0]) / (distances[1] + 1);
     }
-    return sum/(n*n);
+
+    double sum = 0;
+    for (int a = 0; a < n * n; a++) {
+      final right = <double>[], bottom = <double>[];
+      for (int b = 0; b < n * n; b++) {
+        if (a == b) continue;
+        double dRight = 0, dBottom = 0;
+        for (int y = 0; y < h; y++) {
+          final i = (a ~/ n * h + y) * 90 + (a % n + 1) * w - 1;
+          final j = (b ~/ n * h + y) * 90 + b % n * w;
+          dRight += (pixels[i] - pixels[j]).abs();
+        }
+        for (int x = 0; x < w; x++) {
+          final i = ((a ~/ n + 1) * h - 1) * 90 + a % n * w + x;
+          final j = (b ~/ n * h) * 90 + b % n * w + x;
+          dBottom += (pixels[i] - pixels[j]).abs();
+        }
+        right.add(dRight / h);
+        bottom.add(dBottom / w);
+      }
+      sum += (edgeGap(right) + edgeGap(bottom)) / 2;
+    }
+    return sum / (n * n);
   }
 
   static Future<List<int>> sample(Uint8List bytes) async {
@@ -142,6 +155,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   int grid = 2;
   int goal = 0;
   bool choosing = false;
+  bool aged = false; // 人工老化示範（灰階/低對比/泛黃/顆粒）
+  double? ambiguityValue;
   final estimates = <String,double>{};
   DateTime? playStart;
   int? solvedMs;
@@ -246,6 +261,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
+    _photos = _defaultPhotos; // 換人/重開不殘留上一位使用者的照片清單
     start = clock.now;
     _load();
   }
@@ -333,22 +349,26 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     bestDwell = dwell.fold<double>(0, (a, b) => a + b);
     byDwell = false;
     final requested = goal;
-    if (requested > 0) {
-      grid = requested + 2;
-      try {
-        final photo = _photos[best];
-        final bytes = photo.bytes ?? (await rootBundle.load(photo.src)).buffer.asUint8List();
-        final pixels = await PuzzlePreview.sample(bytes);
+    if (requested > 0) grid = requested + 2;
+    try {
+      final photo = _photos[best];
+      final bytes = photo.bytes ?? (await rootBundle.load(photo.src)).buffer.asUint8List();
+      final pixels = await PuzzlePreview.sample(bytes);
+      // 權重 .55/.45 為示範設定、未驗證；格數/歧義度/步數/時間都記錄供之後驗證。
+      for (final side in [2,3,4,5]) {
+        final ambiguity = PuzzlePreview.ambiguity(pixels, side);
+        estimates['$side'] = .55 * (side - 3) / 2 + .45 * ambiguity;
+        estimates['amb$side'] = ambiguity;
+      }
+      if (requested > 0) {
         double error = double.infinity;
         for (final side in [3,4,5]) {
-          final ambiguity=PuzzlePreview.ambiguity(pixels,side);
-          final score=.55*(side-3)/2+.45*ambiguity;
-          estimates['$side']=score;
-          final delta=(score-[.25,.55,.85][requested-1]).abs();
-          if(delta<error) { error=delta; grid=side; }
+          final delta = (estimates['$side']! - [.25,.55,.85][requested-1]).abs();
+          if (delta < error) { error = delta; grid = side; }
         }
-      } catch (_) { estimates.clear(); grid=requested+2; }
-    }
+      }
+    } catch (_) { estimates.clear(); if (requested > 0) grid = requested + 2; }
+    ambiguityValue = estimates['amb$grid'];
     if (!mounted) return;
     Feel.say(widget.game, '我們來拼這張照片');
     open(best);
@@ -370,7 +390,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
 
   void open(int i) {
     final r = Random();
-    playLevel = (HubStore.level['puzzle'] ?? 1).clamp(1, 3).toInt();
+    playLevel = (HubStore.level['puzzle'] ?? 1).clamp(1, 4).toInt();
     if (goal == 0) { grid=PuzzleDifficulty.size(playLevel); }
     else { playLevel=goal; }
     playStart = clock.now;
@@ -428,10 +448,13 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       ['拼好的照片', '${(aiPh ?? _photos[idx]).name}・第 $playLevel 級 $n×$n'],
       ['拼圖時間（只算拼圖）', '${sec ~/ 60} 分 ${sec % 60} 秒'],
       ['總時間（含看照片聊天）', '${sessionSec ~/ 60} 分 ${sessionSec % 60} 秒・交換 $moves 次'],
-      if (goal > 0) ['切圖方式', estimates.isEmpty ? '固定網格' : '影像估算'] else ['下次難度', '第 $next 級・${PuzzleDifficulty.size(next)}×${PuzzleDifficulty.size(next)}'],
+      if (goal > 0) ['切圖方式（電腦估計）', estimates.isEmpty ? '固定網格' : '影像估算・歧義度 ${ambiguityValue?.toStringAsFixed(2) ?? '—'}'] else ['下次格數', '第 $next 級・${PuzzleDifficulty.size(next)}×${PuzzleDifficulty.size(next)}${next == 1 ? '（入門示範）' : ''}'],
     ], {
       'mode': goal == 0 ? 'puzzle_3_levels_v1' : 'puzzle_preview_v1',
       'targetDifficulty': goal, 'gridScores': estimates,
+      'gridSize': n, 'ambiguity': ambiguityValue, 'steps': moves,
+      'solveSec': sec, 'aged': aged,
+      'difficultyNote': '電腦估計難度，非長者實際難度',
       'sec': sec,
       'solveMs': solvedMs,
       'sessionSec': sessionSec,
@@ -455,6 +478,21 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       if (p['n'] != n) return '這次的拼圖格數不同，慢慢拼就好。';
       return '完成 $n×$n 拼圖，交換了 $moves 次。';
     });
+  }
+
+  /// 人工老化示範：灰階＋低對比＋泛黃（色矩陣）＋顆粒（固定種子噪點）。
+  Widget _aged(Widget child) {
+    if (!aged) return child;
+    const m = <double>[
+      .42, .48, .12, 0, 28,
+      .38, .44, .10, 0, 18,
+      .28, .34, .08, 0, 2,
+      0, 0, 0, 1, 0,
+    ];
+    return Stack(children: [
+      ColorFiltered(colorFilter: const ColorFilter.matrix(m), child: child),
+      Positioned.fill(child: CustomPaint(painter: _GrainPainter())),
+    ]);
   }
 
   @override
@@ -526,9 +564,14 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
         const SizedBox(height: 8),
         Wrap(spacing: 12, alignment: WrapAlignment.center, children: [
           for (int i=0;i<4;i++) ChoiceChip(
-            label: Text(['循序練習','影像估算・易','影像估算・中','影像估算・難'][i],style: ts(g,20)),
+            label: Text(['循序練習（2×2 入門起）','影像估算・易','影像估算・中','影像估算・難'][i],style: ts(g,20)),
             selected: goal==i, onSelected: choosing ? null : (_) => setState(() => goal=i)),
+          ChoiceChip(
+            label: Text('人工老化（示範）', style: ts(g, 20)),
+            selected: aged,
+            onSelected: choosing ? null : (v) => setState(() => aged = v)),
         ]),
+        Text('影像估算是電腦估計的難度，不是長者的實際難度', style: ts(g, 18, color: C.muted)),
         const SizedBox(height: 14),
         Wrap(spacing: 18, runSpacing: 18, alignment: WrapAlignment.center, children: [
           for (int i = 0; i < _photos.length; i++)
@@ -572,7 +615,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
                       maxWidth: w,
                       maxHeight: h,
                       alignment: Alignment(n == 1 ? 0 : -1 + 2 * (pc % n) / (n - 1), n == 1 ? 0 : -1 + 2 * (pc ~/ n) / (n - 1)),
-                      child: _img(ph, width: w, height: h),
+                      child: _aged(_img(ph, width: w, height: h)),
                     ),
                   ),
                 ),
@@ -585,7 +628,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
           width: 250,
           child: Column(children: [
             Text('原來的樣子', style: ts(g, 22, color: C.muted)),
-            ClipRRect(borderRadius: BorderRadius.circular(12), child: _img(ph, width: 250, height: 166)),
+            ClipRRect(borderRadius: BorderRadius.circular(12), child: _aged(_img(ph, width: 250, height: 166))),
             const SizedBox(height: 14),
             Text('交換 $moves 次', style: ts(g, 24, w: FontWeight.w700)),
             Text('第 $playLevel 級・$n×$n', style: ts(g, 22, w: FontWeight.w700)),
@@ -711,4 +754,20 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       ]),
     );
   }
+}
+
+
+class _GrainPainter extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final r = Random(7); // 固定種子，顆粒位置不跳動
+    final paint = Paint()..color = const Color(0x33000000);
+    for (int i = 0; i < 900; i++) {
+      c.drawCircle(Offset(r.nextDouble() * s.width, r.nextDouble() * s.height),
+          r.nextDouble() * 1.6, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
 }

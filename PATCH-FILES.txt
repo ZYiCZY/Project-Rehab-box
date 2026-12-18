@@ -1,0 +1,21 @@
+v4 選擇性套用清單（基底為 v3 副本；GitHub main ff5fd21 另有教學溢出修復，勿整包覆蓋）
+
+新增檔案:
+  lib/games/happy_grid/store/find_game_prep.dart
+  assets/breath_params.json
+  CHANGES-v4.md
+  PATCH-FILES.txt
+
+修改檔案:
+  lib/games/happy_grid/game_mole.dart        (注意: 與 main 教學面板修復可能衝突，版面以 main 為準)
+  assets/mole_params.json
+  tools/mole_sim.py
+  lib/games/happy_grid/store/recipe_data.dart
+  lib/games/happy_grid/store/find_game_memorize.dart
+  lib/games/puzzle/game_puzzle.dart
+  lib/games/breath/game_breath.dart
+  lib/games/tea/game_tea.dart
+  lib/main.dart                              (只加 FindGamePrep overlay 註冊)
+  pubspec.yaml                               (只加 assets/breath_params.json 一行)
+  test/guidance_test.dart
+  CHANGES-v3.md                              (只加舊數字勿引用註記)
