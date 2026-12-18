@@ -77,12 +77,13 @@ class _HubMenuState extends State<HubMenu> {
   }
 
   // ===== 互動式教學：孫子一步一步指給長者看；看完後按「怎麼用？」可以再看 =====
-  // 只教三件最重要的事（越短越願意看完）；亮起來的框跟著真的按鈕走，首頁改版也不會跑掉
+  // 只教四件最重要的事（越短越願意看完）；亮起來的框跟著真的按鈕走，首頁改版也不會跑掉
   int? tut; // 目前第幾步；null＝沒有在教學
   final _stackKey = GlobalKey();
   final _kStart = GlobalKey();
   final _kPick = GlobalKey();
   final _kHelp = GlobalKey();
+  final _kRecords = GlobalKey();
 
   Rect _rectOf(GlobalKey k, Rect fallback) {
     final box = k.currentContext?.findRenderObject() as RenderBox?;
@@ -97,7 +98,8 @@ class _HubMenuState extends State<HubMenu> {
     return [
       (_rectOf(_kStart, const Rect.fromLTWH(36, 498, 576, 100)), '$n好！按橘色按鈕，我陪您玩一個活動。'),
       (_rectOf(_kPick, const Rect.fromLTWH(636, 104, 348, 116)), '想玩別的，按這裡自己選。'),
-      (_rectOf(_kHelp, const Rect.fromLTWH(728, 10, 136, 78)), '忘記了就按「怎麼用？」，我再說一次給您聽。'),
+      (_rectOf(_kRecords, const Rect.fromLTWH(738, 10, 140, 78)), '想看看自己練了幾次，按「我的紀錄」。'),
+      (_rectOf(_kHelp, const Rect.fromLTWH(598, 10, 136, 78)), '忘記了就按「怎麼用？」，我再說一次給您聽。'),
     ];
   }
 
@@ -218,7 +220,7 @@ class _HubMenuState extends State<HubMenu> {
         Positioned(
           left: 24,
           top: 12,
-          width: 690,
+          width: 560,
           child: Panel(
             padding: const EdgeInsets.fromLTRB(12, 6, 18, 6),
             child: Row(children: [
@@ -244,7 +246,9 @@ class _HubMenuState extends State<HubMenu> {
           child: Row(children: [
             KeyedSubtree(key: _kHelp, child: BigBtn(g, '怎麼用？', width: 120, height: 62, size: 22, onTap: showTutorial)),
             const SizedBox(width: 10),
-            BigBtn(g, '家人', quiet: true, width: 110, height: 62, size: 24, onTap: () { Feel.quiet(); openGame(g, 'FamilyPage'); }),
+            KeyedSubtree(key: _kRecords, child: BigBtn(g, '我的紀錄', width: 140, height: 62, size: 22, onTap: () { Feel.quiet(); openGame(g, 'MyRecords'); })),
+            const SizedBox(width: 10),
+            BigBtn(g, '家人', quiet: true, width: 100, height: 62, size: 24, onTap: () { Feel.quiet(); openGame(g, 'FamilyPage'); }),
           ]),
         ),
           Positioned(
@@ -306,7 +310,7 @@ class _HubMenuState extends State<HubMenu> {
                 Expanded(
                   child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('自己選遊戲 ›', style: ts(g, 30, w: FontWeight.w900, serif: true)),
-                    Text('七個遊戲都在這裡', style: ts(g, 18, color: C.muted)),
+                    Text('選擇自己喜歡的活動', style: ts(g, 18, color: C.muted)),
                   ]),
                 ),
               ]),
