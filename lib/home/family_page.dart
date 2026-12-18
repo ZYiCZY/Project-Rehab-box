@@ -206,13 +206,19 @@ class _FamilyPageState extends State<FamilyPage> {
               Text(days14.sublist(7).fold<int>(0,(a,b)=>a+b) >= days14.sublist(0,7).fold<int>(0,(a,b)=>a+b) ? '教練一句話：本週節奏穩住或進步，下一輪可以挑戰進階難度。' : '教練一句話：本週次數少一點，先恢復固定節奏再加難度。', style: ts(g, 20)),
               const SizedBox(height: 10),
               Text('能力指標（紅黃綠）', style: ts(g, 24, w: FontWeight.w900)),
-              Row(children: [
-                Container(width: 18, height: 18, decoration: const BoxDecoration(color: Color(0xFFD94A3B), shape: BoxShape.circle)),
-                Text(' 紅＝還沒練／要加強  ', style: ts(g, 17, w: FontWeight.w700)),
-                Container(width: 18, height: 18, decoration: const BoxDecoration(color: C.gold, shape: BoxShape.circle)),
-                Text(' 黃＝穩定  ', style: ts(g, 17, w: FontWeight.w700)),
-                Container(width: 18, height: 18, decoration: const BoxDecoration(color: C.good, shape: BoxShape.circle)),
-                Text(' 綠＝進步', style: ts(g, 17, w: FontWeight.w700)),
+              Wrap(spacing: 12, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 16, height: 16, decoration: const BoxDecoration(color: Color(0xFFD94A3B), shape: BoxShape.circle)),
+                  Text(' 紅＝還沒練／要加強', style: ts(g, 17, w: FontWeight.w700)),
+                ]),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 16, height: 16, decoration: const BoxDecoration(color: C.gold, shape: BoxShape.circle)),
+                  Text(' 黃＝穩定', style: ts(g, 17, w: FontWeight.w700)),
+                ]),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  Container(width: 16, height: 16, decoration: const BoxDecoration(color: C.good, shape: BoxShape.circle)),
+                  Text(' 綠＝進步', style: ts(g, 17, w: FontWeight.w700)),
+                ]),
               ]),
               for (final gm in _games) ...[
                 const SizedBox(height: 6),
