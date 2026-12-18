@@ -7,6 +7,8 @@
 // 2. 懷舊問答從「考試」變「聊天」：選項保留（不想說話時好按），多一個「我想說給家人聽」，
 //    錄下長者自己說的話，存在這支手機，家人頁可以聽（B05–B07 懷舊在於聊回憶；N16–N18 社交動機）。
 import 'dart:async';
+import 'dart:ui' as ui;
+import 'package:flutter/services.dart' show rootBundle;
 import 'dart:math';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -73,6 +75,55 @@ class PuzzleDifficulty {
   }
 }
 
+// Local preview estimator. Adjacent edge matching uses a 90×60 centre
+// crop. A small best/runner-up distance gap means more ambiguity.
+class PuzzlePreview {
+  static double ambiguity(List<int> pixels, int n) {
+    final w=90~/n, h=60~/n;
+    double sum=0;
+    for(int a=0;a<n*n;a++) {
+      final distances=<double>[];
+      for(int b=0;b<n*n;b++) {
+        if(a==b) continue;
+        double d=0;
+        for(int y=0;y<h;y++) {
+          final i=(a~/n*h+y)*90+(a%n+1)*w-1;
+          final j=(b~/n*h+y)*90+b%n*w;
+          d+=(pixels[i]-pixels[j]).abs();
+        }
+        distances.add(d/h);
+      }
+      distances.sort();
+      sum+=1-(distances[1]-distances[0])/(distances[1]+1);
+    }
+    return sum/(n*n);
+  }
+
+  static Future<List<int>> sample(Uint8List bytes) async {
+    final codec=await ui.instantiateImageCodec(bytes, targetWidth: 360);
+    try {
+      final image=(await codec.getNextFrame()).image;
+      try {
+        final recorder=ui.PictureRecorder();
+        final canvas=Canvas(recorder);
+        final src=Size(image.width.toDouble(),image.height.toDouble());
+        const dst=Size(90,60);
+        final fitted=applyBoxFit(BoxFit.cover,src,dst);
+        canvas.drawImageRect(image,Alignment.center.inscribe(fitted.source,Offset.zero & src),
+          Offset.zero & dst,Paint()..filterQuality=FilterQuality.medium);
+        final picture=recorder.endRecording();
+        final small=await picture.toImage(90,60);
+        picture.dispose();
+        try {
+          final raw=(await small.toByteData(format: ui.ImageByteFormat.rawRgba))!;
+          return List.generate(5400,(i)=>
+            (raw.getUint8(i*4)*.299+raw.getUint8(i*4+1)*.587+raw.getUint8(i*4+2)*.114).round());
+        } finally { small.dispose(); }
+      } finally { image.dispose(); }
+    } finally { codec.dispose(); }
+  }
+}
+
 class GamePuzzle extends StatefulWidget {
   final MyStoreGame game;
   const GamePuzzle({super.key, required this.game});
@@ -90,6 +141,10 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   late final DateTime start;
   final answers = <String>[];
   int playLevel = 1;
+  int grid = 2;
+  int goal = 0;
+  bool choosing = false;
+  final estimates = <String,double>{};
   DateTime? playStart;
   int? solvedMs;
   bool finished = false;
@@ -273,21 +328,41 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   bool? special; // 驗證題：長者說這張特不特別
   int seen = 1; // 看過幾張
   bool get seenAll => seen >= math.min(5, _photos.length);
-  void pickByDwell() {
+  Future<void> pickByDwell() async {
+    if (choosing || phase != 'browse') return;
+    setState(() => choosing = true);
     _addDwell();
     int best = 0;
     for (int i = 1; i < dwell.length; i++) {
       if (dwell[i] > dwell[best]) best = i;
     }
-    if (dwell[best] < _minDwell) best = Random().nextInt(_photos.length); // 每張都很快滑過，就隨機挑一張
+    if (dwell[best] < _minDwell) best = view; // 每張都很快滑過，就隨機挑一張
     bestDwell = dwell[best];
     byDwell = dwell[best] >= _minDwell;
-    Feel.say(widget.game, '這張照片您看了比較久，我們來拼這張');
+    final requested = goal;
+    if (requested > 0) {
+      grid = requested + 2;
+      try {
+        final photo = _photos[best];
+        final bytes = photo.bytes ?? (await rootBundle.load(photo.src)).buffer.asUint8List();
+        final pixels = await PuzzlePreview.sample(bytes);
+        double error = double.infinity;
+        for (final side in [3,4,5]) {
+          final ambiguity=PuzzlePreview.ambiguity(pixels,side);
+          final score=.55*(side-3)/2+.45*ambiguity;
+          estimates['$side']=score;
+          final delta=(score-[.25,.55,.85][requested-1]).abs();
+          if(delta<error) { error=delta; grid=side; }
+        }
+      } catch (_) { estimates.clear(); grid=requested+2; }
+    }
+    if (!mounted) return;
+    Feel.say(widget.game, byDwell ? '這張照片您看了比較久，我們來拼這張' : '我們來拼這張照片');
     open(best);
     askAi(best);
   }
 
-  int get n => PuzzleDifficulty.size(playLevel);
+  int get n => grid;
 
   @override
   void dispose() {
@@ -303,6 +378,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   void open(int i) {
     final r = Random();
     playLevel = (HubStore.level['puzzle'] ?? 1).clamp(1, 3).toInt();
+    if (goal == 0) { grid=PuzzleDifficulty.size(playLevel); }
+    else { playLevel=goal; }
     playStart = clock.now;
     solvedMs = null;
     order = List.generate(n * n, (k) => k);
@@ -345,7 +422,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   void finishPhoto() {
     if (finished || phase != 'check' || solvedMs == null) return;
     finished = true;
-    final next = PuzzleDifficulty.nextLevel(playLevel, HubStore.plays('puzzle'));
+    final next = goal > 0 ? goal : PuzzleDifficulty.nextLevel(playLevel, HubStore.plays('puzzle').where((r) => r['mode'] == 'puzzle_3_levels_v1').toList());
     final sec = solvedMs! ~/ 1000;
     final sessionSec = clock.now.difference(start).inSeconds;
     if (next != playLevel) {
@@ -357,10 +434,11 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       ['本次難度', '第 $playLevel 級・$n×$n'],
       ['拼圖時間', '${sec ~/ 60} 分 ${sec % 60} 秒'],
       ['交換次數', '$moves 次'],
-      ['下次難度', '第 $next 級・${PuzzleDifficulty.size(next)}×${PuzzleDifficulty.size(next)}'],
+      if (goal > 0) ['切圖方式', estimates.isEmpty ? '固定網格' : '影像估算'] else ['下次難度', '第 $next 級・${PuzzleDifficulty.size(next)}×${PuzzleDifficulty.size(next)}'],
       ['聊到的回憶', answers.isEmpty ? '—' : answers.join('、')],
     ], {
-      'mode': 'puzzle_3_levels_v1',
+      'mode': goal == 0 ? 'puzzle_3_levels_v1' : 'puzzle_preview_v1',
+      'targetDifficulty': goal, 'gridScores': estimates,
       'sec': sec,
       'solveMs': solvedMs,
       'sessionSec': sessionSec,
@@ -379,6 +457,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       'told': told, // 長者說給家人聽了幾段
       'familyVoice': familyVoice != null,
     }, (p) {
+      if (goal > 0) return '完成了 $n×$n 的照片拼圖。';
       if (p == null || p['mode'] != 'puzzle_3_levels_v1') return '新版拼圖完成，留下第一筆紀錄！';
       if (p['n'] != n) return '這次的拼圖格數不同，慢慢拼就好。';
       return '慢慢拼，聊聊以前的事最重要。';
@@ -450,18 +529,22 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
     } else if (phase == 'browse') {
       final last = view == _photos.length - 1;
       body = Column(children: [
-        Text(demo ? '示範照片：慢慢看看' : '慢慢看看這些照片', style: ts(g, 34, w: FontWeight.w900)),
+        Wrap(spacing: 12, children: [
+          for (int i=0;i<4;i++) ChoiceChip(
+            label: Text(['循序練習','影像估算・易','影像估算・中','影像估算・難'][i],style: ts(g,20)),
+            selected: goal==i, onSelected: choosing ? null : (_) => setState(() => goal=i)),
+        ]),
         const SizedBox(height: 12),
-        ClipRRect(borderRadius: BorderRadius.circular(18), child: _img(_photos[view], width: 600, height: 340)),
+        ClipRRect(borderRadius: BorderRadius.circular(18), child: _img(_photos[view], width: 450, height: 300)),
         const SizedBox(height: 14),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          BigBtn(g, last ? '再看一次' : '下一張', width: 260, onTap: nextPhoto),
-          if (last || seenAll) ...[
+          BigBtn(g, last ? '再看一次' : '下一張', width: 260, onTap: choosing ? null : nextPhoto),
+          if (demo || last || seenAll) ...[
             const SizedBox(width: 20),
-            BigBtn(g, '看好了', primary: true, width: 260, onTap: pickByDwell),
+            BigBtn(g, choosing ? '準備中…' : '看好了', primary: true, width: 260, onTap: choosing ? null : pickByDwell),
           ],
         ]),
-        TextButton(onPressed: () => setState(() => phase = 'family'), child: Text('照片設定', style: ts(g, 20, color: C.muted))),
+        TextButton(onPressed: choosing ? null : () => setState(() => phase = 'family'), child: Text('照片設定', style: ts(g, 20, color: C.muted))),
       ]);
     } else if (phase == 'play') {
       const w = 600.0, h = 400.0;

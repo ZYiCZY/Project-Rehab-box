@@ -4,7 +4,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/feel.dart';
-import 'package:mystore/core/adaptive.dart';
+
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
@@ -70,12 +70,66 @@ class MoleConfig {
       correct * 4 >= total * 3 ? 1 : (correct * 2 < total ? -1 : 0);
 }
 
+// Prototype likelihoods. Target = probability of a hit AND a correct
+// location on paired trials, assuming conditional independence.
+class MolePosterior {
+  final reaction = List<double>.filled(7, 1/7);
+  final memory = List<double>.filled(7, 1/7);
+  double target = .75;
+  double chance(int skill, double load) => .02 + .96 / (1 + exp(load - skill));
+  double predict(List<double> weights, double load) =>
+    List.generate(7, (i) => weights[i] * chance(i, load)).reduce((a,b) => a+b);
+  void update(List<double> weights, double load, int hits, int trials) {
+    double total = 0;
+    for (int i=0; i<7; i++) {
+      final p = chance(i, load);
+      weights[i] *= pow(p,hits) * pow(1-p,trials-hits);
+      total += weights[i];
+    }
+    for (int i=0; i<7; i++) { weights[i] /= total; }
+  }
+  double load(MoleConfig c) => c.positions - 2 + (c.kinds-1)*.25;
+  double speed(MoleConfig c) => (4000-c.displayMs)/500;
+  MoleConfig choose(bool probe) {
+    double best = double.infinity;
+    var choice = MoleConfig.levels.first;
+    for (final t in MoleConfig.levels) {
+      for (final m in MoleConfig.levels) {
+        final c = MoleConfig(m.positions,t.displayMs,m.kinds);
+        final r = predict(reaction,speed(c)), p = predict(memory,load(c));
+        final loss = probe ? (r-.5).abs() + (p-.95).abs()
+            : (r*p-target).abs() + .08*(r-p).abs();
+        if (loss < best) { best = loss; choice = c; }
+      }
+    }
+    return choice;
+  }
+}
+
 class _GameMoleState extends State<GameMole> {
   final clock = ActivityClock();
   final rnd = Random();
   static const rounds = 5;
   static const reactionTrials = 2;
-  static const reactionWindowMs = 2600;
+  final model = MolePosterior();
+  late MoleConfig current = model.choose(false);
+  int get reactionWindowMs => current.displayMs;
+  @override
+  void initState() {
+    super.initState();
+    final prev = HubStore.last['mole'];
+    if (prev?['mode'] == 'reaction_memory_v2') {
+      for (final pair in [('reactionPosterior',model.reaction),('memoryPosterior',model.memory)]) {
+        final values = prev?[pair.$1];
+        if (values is List && values.length == 7 && values.every((v) => v is num && v.isFinite && v >= 0)) {
+          final sum = values.fold<double>(0,(a,b) => a + (b as num).toDouble());
+          if (sum > 0) {
+            for (int i=0; i<7; i++) { pair.$2[i] = .98 * (values[i] as num) / sum + .02/7; }
+          }
+        }
+      }
+    }
+  }
   int round = 0, roundLevel = 1;
   String phase = 'intro';
   String say = '先點出現的地鼠，再記住牠們的位置。慢慢來就好！';
@@ -89,9 +143,9 @@ class _GameMoleState extends State<GameMole> {
   final selected = <int>{};
   final roundData = <Map<String, dynamic>>[];
   bool alive = true;
-  int get lv => Adaptive.level('mole').clamp(1, 5).toInt();
-  int get initialLevel => HubStore.plays('mole').any((p) => p['mode'] == 'reaction_memory_v1') ? lv : 1;
-  MoleConfig get config => MoleConfig.at(round == 0 ? initialLevel : roundLevel);
+  int get lv => model.choose(false).positions - 1;
+  int get initialLevel => lv;
+  MoleConfig get config => current;
   bool get active => alive && mounted;
 
   @override
@@ -106,16 +160,10 @@ class _GameMoleState extends State<GameMole> {
 
   Future<void> beginRound() async {
     if (!active || clock.paused || (phase != 'intro' && phase != 'feedback')) return;
-    if (round == 0) {
-      // 舊節奏資料保留，新的測量從第一級開始，不混用舊版難度。
-      if (!HubStore.plays('mole').any((p) => p['mode'] == 'reaction_memory_v1')) {
-        HubStore.level['mole'] = 1;
-      }
-      Adaptive.resetStreak('mole');
-    }
     setState(() {
       round++;
-      roundLevel = lv;
+      current = model.choose(round == 4);
+      roundLevel = current.positions - 1;
       phase = 'ready';
       say = '先練反應：地鼠冒出來就點牠。';
       target.clear();
@@ -157,8 +205,9 @@ class _GameMoleState extends State<GameMole> {
     await wait(1600);
     if (!active) return;
     setState(() {
-      for (final h in holes.take(cfg.positions)) {
-        target[h] = rnd.nextInt(cfg.kinds);
+      final hats = [0,1,2,3]..shuffle(rnd);
+      for (int j=0; j<cfg.positions; j++) {
+        target[holes[j]] = hats[j % cfg.kinds];
       }
       phase = 'watch';
       say = '記住這 ${cfg.positions} 隻地鼠的位置。';
@@ -202,15 +251,15 @@ class _GameMoleState extends State<GameMole> {
     if (!active || clock.paused || phase != 'recall') return;
     final cfg = config;
     final correct = selected.where(target.containsKey).length;
-    final action = MoleConfig.decision(correct, cfg.positions);
+
     final recallMs = clock.now.difference(recallAt!).inMilliseconds;
-    int change = 0;
-    if (action == 0) {
-      Adaptive.resetStreak('mole');
-    } else {
-      change = Adaptive.answer('mole', correct: action > 0, maxLevel: 5);
-    }
+    final predicted = model.predict(model.reaction,model.speed(cfg)) * model.predict(model.memory,model.load(cfg));
+    model.update(model.reaction,model.speed(cfg),currentReactionMs.whereType<int>().length,reactionTrials);
+    model.update(model.memory,model.load(cfg),correct,cfg.positions);
+    HubStore.level['mole'] = lv;
     roundData.add({
+      'probe': round == 4, 'targetRate': model.target, 'predictedRate': predicted,
+      'reactionPosterior': [...model.reaction], 'memoryPosterior': [...model.memory],
       'round': round, 'level': roundLevel, 'positions': cfg.positions,
       'displayMs': cfg.displayMs, 'kinds': cfg.kinds,
       'targetHoles': target.keys.toList(), 'selectedHoles': selected.toList(),
@@ -220,8 +269,7 @@ class _GameMoleState extends State<GameMole> {
     });
     setState(() {
       phase = 'feedback';
-      say = '這回記住 $correct／${cfg.positions} 個位置。'
-          '${change > 0 ? '下一回升一級！' : change < 0 ? '下一回簡單一點。' : '慢慢來就好！'}';
+      say = '這回記住 $correct／${cfg.positions} 個位置。';
     });
     Feel.say(widget.game, say);
   }
@@ -239,12 +287,13 @@ class _GameMoleState extends State<GameMole> {
       ['平均反應', rt == null ? '—' : '${rt.toStringAsFixed(2)} 秒'],
       ['下次難度', '第 $lv 級'],
     ], {
-      'mode': 'reaction_memory_v1', 'acc': acc, 'memoryCorrect': correct,
+      'mode': 'reaction_memory_v2', 'reactionPosterior': [...model.reaction],
+      'memoryPosterior': [...model.memory], 'targetRate': model.target, 'acc': acc, 'memoryCorrect': correct,
       'memoryTotal': total, 'rt': rt, 'reactionHits': reactionMs.length,
       'reactionTrials': rounds * reactionTrials, 'level': lv,
       'lvl': roundData.first['level'], 'rounds': roundData,
     }, (p) {
-      if (p == null || p['mode'] != 'reaction_memory_v1') return '這是新版第一次紀錄，慢慢練習就好！';
+      if (p == null || p['mode'] != 'reaction_memory_v2') return '這是新版第一次紀錄，慢慢練習就好！';
       return '完成了 $rounds 回反應與位置記憶練習。';
     });
   }
@@ -307,12 +356,19 @@ class _GameMoleState extends State<GameMole> {
         Panel(child: SizedBox(width: 290, height: 225, child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           Text(label, textAlign: TextAlign.center, style: ts(g, 34, w: FontWeight.w900)),
           const SizedBox(height: 14),
-          Text('難度 第 ${round == 0 ? initialLevel : roundLevel} 級', style: ts(g, 26, w: FontWeight.w700)),
+          Text('位置 第 ${round == 0 ? initialLevel : roundLevel} 級', style: ts(g, 26, w: FontWeight.w700)),
           Text('記住 ${cfg.positions} 個位置', style: ts(g, 25)),
           if (phase == 'recall') Text('已選 ${selected.length}／${cfg.positions}', style: ts(g, 25, color: C.accent))
           else Text('沒點到也沒關係', style: ts(g, 20, color: C.muted)),
         ]))),
         const SizedBox(height: 16),
+        if (phase == 'intro')
+          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+            for (final rate in [.75,.85]) ChoiceChip(label: Text('目標 ${(rate*100).round()}%'),
+              selected: model.target == rate, onSelected: (_) => setState(() {
+                model.target = rate; current = model.choose(false);
+              })),
+          ]),
         if (phase == 'intro')
           BigBtn(g, '開始', primary: true, width: 330, height: 84, onTap: beginRound)
         else if (phase == 'feedback')

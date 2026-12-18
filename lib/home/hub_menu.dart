@@ -527,7 +527,7 @@ void showResult(MyStoreGame g, String game, String title, List<List<String>> sta
   ResultData.title = title;
   ResultData.stats = stats;
   ResultData.compare = compare(prev);
-  ResultData.level = (save['mode'] == 'reaction_memory_v1' || save['mode'] == 'puzzle_3_levels_v1')
+  ResultData.level = (save['mode'] == 'reaction_memory_v2' || save['mode'] == 'puzzle_3_levels_v1' || save['mode'] == 'puzzle_preview_v1')
       ? 'recorded' : resultLevel(prev, ResultData.compare);
   ResultData.newLetter = HubStore.finish(game, save);
   // 背景請 AI 寫今天回憶短片的開場白和旁白；長者按「看回憶短片」時通常已經好了，沒好就用規則寫的句子

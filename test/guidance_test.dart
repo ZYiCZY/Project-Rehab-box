@@ -12,6 +12,17 @@ import 'package:mystore/games/puzzle/game_puzzle.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('反應更新不改變記憶後驗，均勻影像歧義度最高', () {
+    final m=MolePosterior();
+    final prior=[...m.memory];
+    m.update(m.reaction,2,2,2);
+    expect(m.memory,prior);
+    expect(m.reaction.last,greaterThan(m.reaction.first));
+    expect(m.reaction.reduce((a,b)=>a+b),closeTo(1,1e-8));
+    for(final n in [3,4,5]) {
+      expect(PuzzlePreview.ambiguity(List.filled(5400,128),n),1.0);
+    }
+  });
   test('記憶打地鼠五級參數、記憶正確率門檻', () {
     expect(List.generate(5, (i) => MoleConfig.at(i + 1).positions), [2, 3, 4, 5, 6]);
     expect(List.generate(5, (i) => MoleConfig.at(i + 1).displayMs), [4000, 3500, 3000, 2500, 2000]);
