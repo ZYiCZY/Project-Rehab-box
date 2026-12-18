@@ -167,7 +167,7 @@ class Talk extends StatelessWidget {
         child: Row(children: [
           (face.isEmpty || face.contains('companion_')) ? Companion(height: 74, cue: _cue) : avatarImage(face, height: 74),
           const SizedBox(width: 12),
-          Expanded(child: Text(text, style: ts(g, 26, w: FontWeight.w700))),
+          Expanded(child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: SizedBox(width: 760, child: Text(text, style: ts(g, 26, w: FontWeight.w700))))),
         ]),
       );
 }

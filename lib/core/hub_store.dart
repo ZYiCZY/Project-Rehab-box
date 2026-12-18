@@ -25,10 +25,10 @@ class HubStore {
   static String? profileId; // 系統自動產生的編號
   static String companion = 'boy'; // 陪練角色與語音：'boy'（孫子男聲）或 'girl'（孫女女聲）
 
-  static bool get isGirlCompanion => companion == 'girl';
-  static String get companionLabel => isGirlCompanion ? '孫女' : '孫子';
-  static String companionAsset([int expr = 0]) => 'lib/assets/images/companion_${isGirlCompanion ? 'girl' : 'boy'}_${exprName(expr)}.png';
-  static String companionExpr(String cue) => 'lib/assets/images/companion_${isGirlCompanion ? 'girl' : 'boy'}_$cue.png';
+  static bool get isGirlCompanion => companion == 'girl' || companion == 'daughter';
+  static String get companionLabel => switch (companion) { 'girl' => '孫女', 'son' => '兒子', 'daughter' => '女兒', _ => '孫子' };
+  static String companionAsset([int expr = 0]) => 'lib/assets/images/companion_${companion}_${exprName(expr)}.png';
+  static String companionExpr(String cue) => 'lib/assets/images/companion_${companion}_$cue.png';
 
   // 「今天練習」排好的順序
   static List<String> queue = [];
@@ -183,7 +183,7 @@ class HubStore {
       profileId = d['id'];
       tutorialSeen = d['tutorial'] ?? false;
       howtoSeen = Set<String>.from(d['howto'] ?? const []);
-      companion = d['companion'] == 'girl' ? 'girl' : 'boy';
+      companion = ['girl','son','daughter'].contains(d['companion']) ? d['companion'] : 'boy';
     } catch (_) {}
   }
 

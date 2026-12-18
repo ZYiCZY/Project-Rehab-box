@@ -488,22 +488,6 @@ class _BreathChooser extends StatelessWidget {
       );
 }
 
-class _MiniSpiro extends StatelessWidget {
-  const _MiniSpiro();
-  @override
-  Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        for (final c in [const Color(0xFFD94A3B), const Color(0xFFE3A72F), const Color(0xFF3F8BD0)])
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 6),
-            width: 34,
-            height: 104,
-            decoration: BoxDecoration(color: const Color(0xFFEEF6FB), borderRadius: BorderRadius.circular(17), border: Border.all(color: const Color(0xFF8FB3C9), width: 3)),
-            alignment: c == const Color(0xFFD94A3B) ? Alignment.topCenter : (c == const Color(0xFFE3A72F) ? Alignment.center : Alignment.bottomCenter),
-            padding: const EdgeInsets.all(3),
-            child: Container(width: 24, height: 24, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-          ),
-      ]);
-}
 
 // ===== 成果頁：只跟自己比 =====
 class ResultData {
@@ -901,7 +885,7 @@ class GamePicker extends StatelessWidget {
                 g.overlays.add('MainMenu');
               }),
               const SizedBox(width: 18),
-              card(context, '數字記憶', '依序點數字', const _NumberIcon(), () => start('GameNumber')),
+              card(context, '數字記憶', '依序點數字', avatarImage('lib/assets/images/icon_number.png', height: 110), () => start('GameNumber')),
               const SizedBox(width: 18),
               card(context, '記憶打地鼠', '先點地鼠，再記位置', const _MoleIcon(), () => start('GameMole')),
               const SizedBox(width: 18),
@@ -911,9 +895,9 @@ class GamePicker extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               card(context, '泡茶', '手部穩定', avatarImage('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
               const SizedBox(width: 22),
-              card(context, '三球呼吸', '慢慢吐氣', const _MiniSpiro(), () => start('GameBreath'), width: 280),
+              card(context, '三球呼吸', '慢慢吐氣', avatarImage('lib/assets/images/icon_breath.png', height: 110), () => start('GameBreath'), width: 280),
               const SizedBox(width: 22),
-              card(context, '吹氣熱氣球', '吹氣收星星', const _BalloonIcon(), () => start('GameBalloon'), width: 280),
+              card(context, '吹氣熱氣球', '吹氣收星星', avatarImage('lib/assets/images/icon_balloon.png', height: 110), () => start('GameBalloon'), width: 280),
             ]),
           ]),
         ),
@@ -924,40 +908,6 @@ class GamePicker extends StatelessWidget {
 
 
 /// 數字記憶的圖標：三張數字牌（跟遊戲裡的牌一樣是米白底、深棕字）
-class _NumberIcon extends StatelessWidget {
-  const _NumberIcon();
-  @override
-  Widget build(BuildContext context) {
-    Widget tile(String n, double angle, double dy, {bool lit = false}) => Transform.translate(
-          offset: Offset(0, dy),
-          child: Transform.rotate(
-            angle: angle,
-            child: Container(
-              width: 46,
-              height: 60,
-              margin: const EdgeInsets.symmetric(horizontal: 2),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: lit ? const Color(0xFFB84E14) : C.card,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: C.border, width: 3),
-                boxShadow: const [BoxShadow(color: C.border, offset: Offset(0, 3))],
-              ),
-              child: Text(n, style: TextStyle(fontSize: 34, fontWeight: FontWeight.w900, color: lit ? C.card : C.border)),
-            ),
-          ),
-        );
-    return SizedBox(
-      width: 160,
-      height: 96,
-      child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        tile('1', -.12, 6, lit: true),
-        tile('2', 0, -4),
-        tile('3', .12, 6),
-      ]),
-    );
-  }
-}
 
 /// 打地鼠的圖標：戴紅帽的地鼠從洞裡探出頭（用遊戲裡同一隻地鼠）
 class _MoleIcon extends StatelessWidget {
@@ -981,36 +931,4 @@ class _MoleIcon extends StatelessWidget {
 
 
 /// 熱氣球的圖標：畫的熱氣球（原本是 emoji，每台手機長得不一樣）
-class _BalloonIcon extends StatelessWidget {
-  const _BalloonIcon();
-  @override
-  Widget build(BuildContext context) => CustomPaint(size: const Size(96, 110), painter: _BalloonPainter());
-}
 
-class _BalloonPainter extends CustomPainter {
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    final r = Rect.fromCenter(center: Offset(w / 2, h * .36), width: w * .8, height: h * .66);
-    c.drawOval(r, Paint()..color = const Color(0xFFD94A3B));
-    // 直條紋
-    c.save();
-    c.clipPath(Path()..addOval(r));
-    final stripe = Paint()..color = const Color(0xFFE3A72F);
-    c.drawRect(Rect.fromLTWH(w * .4, 0, w * .2, h), stripe);
-    c.drawOval(Rect.fromCenter(center: Offset(w / 2, h * .36), width: w * .5, height: h * .66), Paint()
-      ..color = const Color(0x33FFFFFF)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3);
-    c.restore();
-    final rope = Paint()
-      ..color = const Color(0xFF7A5233)
-      ..strokeWidth = 2.5;
-    c.drawLine(Offset(w * .34, h * .64), Offset(w * .4, h * .8), rope);
-    c.drawLine(Offset(w * .66, h * .64), Offset(w * .6, h * .8), rope);
-    c.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(w * .36, h * .8, w * .28, h * .16), const Radius.circular(4)), Paint()..color = const Color(0xFF8A5A2B));
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter o) => false;
-}

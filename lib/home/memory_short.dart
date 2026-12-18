@@ -439,10 +439,12 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       if (i > furthest) furthest = i;
       voiceLen = null;
     });
+    clock.duration = _lengthOf(sc);
+    clock.forward(from: 0);
     if (sc.voice != null && _sound) {
       // 家人的聲音：音樂調小，放錄音；錄音放完再唸聊天問題
       Voice.musicVolume(.06);
-      voiceLen = await Voice.play(sc.voice!);
+      voiceLen = await Voice.play(sc.voice!).timeout(const Duration(seconds: 5), onTimeout: () => null);
       if (!mounted || i != to) return;
       final wait = voiceLen ?? const Duration(seconds: 12);
       Future.delayed(wait + const Duration(milliseconds: 600), () {
@@ -455,8 +457,6 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       // 短片的旁白本來就是內容，只要「聲音」開著就唸（不看「唸題目」的設定）
       Feel.sayAlways(widget.game, sc.spoken, ai: sc.ai);
     }
-    clock.duration = _lengthOf(sc);
-    clock.forward(from: 0);
   }
 
   void _pause() {

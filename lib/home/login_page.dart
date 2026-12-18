@@ -226,24 +226,18 @@ class _LoginPageState extends State<LoginPage> {
           const SizedBox(height: 10),
           Text('選一位陪您練習（點一下聽聽聲音）：', style: ts(g, 22, w: FontWeight.w700)),
           const SizedBox(height: 8),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            avatarImage('lib/assets/images/companion_boy_happy.png', height: 84),
-            const SizedBox(width: 70),
-            avatarImage('lib/assets/images/companion_girl_happy.png', height: 84),
+          Wrap(alignment: WrapAlignment.center, spacing: 14, runSpacing: 10, children: [
+            for (final (id, label, img) in [('boy','孫子','companion_boy_happy'),('girl','孫女','companion_girl_happy'),('son','兒子','companion_son_happy'),('daughter','女兒','companion_daughter_happy')])
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                avatarImage('lib/assets/images/$img.png', height: 84),
+                BigBtn(g, label, primary: HubStore.companion == id, width: 150, height: 58, size: 24, onTap: () {
+                  setState(() => HubStore.companion = id);
+                  HubStore.save();
+                  Feel.say(g, '您好！我是$label，今天我來陪您一起練習喔！');
+                }),
+              ]),
           ]),
-          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-            BigBtn(g, '孫子（男聲）', primary: !HubStore.isGirlCompanion, width: 220, height: 64, size: 24, onTap: () {
-              setState(() => HubStore.companion = 'boy');
-              HubStore.save();
-              Feel.say(g, '您好！我是孫子，今天我來陪您一起練習喔！');
-            }),
-            const SizedBox(width: 16),
-            BigBtn(g, '孫女（女聲）', primary: HubStore.isGirlCompanion, width: 220, height: 64, size: 24, onTap: () {
-              setState(() => HubStore.companion = 'girl');
-              HubStore.save();
-              Feel.say(g, '您好！我是孫女，今天我來陪您一起練習喔！');
-            }),
-          ]),
+          Text('兒子／女兒先用同一套錄音聲線，之後可再錄專屬聲音', style: ts(g, 17, color: C.muted)),
           const SizedBox(height: 14),
           BigBtn(g, '開始', primary: true, width: 260, height: 68, onTap: goHome),
         ]);

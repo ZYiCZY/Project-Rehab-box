@@ -81,11 +81,12 @@ class _GameTeaState extends State<GameTea> {
     final now = clock.now;
     final dt = min(.05, now.difference(last).inMilliseconds / 1000);
     last = now;
-    final a = useSlider ? sliderAngle : sensorAngle;
+    final rawA = useSlider ? sliderAngle : sensorAngle;
+    final a = angle * .75 + rawA * .25; // 感測平滑防抖
     final speed = (a - prevA).abs() / max(dt, .001);
     prevA = a;
     jitter = jitter * .9 + min(speed, 200) * .1;
-    final flow = max(0.0, (a - 25) / 45);
+    final flow = max(0.0, (a - (pouring ? 20 : 28)) / 45); // hysteresis：開始倒28°、停倒20°不閃爍
     if (flow > 0) {
       pouring = true;
       fill += flow * dt * .22;
@@ -247,7 +248,7 @@ class _TeaScene extends StatelessWidget {
             ),
           // 目標線
           Positioned(left: cupCx - 96, bottom: targetBottom + 12, child: CustomPaint(size: const Size(192, 4), painter: _DashPainter())),
-          Positioned(left: cupCx - 96, bottom: targetBottom + 22, child: const Text('倒到這裡', style: TextStyle(fontFamily: 'Noto Sans TC', color: C.accent, fontSize: 22, fontWeight: FontWeight.w900))),
+          Positioned(left: cupCx - 96, bottom: targetBottom + 22, child: Text('倒到這裡 ${(fill*100).round()}%', style: TextStyle(fontFamily: 'Noto Sans TC', color: C.accent, fontSize: 22, fontWeight: FontWeight.w900))),
           // 水流
           if (angle > 25) Positioned.fill(child: CustomPaint(painter: _StreamPainter(angle, cupCx, h - teaBottom - 10))),
           // 茶壺（隨傾斜角轉動）
@@ -272,7 +273,7 @@ class _StreamPainter extends CustomPainter {
   _StreamPainter(this.angle, this.cupCx, this.teaY);
   @override
   void paint(Canvas c, Size s) {
-    final sx = 330.0, sy = 128.0;
+    final sx = 348.0, sy = 152.0; // 對齊茶壺壺嘴（壺 left26+寬330）
     final stream = Path()..moveTo(sx, sy)..quadraticBezierTo(sx + 70, sy + 26, cupCx, teaY);
     c.drawPath(stream, Paint()..color = const Color(0xFFB9782F)..style = PaintingStyle.stroke..strokeCap = StrokeCap.round..strokeWidth = min(11, (angle - 25) / 4 + 3));
   }

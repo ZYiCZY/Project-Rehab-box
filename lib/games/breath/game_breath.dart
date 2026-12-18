@@ -127,9 +127,9 @@ class _GameBreathState extends State<GameBreath> {
       raw = holdFlow + (holding ? (rnd.nextDouble() - .5) * .05 : 0);
     }
     final sample = currentSample(raw);
-    flow = flow * .8 + min(1.2, sample.value) * .2;
+    flow = flow * .88 + min(1.2, sample.value) * .12; // 平滑防抖，感測跳動不閃爍
     if (flashMode) {
-      final above = flow >= flashThreshold;
+      final above = _wasAboveFlash ? flow >= flashThreshold * .85 : flow >= flashThreshold; // hysteresis
       if (above && !_wasAboveFlash) {
         flashOn = !flashOn;
         final receiveMs = sample.atMs;
