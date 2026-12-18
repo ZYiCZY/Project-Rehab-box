@@ -1,6 +1,7 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
 import 'package:mystore/core/avatar_images.dart';
+import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'dart:async';
@@ -176,7 +177,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                     width: 134.16,
                     height: 160.82,
                     child: avatarImage(
-                      companionBoyAsset(twoExpression), 
+                      HubStore.companionAsset(twoExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),

@@ -1,5 +1,6 @@
 import 'package:mystore/core/ui.dart';
 import 'package:mystore/core/avatar_images.dart';
+import 'package:mystore/core/hub_store.dart';
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flame/extensions.dart';
 import 'package:flutter/material.dart';
@@ -156,7 +157,7 @@ class _FindGameEatState extends State<FindGameEat> {
                     width: 210,
                     height: 251,
                     child: avatarImage(
-                      companionBoyAsset(boyExpression), 
+                      HubStore.companionAsset(boyExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),

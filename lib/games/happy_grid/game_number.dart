@@ -369,7 +369,7 @@ class _GameNumberState extends State<GameNumber> {
         padding: const EdgeInsets.fromLTRB(14, 8, 18, 8),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(28), border: Border.all(color: bd, width: 3)),
         child: Row(children: [
-          avatarImage(HubStore.companionAsset(1), height: 100),
+          avatarImage(HubStore.companionExpr(bannerKind == 'warn' ? 'comfort' : bannerKind == 'ok' ? 'celebrate' : 'thinking'), height: 100),
           const SizedBox(width: 10),
           Expanded(child: Text(banner, style: _t(26, w: FontWeight.w500))),
         ]),

@@ -45,13 +45,20 @@ class HubStore {
     try {
       final p = await SharedPreferences.getInstance();
       profiles = (jsonDecode(p.getString(_profilesKey) ?? '[]') as List).map((e) => Map<String, dynamic>.from(e)).toList();
+      // 舊稱呼遷移：阿嬤→阿姨、阿公→叔叔（稱呼選項已移除阿公阿嬤）
+      var migrated = false;
+      for (final pr in profiles) {
+        if (pr['name'] == '阿嬤') { pr['name'] = '阿姨'; migrated = true; }
+        if (pr['name'] == '阿公') { pr['name'] = '叔叔'; migrated = true; }
+      }
+      if (migrated) await p.setString(_profilesKey, jsonEncode(profiles));
       if (profiles.isEmpty) {
         final old = p.getString(_legacyKey);
         if (old != null) {
           final d = jsonDecode(old) as Map<String, dynamic>;
           if (d['name'] != null && d['id'] != null) {
             profiles = [
-              {'id': d['id'], 'name': d['name'], 'face': 'lib/assets/images/avatar_2.png'}
+              {'id': d['id'], 'name': d['name'] == '阿嬤' ? '阿姨' : d['name'] == '阿公' ? '叔叔' : d['name'], 'face': 'lib/assets/images/avatar_2.png'}
             ];
             await p.setString('${_legacyKey}_${d['id']}', old);
             await p.setString(_profilesKey, jsonEncode(profiles));

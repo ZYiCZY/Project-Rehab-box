@@ -24,7 +24,7 @@ class Mole extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ClipRRect(
         borderRadius: BorderRadius.circular(size * .18),
-        child: avatarImage('lib/assets/images/mole_$kind.jpg', width: size, height: size, fit: BoxFit.cover),
+        child: avatarImage('lib/assets/images/mole_$kind.png', width: size, height: size, fit: BoxFit.contain),
       );
 }
 

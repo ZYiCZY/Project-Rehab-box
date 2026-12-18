@@ -247,7 +247,7 @@ class _TeaScene extends StatelessWidget {
             ),
           // 目標線
           Positioned(left: cupCx - 96, bottom: targetBottom + 12, child: CustomPaint(size: const Size(192, 4), painter: _DashPainter())),
-          Positioned(left: cupCx + 100, bottom: targetBottom, child: const Text('倒到這裡', style: TextStyle(fontFamily: 'Noto Sans TC', color: C.accent, fontSize: 22, fontWeight: FontWeight.w900))),
+          Positioned(left: cupCx - 96, bottom: targetBottom + 22, child: const Text('倒到這裡', style: TextStyle(fontFamily: 'Noto Sans TC', color: C.accent, fontSize: 22, fontWeight: FontWeight.w900))),
           // 水流
           if (angle > 25) Positioned.fill(child: CustomPaint(painter: _StreamPainter(angle, cupCx, h - teaBottom - 10))),
           // 茶壺（隨傾斜角轉動）

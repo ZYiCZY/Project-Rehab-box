@@ -1,6 +1,7 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
 import 'package:mystore/core/avatar_images.dart';
+import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/games/happy_grid/store/recipe_data.dart'; 
 import 'dart:async';
@@ -703,7 +704,7 @@ class _FindGameCardState extends State<FindGameCard> {
                           width: 96.72,
                           height: 115.94,
                           child: avatarImage(
-                            companionBoyAsset(boyExpression), 
+                            HubStore.companionAsset(boyExpression), 
                             fit: BoxFit.contain,
                           ),
                         ),

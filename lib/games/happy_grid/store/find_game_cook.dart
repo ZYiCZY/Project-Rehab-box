@@ -179,7 +179,7 @@ class _FindGameCookState extends State<FindGameCook> {
                     width: 195,
                     height: 233.75,
                     child: avatarImage(
-                      companionBoyAsset(boyExpression), 
+                      HubStore.companionAsset(boyExpression), 
                       fit: BoxFit.contain,
                     ),
                   ),
