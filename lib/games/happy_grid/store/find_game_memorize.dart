@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flame/extensions.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/feel.dart'; // 新增
@@ -99,7 +100,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("lib/assets/images/background_0.jpg"),
+                                image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -129,7 +130,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                   child: Container(
                     width: 176,
                     height: 211,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/grandma_$grandmaExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -510,7 +511,7 @@ class _FindGameMemorizeState extends State<FindGameMemorize> {
                                     shape: RoundedRectangleBorder(side: const BorderSide(width: 3, color: Color(0xFF7A5233)), borderRadius: BorderRadius.circular(22)),
                                   ),
                                   child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                                    SizedBox(width: 58, height: 58, child: Image.asset(ing.imagePath, fit: BoxFit.contain)),
+                                    SizedBox(width: 58, height: 58, child: avatarImage(ing.imagePath, fit: BoxFit.contain)),
                                     const SizedBox(height: 4),
                                     FittedBox(fit: BoxFit.scaleDown, child: Text(ing.name, style: TextStyle(color: const Color(0xFF4A3222), fontSize: widget.game.isLargeFont ? 44 : 36, fontFamily: 'Noto Sans TC', fontWeight: FontWeight.w700, height: 1.2))),
                                   ]),

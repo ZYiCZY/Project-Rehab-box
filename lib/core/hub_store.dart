@@ -49,7 +49,7 @@ class HubStore {
           final d = jsonDecode(old) as Map<String, dynamic>;
           if (d['name'] != null && d['id'] != null) {
             profiles = [
-              {'id': d['id'], 'name': d['name'], 'face': 'lib/assets/images/grandma_0.png'}
+              {'id': d['id'], 'name': d['name'], 'face': 'lib/assets/images/avatar_2.jpg'}
             ];
             await p.setString('${_legacyKey}_${d['id']}', old);
             await p.setString(_profilesKey, jsonEncode(profiles));

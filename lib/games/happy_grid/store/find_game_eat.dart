@@ -1,4 +1,5 @@
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/avatar_images.dart';
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flame/extensions.dart';
 import 'package:flutter/material.dart';
@@ -126,7 +127,7 @@ class _FindGameEatState extends State<FindGameEat> {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("lib/assets/images/background_0.jpg"),
+                                image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -142,7 +143,7 @@ class _FindGameEatState extends State<FindGameEat> {
                   child: Container(
                     width: 235,
                     height: 282,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/grandma_$grandmaExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -154,7 +155,7 @@ class _FindGameEatState extends State<FindGameEat> {
                   child: Container(
                     width: 210,
                     height: 251,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/boy_$boyExpression.png', 
                       fit: BoxFit.contain,
                     ),

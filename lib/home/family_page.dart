@@ -1,4 +1,5 @@
 import 'weekly_share.dart';
+import 'package:mystore/core/avatar_images.dart';
 // Family overview and same-device participation summary. Team tools are opt-in.
 import 'dart:async';
 import 'dart:convert';
@@ -125,7 +126,7 @@ class _FamilyPageState extends State<FamilyPage> {
           right: 24,
           top: 12,
           child: Row(children: [
-            Image.asset(HubStore.profileFace ?? 'lib/assets/images/grandma_0.png', height: 60),
+            avatarImage(HubStore.profileFace ?? 'lib/assets/images/grandma_0.png', height: 60),
             const SizedBox(width: 8),
             Expanded(child: Text(widget.personalOnly ? '我的紀錄' : '${HubStore.profileName}（編號 ${HubStore.profileId}）', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 26, w: FontWeight.w800, serif: true))),
             const SizedBox(width: 12),
@@ -398,7 +399,7 @@ class _ManageEldersState extends State<ManageElders> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Row(children: [
-                  Image.asset(p['face'] ?? 'lib/assets/images/grandma_0.png', height: 50),
+                  avatarImage(p['face'] ?? 'lib/assets/images/grandma_0.png', height: 50),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text('${p['name']}（${p['id']}）${p['id'] == HubStore.profileId ? '・現在' : ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 22, w: FontWeight.w700)),

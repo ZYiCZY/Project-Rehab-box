@@ -18,6 +18,7 @@
 // - 社交和樂趣是長者持續玩的主要動機（Meekes 2017、Wang 2026）；內容重複是持續使用的阻礙（Geelen 2025）。
 // 報告不能寫：「回憶短片能提高持續率」。沒有直接文獻，要用 DEMO 實測（觀看率、隔天回訪率）。
 import 'dart:convert';
+import 'package:mystore/core/avatar_images.dart';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -47,7 +48,7 @@ class ShortPhoto {
 
   Uint8List? get bytes => b64 == null ? null : base64Decode(b64!);
 
-  Widget image({BoxFit fit = BoxFit.cover}) => asset != null ? Image.asset(asset!, fit: fit) : Image.memory(bytes!, fit: fit, gaplessPlayback: true);
+  Widget image({BoxFit fit = BoxFit.cover}) => asset != null ? avatarImage(asset!, fit: fit) : Image.memory(bytes!, fit: fit, gaplessPlayback: true);
 }
 
 class MemoryStore {
@@ -396,7 +397,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
     try {
       await Future.wait([
         for (final p in pics)
-          precacheImage(p.asset != null ? AssetImage(p.asset!) : MemoryImage(p.bytes!), context)
+          precacheImage(p.asset != null ? artImageProvider(p.asset!) : MemoryImage(p.bytes!), context)
               .timeout(const Duration(milliseconds: 1500), onTimeout: () {})
               .catchError((_) {}),
       ]).timeout(const Duration(seconds: 2), onTimeout: () => []);
@@ -589,7 +590,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
           child: Transform.scale(
             scale: 1.1 + .05 * t,
             alignment: Alignment(-.6 + 1.2 * t, 0),
-            child: Image.asset('lib/assets/images/photo_alley.jpg', fit: BoxFit.cover),
+            child: avatarImage('lib/assets/images/photo_alley.jpg', fit: BoxFit.cover),
           ),
         ),
       ),
@@ -598,7 +599,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       Positioned(
         right: 30 - 340 * (1 - boyIn),
         bottom: 60 + _bob(sec),
-        child: Image.asset(HubStore.companionAsset(1), height: 390),
+        child: avatarImage(HubStore.companionAsset(1), height: 390),
       ),
       Positioned(
         left: 46,
@@ -741,7 +742,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
         child: Opacity(
           opacity: subIn,
           child: Row(children: [
-            Transform.translate(offset: Offset(0, _bob(sec, amp: 4, speed: 5)), child: Image.asset(HubStore.companionAsset(1), height: 120)),
+            Transform.translate(offset: Offset(0, _bob(sec, amp: 4, speed: 5)), child: avatarImage(HubStore.companionAsset(1), height: 120)),
             const SizedBox(width: 8),
             Expanded(
               child: Panel(
@@ -841,7 +842,7 @@ class _MemoryShortState extends State<MemoryShort> with SingleTickerProviderStat
       Positioned(
         right: 24,
         bottom: 110 + _bob(sec),
-        child: Opacity(opacity: rise, child: Image.asset(sc.face ?? HubStore.companionAsset(1), height: 230)),
+        child: Opacity(opacity: rise, child: avatarImage(sc.face ?? HubStore.companionAsset(1), height: 230)),
       ),
       // 下集預告
       Positioned(

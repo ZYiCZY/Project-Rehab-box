@@ -1,6 +1,8 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/main_game.dart';
+import 'package:mystore/core/hub_store.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -28,11 +30,12 @@ class _FindGameCookState extends State<FindGameCook> {
   void initState() {
     super.initState();
 
+    final call = HubStore.profileName ?? '阿姨';
     List<String> praiseList = [
-      '好好吃喔！\n阿嬤最棒了！',
+      '好好吃喔！\n$call最棒了！',
       '哇！好香喔！\n肚子好餓！',
-      '看起來好好吃！\n謝謝阿嬤！',
-      '我最喜歡吃\n阿嬤煮的菜！'
+      '看起來好好吃！\n謝謝$call！',
+      '我最喜歡吃\n$call煮的菜！'
     ];
     currentPraise = praiseList[_random.nextInt(praiseList.length)];
     
@@ -133,7 +136,7 @@ class _FindGameCookState extends State<FindGameCook> {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("lib/assets/images/background_0.jpg"),
+                                image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -163,7 +166,7 @@ class _FindGameCookState extends State<FindGameCook> {
                   child: Container(
                     width: 184.80,
                     height: 221.55,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/grandma_$grandmaExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -175,7 +178,7 @@ class _FindGameCookState extends State<FindGameCook> {
                   child: Container(
                     width: 195,
                     height: 233.75,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/boy_$boyExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -520,7 +523,7 @@ class _FindGameCookState extends State<FindGameCook> {
                             height: 220,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage(currentOrder!.dishImagePath),
+                                image: artImageProvider(currentOrder!.dishImagePath),
                                 fit: BoxFit.contain,
                               ),
                             ),

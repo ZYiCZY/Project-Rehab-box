@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/games/happy_grid/store/recipe_data.dart'; 
 import 'dart:async';
@@ -276,7 +277,7 @@ class _FindGameCardState extends State<FindGameCard> {
       ),
       // 第 3 級看的時候只有圖；翻到之後才顯示名字
       child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        SizedBox(width: (showNames || st != 0) ? h * .52 : h * .72, height: (showNames || st != 0) ? h * .52 : h * .72, child: Image.asset(item.imagePath, fit: BoxFit.contain)),
+        SizedBox(width: (showNames || st != 0) ? h * .52 : h * .72, height: (showNames || st != 0) ? h * .52 : h * .72, child: avatarImage(item.imagePath, fit: BoxFit.contain)),
         if (showNames || st != 0)
           FittedBox(
             fit: BoxFit.scaleDown,
@@ -287,7 +288,7 @@ class _FindGameCardState extends State<FindGameCard> {
     // 牌背：用 Figma「美術素材與匯出」頁的 obj_card_back（糖果紙圖案），每張一模一樣
     final back = ClipRRect(
       borderRadius: BorderRadius.circular(16),
-      child: Image.asset('lib/assets/images/obj_card_back.png', width: w, height: h, fit: BoxFit.fill),
+      child: avatarImage('lib/assets/images/obj_card_back.png', width: w, height: h, fit: BoxFit.fill),
     );
     return GestureDetector(
       key: ValueKey("ingredient-$index"),
@@ -358,7 +359,7 @@ class _FindGameCardState extends State<FindGameCard> {
                           height: 625,
                           decoration: BoxDecoration(
                             image: DecorationImage(
-                              image: AssetImage("lib/assets/images/background_0.jpg"),
+                              image: artImageProvider("lib/assets/images/background_0.jpg"),
                               fit: BoxFit.cover,
                             ),
                           ),
@@ -588,7 +589,7 @@ class _FindGameCardState extends State<FindGameCard> {
                         child: Container(
                           width: 130.24,
                           height: 156.14,
-                          child: Image.asset(
+                          child: avatarImage(
                             'lib/assets/images/grandma_$grandmaExpression.png', 
                             fit: BoxFit.contain,
                           ),
@@ -701,7 +702,7 @@ class _FindGameCardState extends State<FindGameCard> {
                           margin: const EdgeInsets.only(left: 10, top: 7, right: 15), 
                           width: 96.72,
                           height: 115.94,
-                          child: Image.asset(
+                          child: avatarImage(
                             'lib/assets/images/boy_$boyExpression.png', 
                             fit: BoxFit.contain,
                           ),

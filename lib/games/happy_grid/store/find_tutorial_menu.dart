@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/main_game.dart';
 
 class FindTutorialMenu extends StatelessWidget {
@@ -46,7 +47,7 @@ class FindTutorialMenu extends StatelessWidget {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("lib/assets/images/background_0.jpg"),
+                                image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -231,7 +232,7 @@ class FindTutorialMenu extends StatelessWidget {
                           child: Container(
                             width: 109.20,
                             height: 130.90,
-                            child: Image.asset(
+                            child: avatarImage(
                               'lib/assets/images/boy_0.png', 
                               fit: BoxFit.contain,
                             ),
@@ -345,7 +346,7 @@ class FindTutorialMenu extends StatelessWidget {
                           child: SizedBox(
                             width: 52,
                             height: 52,
-                            child: Image.asset(
+                            child: avatarImage(
                               "lib/assets/images/food_tomato.png",
                               fit: BoxFit.contain, 
                             ),
@@ -357,7 +358,7 @@ class FindTutorialMenu extends StatelessWidget {
                           child: SizedBox(
                             width: 52,
                             height: 52,
-                            child: Image.asset(
+                            child: avatarImage(
                               "lib/assets/images/food_egg.png",
                               fit: BoxFit.contain,
                             ),
@@ -369,7 +370,7 @@ class FindTutorialMenu extends StatelessWidget {
                           child: SizedBox(
                             width: 52,
                             height: 52,
-                            child: Image.asset(
+                            child: avatarImage(
                               "lib/assets/images/food_green_onion.png",
                               fit: BoxFit.contain,
                             ),

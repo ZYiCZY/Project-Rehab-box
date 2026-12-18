@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/main_game.dart';
 import 'dart:async';
 import 'dart:math';
@@ -134,7 +135,7 @@ class _FindSettingMenuState extends State<FindSettingMenu> {
                   child: Stack(
                     children: [
                       Positioned(left: 0, top: 0, child: Container(width: 1000, height: 625, decoration: const BoxDecoration(color: Color(0xFFEBDAB6)))),
-                      Positioned(left: 0, top: 0, child: Container(width: 1000, height: 625, decoration: const BoxDecoration(image: DecorationImage(image: AssetImage("lib/assets/images/background_0.jpg"), fit: BoxFit.cover)))),
+                      Positioned(left: 0, top: 0, child: Container(width: 1000, height: 625, decoration: const BoxDecoration(image: DecorationImage(image: artImageProvider("lib/assets/images/background_0.jpg"), fit: BoxFit.cover)))),
                       Positioned(left: 0, top: 0, child: Opacity(opacity: 0.55, child: Container(width: 1000, height: 625, decoration: const BoxDecoration(color: Color(0xFFFFFDF5))))),
                     ],
                   ),
@@ -142,7 +143,7 @@ class _FindSettingMenuState extends State<FindSettingMenu> {
               ),
               Positioned(
                 left: 30, top: 367.35,
-                child: Container(width: 202.40, height: 242.65, child: Image.asset('lib/assets/images/grandma_$grandmaExpression.png', fit: BoxFit.contain)),
+                child: Container(width: 202.40, height: 242.65, child: avatarImage('lib/assets/images/grandma_$grandmaExpression.png', fit: BoxFit.contain)),
               ),
               Positioned(
                 left: 270, top: 50,

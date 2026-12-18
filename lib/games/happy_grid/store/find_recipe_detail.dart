@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/main_game.dart';
 
 class FindRecipeDetail extends StatelessWidget {
@@ -45,7 +46,7 @@ class FindRecipeDetail extends StatelessWidget {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("assets/images/background.png"),
+                                image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -194,7 +195,7 @@ class FindRecipeDetail extends StatelessWidget {
                             height: 300,
                             decoration: ShapeDecoration(
                               image: DecorationImage(
-                                image: AssetImage(isUnlocked ? recipe.dishImagePath : recipe.recipeImagePath), // 12/7：收錄後顯示彩色的菜圖
+                                image: artImageProvider(isUnlocked ? recipe.dishImagePath : recipe.recipeImagePath), // 12/7：收錄後顯示彩色的菜圖
                                 fit: isUnlocked ? BoxFit.contain : BoxFit.fill,
                                 opacity: isUnlocked ? 1.0 : 0.4,
                               ),

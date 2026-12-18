@@ -2,6 +2,7 @@
 // 干擾策略為示範設定（非已驗證難度）：A 隨機 / B 同類別 / C 最容易混淆。
 // 干擾項排除這道菜所有版本會用的食材。兩種計分都記錄：全對才給分、選對幾個給幾分。
 import 'dart:math';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/core/feel.dart';
@@ -178,7 +179,7 @@ class _FindGamePrepState extends State<FindGamePrep> {
         ),
         child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
           if (e.imagePath.isNotEmpty)
-            Image.asset(e.imagePath, width: 70, height: 70, fit: BoxFit.contain)
+            avatarImage(e.imagePath, width: 70, height: 70, fit: BoxFit.contain)
           else
             Text(e.category, style: ts(widget.game, 20, color: C.muted)),
           FittedBox(fit: BoxFit.scaleDown, child: Text(e.name, maxLines: 1, style: ts(widget.game, 32, w: FontWeight.w900))),

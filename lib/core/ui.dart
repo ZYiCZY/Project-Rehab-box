@@ -1,6 +1,7 @@
 // 【負責人：張芷瑜（共用檔案，大家都可以改，改之前在群組說一聲）】
 // 新增：四大模組共用的介面元件（顏色沿用原本柑仔店的設計）
 import 'package:flutter/material.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'activity_clock.dart';
 export 'activity_clock.dart';
 import 'package:mystore/main_game.dart';
@@ -48,7 +49,7 @@ class Scene extends StatelessWidget {
                   width: 1000,
                   height: 625,
                   child: Stack(children: [
-                    if (bg != null) Positioned.fill(child: Image.asset(bg!, fit: BoxFit.cover)),
+                    if (bg != null) Positioned.fill(child: avatarImage(bg!, fit: BoxFit.cover)),
                     Positioned.fill(child: Container(color: C.card.withValues(alpha: veil))),
                     Positioned.fill(child: child),
                   ]),
@@ -162,7 +163,7 @@ class Talk extends StatelessWidget {
         color: color,
         padding: const EdgeInsets.fromLTRB(14, 8, 22, 8),
         child: Row(children: [
-          face.endsWith('boy_1.png') ? const Companion(height: 74) : Image.asset(face, height: 74),
+          face.endsWith('boy_1.png') ? const Companion(height: 74) : avatarImage(face, height: 74),
           const SizedBox(width: 12),
           Expanded(child: Text(text, style: ts(g, 26, w: FontWeight.w700))),
         ]),
@@ -351,7 +352,7 @@ class Companion extends StatelessWidget {
     return TweenAnimationBuilder<double>(
       tween: Tween(begin: 0, end: 1),
       duration: Duration(milliseconds: reduced ? 0 : (cheer ? 950 : 1600)),
-      child: Image.asset(HubStore.companionAsset(1), height: height, semanticLabel: '陪練${HubStore.companionLabel}'),
+      child: avatarImage(HubStore.companionAsset(1), height: height, semanticLabel: '陪練${HubStore.companionLabel}'),
       builder: (_, t, child) {
         final wave = Curves.easeInOut.transform((1 - (t * 2 - 1).abs()).clamp(0.0, 1.0));
         return Transform.translate(

@@ -1,4 +1,5 @@
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/avatar_images.dart';
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 // 新增：數字順序記憶（3×3 九宮格）——照 Figma「Number Memory Game (3x3)」頁面與 Dev Handoff Spec 實作
 // 畫面：00 Intro → 01 Memorize → 02 Recall → 03 Wrong tap → 03b Lives Used Up → 04a/04b Round Clear → 05 Session Summary
@@ -368,7 +369,7 @@ class _GameNumberState extends State<GameNumber> {
         padding: const EdgeInsets.fromLTRB(14, 8, 18, 8),
         decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(28), border: Border.all(color: bd, width: 3)),
         child: Row(children: [
-          Image.asset(HubStore.companionAsset(1), height: 100),
+          avatarImage(HubStore.companionAsset(1), height: 100),
           const SizedBox(width: 10),
           Expanded(child: Text(banner, style: _t(26, w: FontWeight.w500))),
         ]),
@@ -497,7 +498,7 @@ class _GameNumberState extends State<GameNumber> {
             width: 1000,
             height: 625,
             child: Stack(children: [
-              Positioned.fill(child: Image.asset('lib/assets/images/background_garden.jpg', fit: BoxFit.cover)),
+              Positioned.fill(child: avatarImage('lib/assets/images/background_garden.jpg', fit: BoxFit.cover)),
               Positioned.fill(child: Container(color: _card.withValues(alpha: playing ? .7 : .45))),
               TopBar(g, '數字記憶', clock: clock, howToKey: 'number',
                 howTo: const ['先看清楚每個數字的位置。','從 1 開始，照順序點數字。','點錯時會再顯示一次，慢慢看就好。'],
@@ -507,9 +508,9 @@ class _GameNumberState extends State<GameNumber> {
                 }),
               if (playing && roundsDone > 0) Positioned(right: 392, top: 14, child: BigBtn(g, '結算', width: 132, height: 66, size: 25, onTap: summary)),
               if (phase == 'intro') ...[
-                Positioned(left: 20, bottom: 0, child: Image.asset('lib/assets/images/grandma_1.png', height: 190)),
-                Positioned(left: 110, bottom: 0, child: Image.asset(HubStore.companionAsset(1), height: 150)),
-                Positioned(right: 30, bottom: 0, child: Image.asset('lib/assets/images/grandpa_1.png', height: 220)),
+                Positioned(left: 20, bottom: 0, child: avatarImage('lib/assets/images/grandma_1.png', height: 190)),
+                Positioned(left: 110, bottom: 0, child: avatarImage(HubStore.companionAsset(1), height: 150)),
+                Positioned(right: 30, bottom: 0, child: avatarImage('lib/assets/images/grandpa_1.png', height: 220)),
                 introCard(),
               ],
               if (playing) ...[
@@ -518,8 +519,8 @@ class _GameNumberState extends State<GameNumber> {
                 messageBanner(),
               ],
               if (phase == 'clear' || phase == 'summary') ...[
-                Positioned(left: 20, bottom: 0, child: Image.asset('lib/assets/images/grandma_1.png', height: 200)),
-                Positioned(right: 30, bottom: 0, child: Image.asset('lib/assets/images/grandpa_1.png', height: 220)),
+                Positioned(left: 20, bottom: 0, child: avatarImage('lib/assets/images/grandma_1.png', height: 200)),
+                Positioned(right: 30, bottom: 0, child: avatarImage('lib/assets/images/grandpa_1.png', height: 220)),
                 if (phase == 'clear') resultCard() else summaryCard(),
               ],
             ]),

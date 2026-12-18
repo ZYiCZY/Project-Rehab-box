@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/main_game.dart';
 import 'dart:async';
 import 'dart:math';
@@ -120,7 +121,7 @@ class _FindGameRelaxState extends State<FindGameRelax> {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("lib/assets/images/background_0.jpg"),
+                                image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -152,7 +153,7 @@ class _FindGameRelaxState extends State<FindGameRelax> {
                     height: 150,
                     decoration: BoxDecoration(
                       image: DecorationImage(
-                        image: AssetImage("lib/assets/images/icon_table.png"),
+                        image: artImageProvider("lib/assets/images/icon_table.png"),
                         fit: BoxFit.fill,
                       ),
                     ),
@@ -164,7 +165,7 @@ class _FindGameRelaxState extends State<FindGameRelax> {
                   child: Container(
                     width: 237.44,
                     height: 284.48,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/grandpa_$grandpaExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -176,7 +177,7 @@ class _FindGameRelaxState extends State<FindGameRelax> {
                   child: Container(
                     width: 228.48,
                     height: 274.40,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/neighbor_$neighborExpression.png', 
                       fit: BoxFit.contain,
                     ),

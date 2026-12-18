@@ -142,7 +142,7 @@ class _HubMenuState extends State<HubMenu> {
             child: Panel(
               padding: const EdgeInsets.fromLTRB(14, 8, 16, 10),
               child: Row(children: [
-                Image.asset(HubStore.companionAsset(1), height: 120),
+                avatarImage(HubStore.companionAsset(1), height: 120),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
@@ -399,7 +399,7 @@ class _HubMenuState extends State<HubMenu> {
                 Feel.say(g, prompt());
               }, child: SizedBox(width: 200, height: 180,
                 child: Panel(color: flipped.contains(i) ? C.goodBg : C.warnBg, child: Center(
-                  child: flipped.contains(i) ? Image.asset('lib/assets/images/food_tomato.png')
+                  child: flipped.contains(i) ? avatarImage('lib/assets/images/food_tomato.png')
                     : Text('？', style: ts(g, 70, w: FontWeight.w900)),
                 )),
               )),
@@ -792,7 +792,7 @@ class _LettersState extends State<Letters> {
               height: 470,
               child: n == 0
                   ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Image.asset(HubStore.companionAsset(1), height: 170),
+                      avatarImage(HubStore.companionAsset(1), height: 170),
                       Text('還沒有信喔', style: ts(g, 40, w: FontWeight.w900, serif: true)),
                       Text('今天練習完一個遊戲，孫子就會寄第 1 封信來。', style: ts(g, 26)),
                       const SizedBox(height: 22),
@@ -803,7 +803,7 @@ class _LettersState extends State<Letters> {
                       const SizedBox(height: 14),
                       Expanded(
                         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Image.asset(HubStore.letters[i][2], height: 220),
+                          avatarImage(HubStore.letters[i][2], height: 220),
                           const SizedBox(width: 22),
                           Expanded(child: Text(HubStore.letters[i][1], style: ts(g, 30, w: FontWeight.w500).copyWith(height: 1.6))),
                         ]),
@@ -895,7 +895,7 @@ class GamePicker extends StatelessWidget {
           child: Column(children: [
             // 上排四個動腦、下排動手和呼吸
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '巷口柑仔店', '找食材＋備料挑戰', Image.asset('lib/assets/images/food_tomato.png'), () {
+              card(context, '巷口柑仔店', '找食材＋備料挑戰', avatarImage('lib/assets/images/food_tomato.png'), () {
                 HubStore.queue = [];
                 g.overlays.clear();
                 g.overlays.add('MainMenu');
@@ -905,11 +905,11 @@ class GamePicker extends StatelessWidget {
               const SizedBox(width: 18),
               card(context, '記憶打地鼠', '先點地鼠，再記位置', const _MoleIcon(), () => start('GameMole')),
               const SizedBox(width: 18),
-              card(context, '懷舊拼圖', '點兩塊交換位置', ClipRRect(borderRadius: BorderRadius.circular(12), child: Image.asset('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle')),
+              card(context, '懷舊拼圖', '點兩塊交換位置', ClipRRect(borderRadius: BorderRadius.circular(12), child: avatarImage('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle')),
             ]),
             const SizedBox(height: 22),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '泡茶', '手部穩定', Image.asset('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
+              card(context, '泡茶', '手部穩定', avatarImage('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
               const SizedBox(width: 22),
               card(context, '三球呼吸', '慢慢吐氣', const _MiniSpiro(), () => start('GameBreath'), width: 280),
               const SizedBox(width: 22),

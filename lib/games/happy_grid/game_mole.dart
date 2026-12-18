@@ -8,6 +8,7 @@ import 'package:mystore/core/feel.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/avatar_images.dart';
 
 const moleKinds = [
   ['紅帽', Color(0xFFD94A3B)],
@@ -21,31 +22,10 @@ class Mole extends StatelessWidget {
   final double size;
   const Mole(this.kind, {super.key, this.size = 110});
   @override
-  Widget build(BuildContext context) => CustomPaint(size: Size(size, size), painter: _MolePainter(moleKinds[kind][1] as Color));
-}
-
-class _MolePainter extends CustomPainter {
-  final Color hat;
-  _MolePainter(this.hat);
-  @override
-  void paint(Canvas c, Size s) {
-    final w = s.width, h = s.height;
-    final body = Paint()..color = const Color(0xFF9A6B45);
-    final dark = Paint()..color = const Color(0xFF4A3222);
-    c.drawRRect(RRect.fromLTRBR(w * .18, h * .28, w * .82, h * 1.05, Radius.circular(w * .32)), body);
-    c.drawOval(Rect.fromCenter(center: Offset(w * .5, h * .72), width: w * .4, height: h * .28), Paint()..color = const Color(0xFFE8C9A6));
-    c.drawCircle(Offset(w * .38, h * .5), w * .05, dark);
-    c.drawCircle(Offset(w * .62, h * .5), w * .05, dark);
-    c.drawOval(Rect.fromCenter(center: Offset(w * .5, h * .62), width: w * .12, height: h * .08), Paint()..color = const Color(0xFFD9767A));
-    c.drawCircle(Offset(w * .3, h * .6), w * .05, Paint()..color = const Color(0x55E06060));
-    c.drawCircle(Offset(w * .7, h * .6), w * .05, Paint()..color = const Color(0x55E06060));
-    final hp = Paint()..color = hat;
-    c.drawPath(Path()..moveTo(w * .2, h * .36)..quadraticBezierTo(w * .5, h * .02, w * .8, h * .36)..close(), hp);
-    c.drawRRect(RRect.fromLTRBR(w * .12, h * .32, w * .88, h * .4, Radius.circular(w * .04)), hp);
-  }
-
-  @override
-  bool shouldRepaint(covariant _MolePainter o) => o.hat != hat;
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(size * .18),
+        child: avatarImage('lib/assets/images/mole_$kind.jpg', width: size, height: size, fit: BoxFit.cover),
+      );
 }
 
 class GameMole extends StatefulWidget {

@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flutter/material.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:mystore/main_game.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'dart:async';
@@ -120,7 +121,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("lib/assets/images/background_0.jpg"),
+                                image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -150,7 +151,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                   child: Container(
                     width: 151.36,
                     height: 181.46,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/grandma_$oneExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -162,7 +163,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                   child: Container(
                     width: 182.32,
                     height: 218.44,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/grandpa_$twoExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -174,7 +175,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                   child: Container(
                     width: 134.16,
                     height: 160.82,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/boy_$twoExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -186,7 +187,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                   child: Container(
                     width: 134.16,
                     height: 160.82,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/girl_$oneExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -198,7 +199,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                   child: Container(
                     width: 175.44,
                     height: 210.70,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/neighbor_$twoExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -358,7 +359,7 @@ class _FindGameFinishState extends State<FindGameFinish> {
                                               shape: BoxShape.circle,
                                               color: Color(0xFFFFFDF5),
                                             ),
-                                            child: Image.asset(recipe.dishImagePath, fit: BoxFit.contain),
+                                            child: avatarImage(recipe.dishImagePath, fit: BoxFit.contain),
                                           ),
                                           const SizedBox(height: 10),
                                           // 料理名稱

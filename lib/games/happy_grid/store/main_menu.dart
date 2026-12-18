@@ -1,5 +1,6 @@
 // 【負責人：張芷瑜（12/7 起接手快樂格，原本朱俞璇）】
 import 'package:flame/extensions.dart';
+import 'package:mystore/core/avatar_images.dart';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
 import 'dart:async';
@@ -122,7 +123,7 @@ class _MainMenuState extends State<MainMenu> {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("lib/assets/images/background_0.jpg"),
+                                image: artImageProvider("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),
@@ -138,7 +139,7 @@ class _MainMenuState extends State<MainMenu> {
                   child: Container(
                     width: 220,
                     height: 263.75,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/grandma_$grandmaExpression.png', 
                       fit: BoxFit.contain,
                     ),
@@ -150,7 +151,7 @@ class _MainMenuState extends State<MainMenu> {
                   child: Container(
                     width: 195,
                     height: 233.75,
-                    child: Image.asset(
+                    child: avatarImage(
                       'lib/assets/images/boy_$boyExpression.png', 
                       fit: BoxFit.contain,
                     ),

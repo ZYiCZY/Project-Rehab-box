@@ -19,15 +19,15 @@ import 'package:mystore/home/family_page.dart';
 const faceOptions = [
   ('lib/assets/images/avatar_2.jpg', '阿姨'),
   ('lib/assets/images/avatar_1.jpg', '叔叔'),
-  ('lib/assets/images/avatar_4.jpg', '阿姨'),
-  ('lib/assets/images/avatar_3.jpg', '叔叔'),
+  ('lib/assets/images/avatar_4.jpg', '姐姐'),
+  ('lib/assets/images/avatar_3.jpg', '哥哥'),
   ('lib/assets/images/avatar_6.jpg', '阿姨'),
   ('lib/assets/images/avatar_5.jpg', '叔叔'),
-  ('lib/assets/images/avatar_8.jpg', '阿姨'),
-  ('lib/assets/images/avatar_7.jpg', '叔叔'),
+  ('lib/assets/images/avatar_8.jpg', '姐姐'),
+  ('lib/assets/images/avatar_7.jpg', '哥哥'),
 ];
 const faces = ['lib/assets/images/avatar_2.jpg', 'lib/assets/images/avatar_1.jpg'];
-const _genericNames = ['阿姨', '叔叔', '阿嬤', '阿公'];
+const _genericNames = ['姐姐', '哥哥', '阿姨', '叔叔', '阿嬤', '阿公'];
 
 class LoginPage extends StatefulWidget {
   final MyStoreGame game;
@@ -180,8 +180,8 @@ class _LoginPageState extends State<LoginPage> {
             // 點一下只是「選」（填進下面的框框），按「下一步」才會往下，比較不會點錯
             for (final n in _genericNames)
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: BigBtn(g, ctrl.text == n ? '✓ $n' : n, primary: ctrl.text == n, width: 140, onTap: () => setState(() => ctrl.text = n)),
+                padding: const EdgeInsets.symmetric(horizontal: 5),
+                child: BigBtn(g, ctrl.text == n ? '✓ $n' : n, primary: ctrl.text == n, width: 122, onTap: () => setState(() => ctrl.text = n)),
               ),
           ]),
           const SizedBox(height: 14),

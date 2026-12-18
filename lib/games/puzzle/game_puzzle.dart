@@ -7,6 +7,7 @@
 // 2. 懷舊問答從「考試」變「聊天」：選項保留（不想說話時好按），多一個「我想說給家人聽」，
 //    錄下長者自己說的話，存在這支手機，家人頁可以聽（B05–B07 懷舊在於聊回憶；N16–N18 社交動機）。
 import 'dart:async';
+import 'package:mystore/core/avatar_images.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:math';
@@ -36,7 +37,7 @@ class _Photo {
 // 新增：照片顯示（內建圖或匯入的照片都用這個）
 Widget _img(_Photo p, {double? width, double? height}) => p.bytes != null
     ? Image.memory(p.bytes!, width: width, height: height, fit: BoxFit.cover)
-    : Image.asset(p.src, width: width, height: height, fit: BoxFit.cover);
+    : avatarImage(p.src, width: width, height: height, fit: BoxFit.cover);
 
 _Photo _userPhoto(Uint8List b, int i) => _Photo('', '這張照片', '這張照片是在哪裡拍的？', ['家裡', '出去玩', '工作的地方', '想不起來也沒關係'],
     '照片裡有誰？', ['家人', '朋友', '我自己', '其他人'], '看著這張照片，好像又回到了那一天……', b);

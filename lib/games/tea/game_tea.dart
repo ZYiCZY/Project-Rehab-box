@@ -1,6 +1,7 @@
 // 【負責人：洪偉晟】
 // 新增：泡茶——幫客人倒茶（老師 10/1：手機加茶壺把手，用陀螺儀模擬倒水、測手抖）
 import 'dart:async';
+import 'package:mystore/core/avatar_images.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:mystore/main_game.dart';
@@ -23,7 +24,7 @@ class _GameTeaState extends State<GameTea> {
   List<List<Object>> get cups => [
         [HubStore.companionLabel, '半杯就好', .5, HubStore.companionAsset(0)],
         ['鄰居叔叔', '八分滿', .8, 'lib/assets/images/neighbor_0.png'],
-        [HubStore.profileName ?? '阿嬤', '多一點點', .65, HubStore.profileFace ?? 'lib/assets/images/grandma_0.png'],
+        [HubStore.profileName ?? '阿姨', '多一點點', .65, HubStore.profileFace ?? 'lib/assets/images/grandma_0.png'],
       ];
   int cup = 0;
   String phase = 'intro'; // intro / connecting / pour / done
@@ -173,7 +174,7 @@ class _GameTeaState extends State<GameTea> {
               width: 220,
               height: 290,
               child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Image.asset(cups[c][3] as String, height: 140),
+                avatarImage(cups[c][3] as String, height: 140),
                 Text(cups[c][0] as String, style: ts(g, 28, w: FontWeight.w900)),
                 // 「要」單獨一行，杯量放大一行，220 寬才不會把「好」」擠到第三行
                 Text('要', style: ts(g, 22, color: C.muted)),
