@@ -66,8 +66,8 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
-    - lib/assets/images/background_0.png
-    - lib/assets/images/background_garden.png
+    - lib/assets/images/background_0.jpg
+    - lib/assets/images/background_garden.jpg
     - lib/assets/images/photo_alley.jpg
     - lib/assets/images/photo_neighbor.jpg
     - lib/assets/images/photo_home.jpg
@@ -162,3 +162,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+  fonts:
+    - family: Noto Sans TC
+      fonts:
+        - asset: assets/fonts/NotoSansTC-400.ttf
+          weight: 400
+        - asset: assets/fonts/NotoSansTC-700.ttf
+          weight: 700

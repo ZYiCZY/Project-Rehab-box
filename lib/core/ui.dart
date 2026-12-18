@@ -22,7 +22,7 @@ class C {
 }
 
 const _sans = 'Noto Sans TC';
-const _serif = 'Noto Serif TC';
+const _serif = 'Noto Sans TC'; // 原 Noto Serif TC 未內嵌，引擎會另外下載且字形不穩；先統一用內嵌繁中字型
 
 TextStyle ts(MyStoreGame g, double size, {FontWeight w = FontWeight.w500, Color color = C.text, bool serif = false}) =>
     TextStyle(fontSize: g.isLargeFont ? size * 1.15 : size, fontWeight: w, color: color, fontFamily: serif ? _serif : _sans, fontFamilyFallback: const ['Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei'], height: 1.35);
@@ -32,7 +32,7 @@ class Scene extends StatelessWidget {
   final Widget child;
   final String? bg;
   final double veil;
-  const Scene({super.key, required this.child, this.bg = 'lib/assets/images/background_0.png', this.veil = .55});
+  const Scene({super.key, required this.child, this.bg = 'lib/assets/images/background_0.jpg', this.veil = .55});
   @override
   Widget build(BuildContext context) => SizedBox.expand(
         child: Container(

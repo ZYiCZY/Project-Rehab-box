@@ -166,7 +166,7 @@ class AiHelper {
                     ]
                   },
                 }))
-            .timeout(const Duration(seconds: 30));
+            .timeout(const Duration(seconds: 8)); // 原 30 秒×2 模型＝最久等 60 秒；改 8 秒，逾時由 Feel 立刻用瀏覽器 zh-TW 語音
         if (r.statusCode != 200) continue;
         final b64 = findAudio(jsonDecode(utf8.decode(r.bodyBytes)));
         if (b64 != null) return base64Decode(b64);
@@ -206,7 +206,7 @@ class AiHelper {
                 ],
                 'generationConfig': {if (json) 'responseMimeType': 'application/json', 'temperature': 0.6}
               }))
-          .timeout(const Duration(seconds: 25));
+          .timeout(const Duration(seconds: 12));
       if (r.statusCode != 200) return null;
       return jsonDecode(utf8.decode(r.bodyBytes))['candidates'][0]['content']['parts'][0]['text'] as String;
     } catch (_) {

@@ -154,7 +154,7 @@ class _GameBalloonState extends State<GameBalloon> {
   Widget build(BuildContext context) {
     final g = widget.game;
     return Scene(
-      bg: 'lib/assets/images/background_garden.png',
+      bg: 'lib/assets/images/background_garden.jpg',
       veil: .15,
       child: Stack(children: [
         Positioned.fill(child: CustomPaint(painter: _SkyPainter(h, stars, t, flow))),

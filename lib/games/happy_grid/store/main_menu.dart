@@ -122,7 +122,7 @@ class _MainMenuState extends State<MainMenu> {
                             height: 625,
                             decoration: BoxDecoration(
                               image: DecorationImage(
-                                image: AssetImage("lib/assets/images/background_0.png"),
+                                image: AssetImage("lib/assets/images/background_0.jpg"),
                                 fit: BoxFit.cover,
                               ),
                             ),

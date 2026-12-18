@@ -2,7 +2,7 @@
 // 新增：音效與語音（依設定「聲音」「幫我唸出題目」與「陪練角色：孫子／孫女」決定播放男聲或女聲）
 // 內建所有固定台詞皆由台灣國語真人級神經語音包（edge-tts 預生成，離線秒播）播放。
 // 12/15 改：AI 寫的句子（回憶短片旁白、拼圖 AI 故事、AI 開場白）改用 Gemini 語音模型唸成真人聲（AiHelper.speech），
-// 在 AI 寫好時就先在背景生成；而且「不再退回瀏覽器的機械音」：找不到真人聲音的句子就只顯示字幕、不唸。
+// 在 AI 寫好時就先在背景生成；等超過 2.5 秒就先用瀏覽器 zh-TW 語音唸，不要讓長者乾等（2026-12-18 改）。
 import 'dart:async';
 import 'package:audioplayers/audioplayers.dart';
 import 'package:mystore/main_game.dart';
@@ -209,9 +209,14 @@ class Feel {
     try {
       await _voicePlayer?.stop();
     } catch (_) {}
-    // 還沒生成好就等一下（最多 12 秒）；沒有金鑰或失敗就不唸，只看字幕（絕不退回機械音）
-    final wav = await prefetch(text, ai: true).timeout(const Duration(seconds: 4), onTimeout: () => null);
-    if (wav == null || seq != _playSeq) return;
+    // AI 語音最多等 2.5 秒；等不到就立刻用瀏覽器 zh-TW 語音唸（不再靜默等），
+    // 背景生成好的版本會進快取，下次同一句直接播真人聲。
+    final wav = await prefetch(text, ai: true).timeout(const Duration(milliseconds: 2500), onTimeout: () => null);
+    if (seq != _playSeq) return;
+    if (wav == null) {
+      DeviceInput.speak(text, female: HubStore.isGirlCompanion);
+      return;
+    }
     try {
       _voicePlayer ??= AudioPlayer()..audioCache = AudioCache(prefix: '');
       final src = kIsWeb ? UrlSource('data:audio/wav;base64,${base64Encode(wav)}') : BytesSource(Uint8List.fromList(wav), mimeType: 'audio/wav');

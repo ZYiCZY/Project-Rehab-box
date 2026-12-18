@@ -162,7 +162,7 @@ class _GameMoleState extends State<GameMole> {
     if (!active || clock.paused || (phase != 'intro' && phase != 'feedback')) return;
     setState(() {
       round++;
-      current = model.choose(round == 4);
+      current = round == 1 ? MoleConfig.levels.first : model.choose(round == 4); // 第一回固定最慢最少，先學會再加速
       roundLevel = current.positions - 1;
       phase = 'ready';
       say = '先練反應：地鼠冒出來就點牠。';
@@ -290,7 +290,7 @@ class _GameMoleState extends State<GameMole> {
     });
     setState(() {
       phase = 'feedback';
-      say = '這回記住 $correct／${cfg.positions} 個位置。';
+      say = '反應點中 ${currentReactionMs.whereType<int>().length}／$reactionTrials 隻；記住位置 $correct／${cfg.positions} 個。';
     });
     Feel.say(widget.game, say);
   }
@@ -343,7 +343,7 @@ class _GameMoleState extends State<GameMole> {
           child: Stack(alignment: Alignment.bottomCenter, children: [
             Positioned(bottom: 14, child: Container(width: 118, height: 36,
               decoration: BoxDecoration(color: const Color(0xFF6B4A2F), borderRadius: BorderRadius.circular(60)))),
-            if (visible) Positioned(bottom: 20, child: Mole(target[i] ?? 0, size: 88)),
+            if (visible) Positioned(bottom: 20, child: Mole(target[i] ?? 0, size: 102)),
             if (picked) Positioned(top: 6, right: 8, child: Icon(
               feedback && !correct ? Icons.close : Icons.check_circle,
               size: 34, color: feedback && correct ? C.good : C.accent)),
@@ -381,7 +381,7 @@ class _GameMoleState extends State<GameMole> {
           Text(label, textAlign: TextAlign.center, style: ts(g, 34, w: FontWeight.w900)),
           const SizedBox(height: 14),
           if (phase.startsWith('demo')) Text(phase == 'demoTap' ? '點中間那一隻' : phase == 'demoWatch' ? '記住這兩個洞' : '點剛才的兩個洞', style: ts(g, 25))
-          else if (phase == 'intro') Text('先點，再記位置', style: ts(g, 25))
+          else if (phase == 'intro') Text('① 地鼠出現就點牠\n② 記住地鼠的洞\n③ 躲起來後點那些洞', textAlign: TextAlign.center, style: ts(g, 24))
           else if (phase == 'ready' || phase == 'reaction') Text('看到就點', style: ts(g, 25))
           else ...[
           Text('位置 第 ${round == 0 ? initialLevel : roundLevel} 級', style: ts(g, 26, w: FontWeight.w700)),
@@ -391,9 +391,9 @@ class _GameMoleState extends State<GameMole> {
         ]))),
         const SizedBox(height: 16),
         if (phase == 'intro') ...[
-          BigBtn(g, '先試玩', primary: true, width: 330, height: 70, onTap: () => setState(() { phase = 'demoTap'; say = '點中間的地鼠，不計分。'; })),
+          BigBtn(g, '先試玩（不計分）', primary: true, width: 330, height: 78, onTap: () => setState(() { phase = 'demoTap'; say = '點中間的地鼠，不計分。'; })),
           const SizedBox(height: 8),
-          BigBtn(g, '正式開始', width: 330, height: 68, onTap: beginRound),
+          BigBtn(g, '會玩了，正式開始', width: 330, height: 64, onTap: beginRound),
         ] else if (phase == 'demoWatch')
           BigBtn(g, '藏起來', primary: true, width: 330, height: 70, onTap: () => setState(() { phase = 'demoRecall'; say = '點剛才的兩個洞，順序不限。'; }))
         else if (phase == 'feedback')

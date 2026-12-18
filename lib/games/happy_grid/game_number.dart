@@ -497,7 +497,7 @@ class _GameNumberState extends State<GameNumber> {
             width: 1000,
             height: 625,
             child: Stack(children: [
-              Positioned.fill(child: Image.asset('lib/assets/images/background_garden.png', fit: BoxFit.cover)),
+              Positioned.fill(child: Image.asset('lib/assets/images/background_garden.jpg', fit: BoxFit.cover)),
               Positioned.fill(child: Container(color: _card.withValues(alpha: playing ? .7 : .45))),
               TopBar(g, '數字記憶', clock: clock, howToKey: 'number',
                 howTo: const ['先看清楚每個數字的位置。','從 1 開始，照順序點數字。','點錯時會再顯示一次，慢慢看就好。'],

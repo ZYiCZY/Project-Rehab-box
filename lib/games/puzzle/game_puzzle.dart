@@ -44,7 +44,7 @@ _Photo _userPhoto(Uint8List b, int i) => _Photo('', '這張照片', '這張照�
 // 保留瀏覽時間供分析，照片由使用者明確選擇。
 
 final _defaultPhotos = <_Photo>[
-  _Photo('lib/assets/images/background_0.png', '巷口柑仔店', '這是哪裡呢？', ['柑仔店', '菜市場', '廟口'], '小時候在柑仔店最常買什麼？', ['糖果', '汽水', '餅乾', '想不起來也沒關係'],
+  _Photo('lib/assets/images/background_0.jpg', '巷口柑仔店', '這是哪裡呢？', ['柑仔店', '菜市場', '廟口'], '小時候在柑仔店最常買什麼？', ['糖果', '汽水', '餅乾', '想不起來也沒關係'],
       '放學的鐘聲響了，孩子們一路跑到巷口的柑仔店，玻璃罐裡的糖果亮晶晶的……'),
   _Photo('lib/assets/images/dish_tomato_egg.png', '番茄炒蛋', '這是什麼菜？', ['番茄炒蛋', '蔥花蛋', '炒高麗菜'], '以前家裡誰最會煮這道菜？', ['媽媽', '阿嬤', '我自己', '其他人'],
       '鍋子一熱，雞蛋滑進去「滋」的一聲，番茄的香味飄滿整間廚房……'),
@@ -582,7 +582,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
             const SizedBox(height: 14),
             Text('交換 $moves 次', style: ts(g, 24, w: FontWeight.w700)),
             Text('第 $playLevel 級・$n×$n', style: ts(g, 22, w: FontWeight.w700)),
-            Text(sel == null ? '不用拖曳' : '再點原塊取消', style: ts(g, 22, color: C.muted)),
+            Text(sel == null ? '① 點一塊（不用拖曳）' : '② 再點另一塊就交換\n點原塊可取消', textAlign: TextAlign.center, style: ts(g, 22, color: C.accent, w: FontWeight.w700)),
           ]),
         ),
       ]);
