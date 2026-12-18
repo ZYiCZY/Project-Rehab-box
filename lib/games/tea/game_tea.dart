@@ -282,8 +282,9 @@ class _TeaFillPainter extends CustomPainter {
   @override
   void paint(Canvas c, Size s) {
     if (fill <= .01) return;
-    final topY = s.height - fill.clamp(0, 1) * (s.height - 14);
-    final inset = 18 + (1 - fill.clamp(0, 1)) * 22;
+    final f = fill.clamp(0.0, 1.0).toDouble();
+    final topY = s.height - f * (s.height - 14);
+    final inset = 18 + (1 - f) * 22;
     final path = Path()
       ..moveTo(inset, topY)
       ..lineTo(s.width - inset, topY)
