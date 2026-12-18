@@ -1,7 +1,7 @@
 name: Flutter companion check
 on:
   push:
-    branches: [demo/companion-activity]
+    branches: [demo/companion-activity, main]
 permissions:
   contents: read
 jobs:
@@ -17,4 +17,4 @@ jobs:
           channel: stable
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build web --release
+      - run: flutter build web --release --base-href /Project-Rehab-box/
