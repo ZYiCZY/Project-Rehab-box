@@ -258,7 +258,7 @@ class _GameBreathState extends State<GameBreath> {
             : '準備好了嗎？';
     return Scene(
       child: Stack(children: [
-        TopBar(g, '三球呼吸', clock: clock, onPause: () { holding = false; holdFlow = 0; }, howToKey: 'breath', howTo: const ['噘起嘴，對著手機下方的麥克風。', '慢慢、長長地吐氣，球就會升起來。', '照畫面的提示吸氣、吐氣，一關一關練。'], sub: '第 ${lv + 1}／4 關・第 ${min(reps + 1, 5)}／5 次', onHome: () {
+        TopBar(g, '吐氣練習', clock: clock, onPause: () { holding = false; holdFlow = 0; }, howToKey: 'breath', howTo: const ['噘起嘴，對著手機下方的麥克風。', '慢慢、長長地吐氣，球就會升起來。', '照畫面的提示吸氣、吐氣，一關一關練。'], sub: '第 ${lv + 1}／4 關・第 ${min(reps + 1, 5)}／5 次', onHome: () {
           HubStore.queue = [];
           goHub(g);
         }),
@@ -298,7 +298,7 @@ class _GameBreathState extends State<GameBreath> {
                           ),
                       ]),
                     ),
-                    Text('練肺活量・慢慢吐氣讓球升起來，走路爬樓梯比較不喘',
+                    Text('練吐氣・慢慢、長長地吐氣讓球升起來',
                         maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 18, w: FontWeight.w700, color: C.good)),
                   ]),
                 ),

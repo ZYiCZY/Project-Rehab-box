@@ -308,7 +308,7 @@ class _MainMenuState extends State<MainMenu> {
                               border: Border.all(color: const Color(0xFF3F7A4A), width: 1.5),
                             ),
                             child: Text(
-                              '練記憶・買菜不忘東忘西',
+                              '練記憶・記住要買的東西',
                               style: TextStyle(
                                 color: const Color(0xFF3F7A4A),
                                 fontSize: widget.game.isLargeFont ? 22 : 19,

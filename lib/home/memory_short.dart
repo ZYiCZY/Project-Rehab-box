@@ -241,7 +241,7 @@ class MemoryStore {
     if (owner == HubStore.profileId) prefetchTodaySpeech();
   }
 
-  static const names = {'store': '巷口柑仔店', 'number': '數字記憶', 'mole': '記憶打地鼠', 'tea': '泡茶', 'puzzle': '懷舊拼圖', 'breath': '三球呼吸', 'balloon': '吹氣熱氣球'};
+  static const names = {'store': '巷口柑仔店', 'number': '數字記憶', 'mole': '記憶打地鼠', 'tea': '泡茶', 'puzzle': '懷舊拼圖', 'breath': '吐氣練習', 'balloon': '吹氣熱氣球'};
 
   static List<Map<String, dynamic>> todayPlays() {
     final now = DateTime.now();

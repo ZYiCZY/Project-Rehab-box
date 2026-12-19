@@ -22,7 +22,7 @@ const _games = [
   ['mole', '記憶打地鼠'],
   ['tea', '泡茶'],
   ['puzzle', '懷舊拼圖'],
-  ['breath', '三球呼吸'],
+  ['breath', '吐氣練習'],
   ['balloon', '吹氣熱氣球'],
 ];
 

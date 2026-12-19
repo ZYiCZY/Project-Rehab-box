@@ -22,15 +22,15 @@ void openGame(MyStoreGame g, String id) {
   g.overlays.add(id);
 }
 
-const gameTitles = {'FindGameEat': '柑仔店找食材', 'GameNumber': '數字記憶', 'GameMole': '記憶打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '三球呼吸', 'GameBalloon': '吹氣熱氣球'};
+const gameTitles = {'FindGameEat': '柑仔店找食材', 'GameNumber': '數字記憶', 'GameMole': '記憶打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '吐氣練習', 'GameBalloon': '吹氣熱氣球'};
 const gameBenefits = {
-  'FindGameEat': '練記憶・買菜不忘東忘西',
-  'GameNumber': '練專注・記電話密碼更輕鬆',
-  'GameMole': '練反應・開車過馬路更靈敏',
-  'GameTea': '練手穩・端湯倒茶不手抖',
-  'GamePuzzle': '練認知・看老照片聊從前',
-  'GameBreath': '練肺活量・走路爬樓梯不喘',
-  'GameBalloon': '練吐氣・維持呼吸順暢有力',
+  'FindGameEat': '練記憶・記住要買的東西',
+  'GameNumber': '練專注・像記電話號碼',
+  'GameMole': '練反應・看到就點，越點越快',
+  'GameTea': '練手穩・慢慢倒、穩穩端',
+  'GamePuzzle': '練觀察・拼回老照片',
+  'GameBreath': '練吐氣・慢慢吐讓球升起來',
+  'GameBalloon': '練吐氣・吹氣讓熱氣球升空',
 };
 
 class HubMenu extends StatefulWidget {
@@ -279,7 +279,7 @@ class _HubMenuState extends State<HubMenu> {
     final recBenefit = gameBenefits[recId] ?? '';
 
     if (msg.contains('累') || msg.contains('眼') || msg.contains('花')) {
-      return '辛苦了！我已經先幫您把「字體放大」和「語音朗讀」都打開了。今天不用盯著螢幕，建議花 2 分鐘做「三球呼吸」，閉眼聽語音慢慢吐氣放鬆一下就好！';
+      return '辛苦了！我已經先幫您把「字體放大」和「語音朗讀」都打開了。今天不用盯著螢幕，建議花 2 分鐘做「吐氣練習」，閉眼聽語音慢慢吐氣放鬆一下就好！';
     }
     if (msg.contains('進度') || msg.contains('紀錄') || msg.contains('這週')) {
       return wk == 0
@@ -287,16 +287,16 @@ class _HubMenuState extends State<HubMenu> {
           : '$name這週已經練習了 $wk 天，很棒喔！根據紀錄，今天接續練「$recTitle」（$recBenefit），最能均衡保養大腦和身體。';
     }
     if (msg.contains('好處') || msg.contains('幹嘛') || msg.contains('效益') || msg.contains('為什麼')) {
-      return '這套練習每天只要 5 分鐘，分成三大保養：動腦（翻牌、打地鼠）幫助買菜不忘東忘西、開車反應更快；泡茶練手穩不手抖；三球呼吸維持肺活量、爬樓梯比較不喘！';
+      return '這套練習每天只要 5 分鐘，分三類：動腦（翻牌、打地鼠）練記憶和反應；泡茶練手穩；吐氣練習練慢慢吐氣的節奏。每次玩完都會記下成績，讓您看到自己和上次比的變化！';
     }
     if (msg.contains('手') || msg.contains('抖') || msg.contains('茶')) {
-      return '想練手穩的話，最適合玩「泡茶」！拿著手機慢慢傾斜倒茶，能訓練手腕穩定度，平常端湯倒茶更安心。';
+      return '想練手穩的話，最適合玩「泡茶」！拿著手機慢慢傾斜倒茶，練手腕穩定，玩完會記下這次手穩不穩。';
     }
     if (msg.contains('記') || msg.contains('忘') || msg.contains('菜')) {
       return '偶爾忘東忘西很正常！推薦玩「巷口柑仔店」翻牌找食材，每天練 3 分鐘能活化短期記憶，買菜記事更順手。';
     }
     if (msg.contains('反應') || msg.contains('地鼠') || msg.contains('開車')) {
-      return '推薦玩「記憶打地鼠」！同時訓練反應速度和位置記憶，持續練反應有助維持大腦靈活，過馬路、開車都更安心。';
+      return '推薦玩「記憶打地鼠」！同時練反應速度和位置記憶，玩完會告訴您這次比上次快了多少。';
     }
     return '根據$name最近的紀錄，今天最適合先玩 3 分鐘「$recTitle」（$recBenefit），輕鬆維持手感又不會太累！要現在開始嗎？';
   }
@@ -783,7 +783,7 @@ class _BreathChooser extends StatelessWidget {
               openGame(g, 'GameBalloon');
             }),
             const SizedBox(height: 18),
-            BigBtn(g, '三球呼吸', width: 440, onTap: () {
+            BigBtn(g, '吐氣練習', width: 440, onTap: () {
               Navigator.pop(context);
               HubStore.queue = [];
               openGame(g, 'GameBreath');
@@ -1213,7 +1213,7 @@ class GamePicker extends StatelessWidget {
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
               card(context, '泡茶', gameBenefits['GameTea']!, avatarImage('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
               const SizedBox(width: 22),
-              card(context, '三球呼吸', gameBenefits['GameBreath']!, avatarImage('lib/assets/images/icon_breath.png', width: 150, height: 110), () => start('GameBreath'), width: 280),
+              card(context, '吐氣練習', gameBenefits['GameBreath']!, avatarImage('lib/assets/images/icon_breath.png', width: 150, height: 110), () => start('GameBreath'), width: 280),
               const SizedBox(width: 22),
               card(context, '吹氣熱氣球', gameBenefits['GameBalloon']!, avatarImage('lib/assets/images/icon_balloon.png', width: 150, height: 110), () => start('GameBalloon'), width: 280),
             ]),
