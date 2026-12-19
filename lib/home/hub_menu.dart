@@ -23,6 +23,15 @@ void openGame(MyStoreGame g, String id) {
 }
 
 const gameTitles = {'FindGameEat': '柑仔店找食材', 'GameNumber': '數字記憶', 'GameMole': '記憶打地鼠', 'GameTea': '泡茶', 'GamePuzzle': '懷舊拼圖', 'GameBreath': '三球呼吸', 'GameBalloon': '吹氣熱氣球'};
+const gameBenefits = {
+  'FindGameEat': '練記憶・買菜不忘東忘西',
+  'GameNumber': '練專注・記電話密碼更輕鬆',
+  'GameMole': '練反應・開車過馬路更靈敏',
+  'GameTea': '練手穩・端湯倒茶不手抖',
+  'GamePuzzle': '練認知・看老照片聊從前',
+  'GameBreath': '練肺活量・走路爬樓梯不喘',
+  'GameBalloon': '練吐氣・維持呼吸順暢有力',
+};
 
 class HubMenu extends StatefulWidget {
   final MyStoreGame game;
@@ -221,7 +230,7 @@ class _HubMenuState extends State<HubMenu> {
         Positioned(
           left: 24,
           top: 12,
-          width: 560,
+          width: 516,
           child: Panel(
             padding: const EdgeInsets.fromLTRB(12, 6, 18, 6),
             child: Row(children: [
@@ -245,11 +254,17 @@ class _HubMenuState extends State<HubMenu> {
           right: 24,
           top: 18,
           child: Row(children: [
-            KeyedSubtree(key: _kHelp, child: BigBtn(g, '怎麼用？', width: 120, height: 62, size: 22, onTap: showTutorial)),
-            const SizedBox(width: 10),
-            KeyedSubtree(key: _kRecords, child: BigBtn(g, '我的紀錄', width: 140, height: 62, size: 22, onTap: () { Feel.quiet(); openGame(g, 'MyRecords'); })),
-            const SizedBox(width: 10),
-            BigBtn(g, '家人', quiet: true, width: 100, height: 62, size: 24, onTap: () { Feel.quiet(); openGame(g, 'FamilyPage'); }),
+            BigBtn(g, g.isLargeFont ? '字大中' : '字大', quiet: !g.isLargeFont, width: 96, height: 62, size: 20, onTap: () {
+              setState(() => g.isLargeFont = !g.isLargeFont);
+              g.saveProgress();
+              Feel.say(g, g.isLargeFont ? '字體已放大' : '字體已恢復標準大小');
+            }),
+            const SizedBox(width: 8),
+            KeyedSubtree(key: _kHelp, child: BigBtn(g, '怎麼用？', width: 112, height: 62, size: 21, onTap: showTutorial)),
+            const SizedBox(width: 8),
+            KeyedSubtree(key: _kRecords, child: BigBtn(g, '紀錄', width: 96, height: 62, size: 21, onTap: () { Feel.quiet(); openGame(g, 'MyRecords'); })),
+            const SizedBox(width: 8),
+            BigBtn(g, '家人', quiet: true, width: 88, height: 62, size: 22, onTap: () { Feel.quiet(); openGame(g, 'FamilyPage'); }),
           ]),
         ),
           Positioned(
@@ -257,9 +272,15 @@ class _HubMenuState extends State<HubMenu> {
             child: Panel(
               padding: const EdgeInsets.all(22),
               child: Column(children: [
-                Text(gameTitles[activity.id]!, style: ts(g, 36, w: FontWeight.w900, serif: true)),
-                const SizedBox(height: 12),
-                SizedBox(height: 158, child: Row(children: [
+                Text(gameTitles[activity.id]!, style: ts(g, 34, w: FontWeight.w900, serif: true)),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  decoration: BoxDecoration(color: C.goodBg, borderRadius: BorderRadius.circular(20), border: Border.all(color: C.good, width: 1.5)),
+                  child: Text(gameBenefits[activity.id] ?? '', style: ts(g, 20, w: FontWeight.w800, color: C.good)),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(height: 132, child: Row(children: [
                   SizedBox(width: 142, child: Companion(key: ValueKey(activity.id), height: 142)),
                   const SizedBox(width: 14),
                   Expanded(child: Text(activity.reason, style: ts(g, 31, w: FontWeight.w800))),
@@ -867,7 +888,7 @@ class GamePicker extends StatelessWidget {
           SizedBox(height: 100, child: FittedBox(child: icon)),
           const SizedBox(height: 8),
           FittedBox(fit: BoxFit.scaleDown, child: Text(title, style: ts(g, 28, w: FontWeight.w900, serif: true))),
-          Text(sub, style: ts(g, 18, color: C.muted)),
+          FittedBox(fit: BoxFit.scaleDown, child: Text(sub, maxLines: 1, style: ts(g, 18, w: FontWeight.w700, color: C.accent))),
         ]),
       ),
     );
@@ -893,25 +914,25 @@ class GamePicker extends StatelessWidget {
           child: Column(children: [
             // 上排四個動腦、下排動手和呼吸
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '巷口柑仔店', '找食材＋備料挑戰', avatarImage('lib/assets/images/food_tomato.png'), () {
+              card(context, '巷口柑仔店', gameBenefits['FindGameEat']!, avatarImage('lib/assets/images/food_tomato.png'), () {
                 HubStore.queue = [];
                 g.overlays.clear();
                 g.overlays.add('MainMenu');
               }),
               const SizedBox(width: 18),
-              card(context, '數字記憶', '依序點數字', avatarImage('lib/assets/images/icon_number.png', width: 150, height: 110), () => start('GameNumber')),
+              card(context, '數字記憶', gameBenefits['GameNumber']!, avatarImage('lib/assets/images/icon_number.png', width: 150, height: 110), () => start('GameNumber')),
               const SizedBox(width: 18),
-              card(context, '記憶打地鼠', '先點地鼠，再記位置', const _MoleIcon(), () => start('GameMole')),
+              card(context, '記憶打地鼠', gameBenefits['GameMole']!, const _MoleIcon(), () => start('GameMole')),
               const SizedBox(width: 18),
-              card(context, '懷舊拼圖', '點兩塊交換位置', ClipRRect(borderRadius: BorderRadius.circular(12), child: avatarImage('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle')),
+              card(context, '懷舊拼圖', gameBenefits['GamePuzzle']!, ClipRRect(borderRadius: BorderRadius.circular(12), child: avatarImage('lib/assets/images/photo_home.jpg', width: 150, height: 100, fit: BoxFit.cover)), () => start('GamePuzzle')),
             ]),
             const SizedBox(height: 22),
             Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-              card(context, '泡茶', '手部穩定', avatarImage('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
+              card(context, '泡茶', gameBenefits['GameTea']!, avatarImage('lib/assets/images/icon_table.png'), () => start('GameTea'), width: 280),
               const SizedBox(width: 22),
-              card(context, '三球呼吸', '慢慢吐氣', avatarImage('lib/assets/images/icon_breath.png', width: 150, height: 110), () => start('GameBreath'), width: 280),
+              card(context, '三球呼吸', gameBenefits['GameBreath']!, avatarImage('lib/assets/images/icon_breath.png', width: 150, height: 110), () => start('GameBreath'), width: 280),
               const SizedBox(width: 22),
-              card(context, '吹氣熱氣球', '吹氣收星星', avatarImage('lib/assets/images/icon_balloon.png', width: 150, height: 110), () => start('GameBalloon'), width: 280),
+              card(context, '吹氣熱氣球', gameBenefits['GameBalloon']!, avatarImage('lib/assets/images/icon_balloon.png', width: 150, height: 110), () => start('GameBalloon'), width: 280),
             ]),
           ]),
         ),
@@ -945,4 +966,3 @@ class _MoleIcon extends StatelessWidget {
 
 
 /// 熱氣球的圖標：畫的熱氣球（原本是 emoji，每台手機長得不一樣）
-
