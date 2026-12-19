@@ -17,7 +17,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class AiHelper {
   static const teamMode = bool.fromEnvironment('TEAM_DEMO');
   // Google 免費版有提供、可以看圖的模型；第一個不能用就換下一個
-  static const models = ['gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-flash-latest'];
+  static const models = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-flash-latest'];
   static String key = '';
 
   static Future<void> load() async {
@@ -80,6 +80,30 @@ class AiHelper {
         final m = jsonDecode(txt) as Map<String, dynamic>;
         if (m['line'] is String && m['ask'] is String) return {'line': m['line'], 'ask': m['ask']};
       } catch (_) {}
+    }
+    return null;
+  }
+
+
+  /// 現場 Demo 用：暫時設定這次工作階段的 Gemini API Key（不寫入公開版程式碼）
+  static void setSessionKey(String k) {
+    key = k.trim();
+  }
+
+  /// AI 陪練即時對話：依據使用者提問與近期練習紀錄，給予簡短、具體、溫暖的回覆；失敗回傳 null
+  static Future<String?> coachReply(String userMessage, String facts) async {
+    if (key.isEmpty || userMessage.trim().isEmpty) return null;
+    final prompt = '你是「巷口健仔店」的 AI 陪練教練，服務對象是 50–65 歲台灣中高齡成人。'
+        '語氣像親切、有活力的同儕教練（不哄小孩、不說教、不做醫療診斷）。'
+        '請用繁體中文、口語、80 字以內回答使用者的問題，並自然結合系統裡的三大居家練習：'
+        '動腦（柑仔店找食材、記憶打地鼠）、手穩（模擬泡茶）、呼吸（三球呼吸）。\n\n'
+        '【使用者近期紀錄】\n$facts\n\n'
+        '【使用者剛剛問】\n${userMessage.trim()}';
+    for (final model in models) {
+      final r = await _call(model, [
+        {'text': prompt}
+      ], json: false);
+      if (r != null && r.trim().isNotEmpty) return r.trim();
     }
     return null;
   }

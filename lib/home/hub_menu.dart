@@ -89,6 +89,13 @@ class _HubMenuState extends State<HubMenu> {
   // ===== 互動式教學：孫子一步一步指給長者看；看完後按「怎麼用？」可以再看 =====
   // 只教四件最重要的事（越短越願意看完）；亮起來的框跟著真的按鈕走，首頁改版也不會跑掉
   int? tut; // 目前第幾步；null＝沒有在教學
+  bool showCoach = false;
+  bool coachLoading = false;
+  String coachReply = '';
+  String? coachSuggestedId;
+  final TextEditingController _coachCtrl = TextEditingController();
+  final TextEditingController _keyCtrl = TextEditingController();
+  bool showKeyBox = false;
   final _stackKey = GlobalKey();
   final _kStart = GlobalKey();
   final _kPick = GlobalKey();
@@ -179,6 +186,119 @@ class _HubMenuState extends State<HubMenu> {
         ]),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _coachCtrl.dispose();
+    _keyCtrl.dispose();
+    super.dispose();
+  }
+
+  String _coachFacts() {
+    final name = HubStore.profileName ?? '朋友';
+    final wk = HubStore.weekCount();
+    final parts = <String>['稱呼：$name', '本週已練習天數：$wk 天'];
+    for (final e in Recommend.gameKey.entries) {
+      final days = HubStore.daysSince(e.value);
+      final t = HubStore.trend(e.value);
+      final title = gameTitles[e.key] ?? e.key;
+      final dStr = days == null ? '還沒玩過' : (days == 0 ? '今天玩過' : '$days 天前玩過');
+      final tStr = t < 0 ? '（近期略降，建議複習）' : (t > 0 ? '（持續進步中）' : '');
+      parts.add('$title：$dStr$tStr');
+    }
+    return parts.join('\n');
+  }
+
+  void _openCoach() {
+    final rec = plan.isNotEmpty ? plan.first.id : 'GameTea';
+    final name = HubStore.profileName ?? '您';
+    final title = gameTitles[rec] ?? '泡茶';
+    final benefit = gameBenefits[rec] ?? '';
+    final intro = '$name您好！我是您的 AI 陪練。看過您最近的紀錄，今天推薦先玩 3 分鐘「$title」（$benefit），點下面按鈕就可以問我任何問題！';
+    setState(() {
+      showCoach = true;
+      showKeyBox = false;
+      coachSuggestedId = rec;
+      coachReply = intro;
+    });
+    Feel.say(widget.game, intro);
+  }
+
+  Future<void> _askCoach(String q) async {
+    final msg = q.trim();
+    if (msg.isEmpty || coachLoading) return;
+    _coachCtrl.clear();
+    setState(() {
+      coachLoading = true;
+      coachReply = 'AI 陪練正在為您分析紀錄…';
+    });
+
+    final g = widget.game;
+    String? suggested;
+    String? reply;
+
+    if (msg.contains('累') || msg.contains('眼') || msg.contains('花')) {
+      if (!g.isLargeFont || !g.isReadAloudOn) {
+        g.isLargeFont = true;
+        g.isReadAloudOn = true;
+        g.saveProgress();
+      }
+      suggested = 'GameBreath';
+    } else if (msg.contains('手') || msg.contains('抖') || msg.contains('茶')) {
+      suggested = 'GameTea';
+    } else if (msg.contains('反應') || msg.contains('地鼠') || msg.contains('開車')) {
+      suggested = 'GameMole';
+    } else if (msg.contains('記') || msg.contains('忘') || msg.contains('菜')) {
+      suggested = 'FindGameEat';
+    } else if (msg.contains('喘') || msg.contains('呼吸') || msg.contains('肺')) {
+      suggested = 'GameBreath';
+    } else if (plan.isNotEmpty) {
+      suggested = plan.first.id;
+    }
+
+    if (AiHelper.key.isNotEmpty) {
+      reply = await AiHelper.coachReply(msg, _coachFacts());
+    }
+    reply ??= _localCoachReply(msg, suggested);
+
+    if (!mounted) return;
+    setState(() {
+      coachLoading = false;
+      coachReply = reply!;
+      coachSuggestedId = suggested;
+    });
+    Feel.say(g, reply);
+  }
+
+  String _localCoachReply(String msg, String? suggested) {
+    final name = HubStore.profileName ?? '您';
+    final wk = HubStore.weekCount();
+    final recId = suggested ?? (plan.isNotEmpty ? plan.first.id : 'GameTea');
+    final recTitle = gameTitles[recId] ?? '泡茶';
+    final recBenefit = gameBenefits[recId] ?? '';
+
+    if (msg.contains('累') || msg.contains('眼') || msg.contains('花')) {
+      return '辛苦了！我已經先幫您把「字體放大」和「語音朗讀」都打開了。今天不用盯著螢幕，建議花 2 分鐘做「三球呼吸」，閉眼聽語音慢慢吐氣放鬆一下就好！';
+    }
+    if (msg.contains('進度') || msg.contains('紀錄') || msg.contains('這週')) {
+      return wk == 0
+          ? '$name這週剛起步，只要今天完成 1 關（大約 3 分鐘），就能點亮本週第一顆集點！建議先從「$recTitle」開始。'
+          : '$name這週已經練習了 $wk 天，很棒喔！根據紀錄，今天接續練「$recTitle」（$recBenefit），最能均衡保養大腦和身體。';
+    }
+    if (msg.contains('好處') || msg.contains('幹嘛') || msg.contains('效益') || msg.contains('為什麼')) {
+      return '這套練習每天只要 5 分鐘，分成三大保養：動腦（翻牌、打地鼠）幫助買菜不忘東忘西、開車反應更快；泡茶練手穩不手抖；三球呼吸維持肺活量、爬樓梯比較不喘！';
+    }
+    if (msg.contains('手') || msg.contains('抖') || msg.contains('茶')) {
+      return '想練手穩的話，最適合玩「泡茶」！拿著手機慢慢傾斜倒茶，能訓練手腕穩定度，平常端湯倒茶更安心。';
+    }
+    if (msg.contains('記') || msg.contains('忘') || msg.contains('菜')) {
+      return '偶爾忘東忘西很正常！推薦玩「巷口柑仔店」翻牌找食材，每天練 3 分鐘能活化短期記憶，買菜記事更順手。';
+    }
+    if (msg.contains('反應') || msg.contains('地鼠') || msg.contains('開車')) {
+      return '推薦玩「記憶打地鼠」！同時訓練反應速度和位置記憶，持續練反應有助維持大腦靈活，過馬路、開車都更安心。';
+    }
+    return '根據$name最近的紀錄，今天最適合先玩 3 分鐘「$recTitle」（$recBenefit），輕鬆維持手感又不會太累！要現在開始嗎？';
   }
 
   void _invite() {
@@ -272,7 +392,15 @@ class _HubMenuState extends State<HubMenu> {
             child: Panel(
               padding: const EdgeInsets.all(22),
               child: Column(children: [
-                Text(gameTitles[activity.id]!, style: ts(g, 34, w: FontWeight.w900, serif: true)),
+                Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                    decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(16)),
+                    child: Text('AI 今日陪練', style: ts(g, 18, w: FontWeight.w800, color: Colors.white)),
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: Text(gameTitles[activity.id]!, style: ts(g, 34, w: FontWeight.w900, serif: true)))),
+                ]),
                 const SizedBox(height: 6),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -288,16 +416,15 @@ class _HubMenuState extends State<HubMenu> {
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                   if (!Feel.companionUsesSubtitlesOnly)
-                    BigBtn(g, g.isReadAloudOn ? '再聽一次' : '開啟語音', width: 172, height: 68, size: 26, onTap: () {
+                    BigBtn(g, g.isReadAloudOn ? '再聽一次' : '開語音', width: 144, height: 66, size: 22, onTap: () {
                     if (!g.isReadAloudOn) {
                       setState(() => g.isReadAloudOn = true);
                       g.saveProgress();
                     }
                     _invite();
                   }),
-                  if (activity.id == 'FindGameEat')
-                    BigBtn(g, '試翻牌', width: 148, height: 68, size: 26, onTap: _previewPair),
-                  BigBtn(g, '換個活動', width: 172, height: 68, size: 26, onTap: () {
+                  BigBtn(g, '問 AI 陪練', width: 168, height: 66, size: 22, onTap: _openCoach),
+                  BigBtn(g, '換個活動', width: 144, height: 66, size: 22, onTap: () {
                     setState(() => plan[0] = Recommend.swap(plan, 0));
                     _invite();
                   }),
@@ -397,6 +524,160 @@ class _HubMenuState extends State<HubMenu> {
             ]),
           ),
         ),
+        if (showCoach)
+          Positioned.fill(
+            child: Container(
+              color: Colors.black.withValues(alpha: .58),
+              alignment: Alignment.center,
+              child: Container(
+                width: 920,
+                height: 565,
+                padding: const EdgeInsets.fromLTRB(24, 18, 24, 18),
+                decoration: BoxDecoration(
+                  color: C.card,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: C.border, width: 4),
+                  boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 24, offset: Offset(0, 8))],
+                ),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  Row(children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(18)),
+                      child: Text('AI 陪練小幫手', style: ts(g, 24, w: FontWeight.w900, color: Colors.white)),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      AiHelper.key.isNotEmpty ? 'Gemini 即時連線中' : '智慧陪練模式（離線可用）',
+                      style: ts(g, 18, w: FontWeight.w700, color: C.good),
+                    ),
+                    const Spacer(),
+                    BigBtn(g, 'API 設定', quiet: true, width: 118, height: 48, size: 18, onTap: () {
+                      _keyCtrl.text = AiHelper.key;
+                      setState(() => showKeyBox = !showKeyBox);
+                    }),
+                    const SizedBox(width: 10),
+                    BigBtn(g, '關閉', quiet: true, width: 92, height: 48, size: 20, onTap: () {
+                      Feel.quiet();
+                      setState(() => showCoach = false);
+                    }),
+                  ]),
+                  if (showKeyBox) ...[
+                    const SizedBox(height: 10),
+                    Row(children: [
+                      Expanded(
+                        child: TextField(
+                          controller: _keyCtrl,
+                          obscureText: true,
+                          style: ts(g, 18),
+                          decoration: InputDecoration(
+                            hintText: '貼上 Gemini API Key（現場 Demo 可啟用即時 AI 對話）',
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      BigBtn(g, '啟用', primary: true, width: 96, height: 48, size: 20, onTap: () {
+                        AiHelper.setSessionKey(_keyCtrl.text);
+                        setState(() => showKeyBox = false);
+                      }),
+                    ]),
+                  ],
+                  const SizedBox(height: 14),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8F1E3),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: C.border.withValues(alpha: .4), width: 2),
+                      ),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                        SizedBox(width: 118, child: Companion(height: 118)),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: SingleChildScrollView(
+                                  child: Text(coachReply, style: ts(g, 24, w: FontWeight.w700)),
+                                ),
+                              ),
+                              const SizedBox(height: 10),
+                              Row(children: [
+                                BigBtn(g, '再唸一次', quiet: true, width: 132, height: 50, size: 19, onTap: () => Feel.say(g, coachReply)),
+                                if (coachSuggestedId != null) ...[
+                                  const SizedBox(width: 12),
+                                  BigBtn(
+                                    g,
+                                    '馬上玩：${gameTitles[coachSuggestedId] ?? ''}',
+                                    primary: true,
+                                    width: 260,
+                                    height: 50,
+                                    size: 20,
+                                    onTap: () {
+                                      final id = coachSuggestedId!;
+                                      setState(() => showCoach = false);
+                                      if (id == 'FindGameEat') {
+                                        g.overlays.clear();
+                                        g.overlays.add('MainMenu');
+                                      } else {
+                                        openGame(g, id);
+                                      }
+                                    },
+                                  ),
+                                ],
+                              ]),
+                            ],
+                          ),
+                        ),
+                      ]),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Wrap(spacing: 10, runSpacing: 8, children: [
+                    for (final q in const ['今天練什麼好？', '幫我看這週進度', '我今天有點累、眼睛花', '做這些練習有什麼好處？'])
+                      GestureDetector(
+                        onTap: () => _askCoach(q),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(color: C.accent, width: 2),
+                          ),
+                          child: Text(q, style: ts(g, 19, w: FontWeight.w700, color: C.accent)),
+                        ),
+                      ),
+                  ]),
+                  const SizedBox(height: 12),
+                  Row(children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _coachCtrl,
+                        style: ts(g, 20),
+                        onSubmitted: _askCoach,
+                        decoration: InputDecoration(
+                          hintText: '也可以直接打字問我，例如：手抖要練哪一個？',
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    BigBtn(g, coachLoading ? '思考中' : '送出', primary: true, width: 112, height: 54, size: 22, onTap: () => _askCoach(_coachCtrl.text)),
+                  ]),
+                ]),
+              ),
+            ),
+          ),
         if (tut != null) tutorialLayer(),
       ]),
     );
