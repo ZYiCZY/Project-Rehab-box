@@ -416,15 +416,17 @@ class _HubMenuState extends State<HubMenu> {
                 const SizedBox(height: 14),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                   if (!Feel.companionUsesSubtitlesOnly)
-                    BigBtn(g, g.isReadAloudOn ? '再聽一次' : '開語音', width: 144, height: 66, size: 22, onTap: () {
+                    BigBtn(g, g.isReadAloudOn ? '再聽一次' : '開啟語音', width: activity.id == 'FindGameEat' ? 124 : 144, height: 66, size: 20, onTap: () {
                     if (!g.isReadAloudOn) {
                       setState(() => g.isReadAloudOn = true);
                       g.saveProgress();
                     }
                     _invite();
                   }),
-                  BigBtn(g, '問 AI 陪練', width: 168, height: 66, size: 22, onTap: _openCoach),
-                  BigBtn(g, '換個活動', width: 144, height: 66, size: 22, onTap: () {
+                  if (activity.id == 'FindGameEat')
+                    BigBtn(g, '試翻牌', width: 108, height: 66, size: 20, onTap: _previewPair),
+                  BigBtn(g, activity.id == 'FindGameEat' ? 'AI 陪練' : '問 AI 陪練', width: activity.id == 'FindGameEat' ? 124 : 168, height: 66, size: 20, onTap: _openCoach),
+                  BigBtn(g, '換個活動', width: activity.id == 'FindGameEat' ? 124 : 144, height: 66, size: 20, onTap: () {
                     setState(() => plan[0] = Recommend.swap(plan, 0));
                     _invite();
                   }),
