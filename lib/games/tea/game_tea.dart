@@ -9,6 +9,7 @@ import 'package:mystore/core/device_input.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/feel.dart';
 
 class GameTea extends StatefulWidget {
   final MyStoreGame game;
@@ -42,6 +43,12 @@ class _GameTeaState extends State<GameTea> {
   final rnd = Random();
 
   @override
+  void initState() {
+    super.initState();
+    Feel.say(widget.game, say);
+  }
+
+  @override
   void dispose() {
     clock.dispose();
     loop?.cancel();
@@ -57,7 +64,7 @@ class _GameTeaState extends State<GameTea> {
     final ok = await DeviceInput.startTilt((a) => sensorAngle = a);
     if (!mounted) return;
     useSlider = !ok;
-    say = ok ? '慢慢傾斜手機倒茶～手越穩，茶面越平靜。' : '這台裝置拿不到傾斜感測，先用右邊的滑桿往上推來倒茶。分數會標示為替代操作估計，不是感測器量測。';
+    say = ok ? '慢慢傾斜手機倒茶～手越穩，茶面越平靜。' : '手機版可直接傾斜倒茶；這台裝置請拖動右邊的滑桿往上推來倒茶，一樣能練習手部穩定！';
     nextCup();
   }
 

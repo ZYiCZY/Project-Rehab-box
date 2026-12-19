@@ -171,7 +171,7 @@ class _MainMenuState extends State<MainMenu> {
                     },
                     child: Container(
                       width: 170,
-                      height: 66,
+                      height: 76,
                       alignment: Alignment.center,
                       decoration: BoxDecoration(
                         color: const Color(0xFFFFFDF5),
@@ -241,10 +241,10 @@ class _MainMenuState extends State<MainMenu> {
 
                 Positioned(
                   left: 56,
-                  top: 79,
+                  top: 42,
                   child: Container(
                     width: 500,
-                    height: 467,
+                    height: 540,
                     child: Stack(
                       children: [
                         Positioned(
@@ -252,7 +252,7 @@ class _MainMenuState extends State<MainMenu> {
                           top: 0,
                           child: Container(
                             width: 500,
-                            height: 467,
+                            height: 540,
                             decoration: ShapeDecoration(
                               color: const Color(0xFFFFFDF5) /* color-card */,
                               shape: RoundedRectangleBorder(
@@ -275,7 +275,7 @@ class _MainMenuState extends State<MainMenu> {
                         ),
                         Positioned(
                           left: 48,
-                          top: 52,
+                          top: 26,
                           // 新增：給研究者用——長按標題，把遊玩紀錄複製到剪貼簿
                           child: GestureDetector(
                             onLongPress: () async {
@@ -299,17 +299,38 @@ class _MainMenuState extends State<MainMenu> {
                         ),
                         Positioned(
                           left: 48,
-                          top: 150,
+                          top: 118,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDCEBD3),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: const Color(0xFF3F7A4A), width: 1.5),
+                            ),
+                            child: Text(
+                              '練記憶・買菜不忘東忘西',
+                              style: TextStyle(
+                                color: const Color(0xFF3F7A4A),
+                                fontSize: widget.game.isLargeFont ? 22 : 19,
+                                fontFamily: 'Noto Sans TC',
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          left: 48,
+                          top: 164,
                           child: SizedBox(
-                            width: 450,
+                            width: 420,
                             child: Text(
                               '今天，也來店裡坐坐吧。',
                               style: TextStyle(
                                 color: const Color(0xFF4A3222) /* color-text */,
-                                fontSize: widget.game.isLargeFont ? 38 : 30,
+                                fontSize: widget.game.isLargeFont ? 32 : 28,
                                 fontFamily: 'Noto Sans TC',
                                 fontWeight: FontWeight.w500,
-                                height: 1.50,
+                                height: 1.35,
                               ),
                               textAlign: TextAlign.left,
                             ),
@@ -320,7 +341,7 @@ class _MainMenuState extends State<MainMenu> {
                         //開店囉按鈕
                         Positioned(
                           left: 48,
-                          top: 245,
+                          top: 236,
                           child: GestureDetector(
                             onTap: () {
                               widget.game.generateNewOrder();
@@ -374,7 +395,7 @@ class _MainMenuState extends State<MainMenu> {
                         // 備料挑戰按鈕（9 張選 3 張，入口要明顯，拍影片/問卷用）
                         Positioned(
                           left: 48,
-                          top: 339,
+                          top: 330,
                           child: GestureDetector(
                             onTap: () {
                               widget.game.generateNewOrder();
@@ -407,7 +428,7 @@ class _MainMenuState extends State<MainMenu> {
                         // 怎麼玩按鈕
                         Positioned(
                           left: 48,
-                          top: 433,
+                          top: 424,
                           child: GestureDetector(
                             onTap: () {
                               widget.game.overlays.remove('MainMenu');

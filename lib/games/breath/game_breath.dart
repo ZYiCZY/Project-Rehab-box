@@ -11,6 +11,7 @@ import 'package:mystore/core/device_input.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
 import 'package:mystore/core/ui.dart';
+import 'package:mystore/core/feel.dart';
 
 /// 輸入來源抽象（題目二）：麥克風/按鈕/未來 ESP32（藍牙/MQTT）
 /// 都送同一種資料：相對強度數值 + 取樣時間戳。單位是相對強度，不是 kPa。
@@ -68,6 +69,7 @@ class _GameBreathState extends State<GameBreath> {
   @override
   void initState() {
     super.initState();
+    Feel.say(widget.game, say);
     rootBundle.loadString('assets/breath_params.json').then((raw) {
       final d = jsonDecode(raw) as Map<String, dynamic>;
       final t = (d['thresholds'] as List).map((e) => (e as num).toDouble()).toList();
@@ -282,20 +284,22 @@ class _GameBreathState extends State<GameBreath> {
                     ),
                     const SizedBox(height: 6),
                     // 面板要矮：太高會把下面的「開始」「按住＝吐氣」推到孫子對話框底下，按不到
-                    Row(children: [
-                      Text('最長吐氣 ${best.toStringAsFixed(1)} 秒', style: ts(g, 22, color: C.muted)),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: () => setState(() { flashMode = !flashMode; flashOn = false; _wasAboveFlash = false; }),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                          decoration: BoxDecoration(color: flashMode ? C.accent : C.card, borderRadius: BorderRadius.circular(14), border: Border.all(color: C.border, width: 1.5)),
-                          child: Text('閃光量測${flashMode ? '：開' : ''}', style: ts(g, 16, color: flashMode ? Colors.white : C.muted)),
-                        ),
-                      ),
-                    ]),
-                    Text('來源：${phase == 'intro' ? '尚未開始' : source.label}・強度 ${flow.toStringAsFixed(2)}（相對值，非 kPa）',
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 17, color: C.muted)),
+                    GestureDetector(
+                      // 研究者專用：長按「最長吐氣」可開關閃光量測（不干擾一般使用者）
+                      onLongPress: () => setState(() { flashMode = !flashMode; flashOn = false; _wasAboveFlash = false; }),
+                      child: Row(children: [
+                        Text('最長吐氣 ${best.toStringAsFixed(1)} 秒', style: ts(g, 22, w: FontWeight.w700, color: C.text)),
+                        const Spacer(),
+                        if (flashMode)
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                            decoration: BoxDecoration(color: C.accent, borderRadius: BorderRadius.circular(14)),
+                            child: Text('閃光量測：開', style: ts(g, 16, color: Colors.white)),
+                          ),
+                      ]),
+                    ),
+                    Text('練肺活量・慢慢吐氣讓球升起來，走路爬樓梯比較不喘',
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 18, w: FontWeight.w700, color: C.good)),
                   ]),
                 ),
               ),
