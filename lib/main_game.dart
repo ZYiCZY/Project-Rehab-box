@@ -170,22 +170,27 @@ class MyStoreGame extends FlameGame {
       'pairs': roundPairs,
     });
     levelMessage = null;
-    // 12/7 配對翻牌：配錯次數跟牌數有關，所以門檻跟著對數調整：
-    //   配錯「對數的三分之一」以內、沒看提示 → 順利（連 2 道升一級）；配錯次數比對數還多 → 降一級
+    // 依報告的統一規則（同 lib/core/adaptive.dart）：答錯降一級、連續答對三次升一級。
+    //   這一道「答對」＝配錯在對數的三分之一以內、而且沒看提示；否則算答錯。
     final smooth = roundWrong <= roundPairs ~/ 3 && roundHint == 0;
+    final from = findLevel;
     if (smooth) {
       perfectStreak++;
-      if (perfectStreak >= 2 && findLevel < maxFindLevel) {
+      if (perfectStreak >= 3 && findLevel < maxFindLevel) {
         findLevel++;
         perfectStreak = 0;
         levelMessage = '好厲害！這次牌變多了，';
       }
     } else {
       perfectStreak = 0;
-      if (roundWrong > roundPairs && findLevel > 1) {
+      if (findLevel > 1) {
         findLevel--;
         levelMessage = '這次牌少一點，慢慢來。';
       }
+    }
+    if (findLevel != from) {
+      HubStore.level['find'] = findLevel;
+      HubStore.log.add({'time': now.toIso8601String(), 'game': 'find_level', 'from': from, 'to': findLevel});
     }
     saveProgress();
   }

@@ -382,9 +382,8 @@ class _HubMenuState extends State<HubMenu> {
             const SizedBox(width: 8),
             KeyedSubtree(key: _kHelp, child: BigBtn(g, '怎麼用？', width: 112, height: 62, size: 21, onTap: showTutorial)),
             const SizedBox(width: 8),
+            // 報告 v25：正式版移除家人模式，設定與研究資料改放在「紀錄」頁裡
             KeyedSubtree(key: _kRecords, child: BigBtn(g, '紀錄', width: 96, height: 62, size: 21, onTap: () { Feel.quiet(); openGame(g, 'MyRecords'); })),
-            const SizedBox(width: 8),
-            BigBtn(g, '家人', quiet: true, width: 88, height: 62, size: 22, onTap: () { Feel.quiet(); openGame(g, 'FamilyPage'); }),
           ]),
         ),
           Positioned(
@@ -426,7 +425,7 @@ class _HubMenuState extends State<HubMenu> {
                   if (activity.id == 'FindGameEat')
                     BigBtn(g, '試翻牌', width: 108, height: 66, size: 20, onTap: _previewPair),
                   BigBtn(g, activity.id == 'FindGameEat' ? 'AI 陪練' : '問 AI 陪練', width: activity.id == 'FindGameEat' ? 124 : 168, height: 66, size: 20, onTap: _openCoach),
-                  BigBtn(g, '換個活動', width: activity.id == 'FindGameEat' ? 124 : 144, height: 66, size: 20, onTap: () {
+                  BigBtn(g, '換一個', width: activity.id == 'FindGameEat' ? 124 : 144, height: 66, size: 20, onTap: () {
                     setState(() => plan[0] = Recommend.swap(plan, 0));
                     _invite();
                   }),

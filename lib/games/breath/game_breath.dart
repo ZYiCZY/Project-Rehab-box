@@ -54,7 +54,7 @@ class _GameBreathState extends State<GameBreath> {
   bool flashOn = false;
   bool _wasAboveFlash = false;
   final flashEvents = <Map<String, int>>[]; // {receiveMs, renderMs}
-  int _correctStreak = 0, _wrongStreak = 0; // 連對3升/連錯2降（與計畫書一致）
+  int _correctStreak = 0; // 答錯降一級、連對 3 次升一級（與報告一致，同 core/adaptive.dart）
   static const colors = [Color(0xFFD94A3B), Color(0xFFE3A72F), Color(0xFF3F8BD0)];
   late int lv = ((HubStore.level['breath'] ?? 1) - 1).clamp(0, 3);
   String phase = 'intro'; // intro / in / out
@@ -163,9 +163,8 @@ class _GameBreathState extends State<GameBreath> {
         final ok = hold >= 3;
         if (ok) done++;
         say = (ok ? '做到了！這次吐氣 ${exh.toStringAsFixed(1)} 秒' : '吐了 ${exh.toStringAsFixed(1)} 秒，下次再慢一點、長一點') + (mic ? '' : '（替代操作估計）');
-        // 連對 3 次升一關、連錯 2 次降一關（不再只升不降）。
+        // 答錯降一關、連對 3 次升一關。
         if (ok) {
-          _wrongStreak = 0;
           if (++_correctStreak >= 3 && lv < 3) {
             _correctStreak = 0;
             lv++;
@@ -175,8 +174,7 @@ class _GameBreathState extends State<GameBreath> {
           }
         } else {
           _correctStreak = 0;
-          if (++_wrongStreak >= 2 && lv > 0) {
-            _wrongStreak = 0;
+          if (lv > 0) {
             lv--;
             HubStore.level['breath'] = lv + 1;
             HubStore.log.add({'time': DateTime.now().toIso8601String(), 'game': 'breath_level', 'from': lv + 2, 'to': lv + 1});

@@ -8,6 +8,7 @@ import 'package:mystore/main_game.dart';
 import 'package:mystore/core/device_input.dart';
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
+import 'package:mystore/core/adaptive.dart';
 import 'package:mystore/core/ui.dart';
 import 'package:mystore/core/feel.dart';
 
@@ -40,11 +41,17 @@ class _GameTeaState extends State<GameTea> {
   late DateTime last;
   String say = '把手機橫拿，像拿茶壺一樣，慢慢往前傾斜倒茶。倒到杯子上的線就把手機轉回來。';
   final results = <Map<String, double>>[];
+  // 難度＝倒到線的容許誤差（第 1 級最寬鬆 ±12%，第 5 級 ±4%）。
+  // 依報告的統一規則（core/adaptive.dart）：答錯降一級、連續答對三次升一級。
+  static const tolerance = {1: .12, 2: .10, 3: .08, 4: .06, 5: .04};
+  int get level => Adaptive.level('tea').clamp(1, 5).toInt();
+  double get tol => tolerance[level]!;
   final rnd = Random();
 
   @override
   void initState() {
     super.initState();
+    Adaptive.resetStreak('tea');
     Feel.say(widget.game, say);
   }
 
@@ -124,10 +131,14 @@ class _GameTeaState extends State<GameTea> {
     final target = cups[cup][2] as double;
     final err = (fill - target).abs();
     final steady = max(0, 100 - (jitN == 0 ? 0 : jitSum / jitN) * 1.2).roundToDouble();
-    results.add({'err': err, 'steady': steady, 'spill': spill.toDouble()});
+    final ok = err < tol;
+    results.add({'err': err, 'steady': steady, 'spill': spill.toDouble(), 'ok': ok ? 1 : 0, 'level': level.toDouble()});
+    final change = Adaptive.answer('tea', correct: ok, maxLevel: 5);
     setState(() {
       phase = 'judge';
-      say = err < .08 ? '剛剛好！${cups[cup][0]}說謝謝～' : (fill > target ? '多倒了一點，沒關係，下一杯慢一點' : '少了一點點，下一杯可以再多倒一些');
+      say = ok ? '剛剛好！${cups[cup][0]}說謝謝～' : (fill > target ? '多倒了一點，沒關係，下一杯慢一點' : '少了一點點，下一杯可以再多倒一些');
+      if (change > 0) say += '　升到第 $level 級，線要倒得更準喔！';
+      if (change < 0) say += '　我們放寬一點，回到第 $level 級。';
     });
     await clock.wait(const Duration(milliseconds: 1800));
     if (!mounted) return;
@@ -140,20 +151,22 @@ class _GameTeaState extends State<GameTea> {
       return;
     }
     DeviceInput.stopTilt();
-    final good = results.where((r) => r['err']! < .08).length;
+    final good = results.where((r) => r['ok'] == 1).length;
     final st = (results.map((r) => r['steady']!).reduce((a, b) => a + b) / results.length).round();
     showResult(widget.game, 'tea', '茶都倒好了！', [
       ['倒得剛好', '$good／${results.length} 杯'],
       // 「估計」標在說明和操作方式裡；上面那行講評保持短，結果頁才放得下
       ['手的穩定度（估計）', '$st 分'],
-      ['溢出', results.any((r) => r['spill']! > 0) ? '有一點' : '沒有'],
+      ['難度', '第 $level 級・容許 ±${(tol * 100).round()}%'],
       ['操作方式', useSlider ? '滑桿（替代估計）' : '手機傾斜'],
     ], {
       'good': good,
       'steady': st,
       'slider': useSlider,
       'steadyNote': '示範估計（傾斜角速度換算），無文獻/預試依據',
-      'adaptive': 'none_fixed_targets', // 3 杯固定 50/80/65%，未依表現調整；報告勿寫每款都自適應
+      'adaptive': 'adaptive_tolerance_v1', // 3 杯目標 50/80/65%，容許誤差依等級調整（答錯降一級、連對三次升一級）
+      'level': level,
+      'results': [for (final r in results) {'err': r['err'], 'ok': r['ok'] == 1, 'level': r['level']}],
       'estimated': useSlider
     }, (p) {
       const note = '';

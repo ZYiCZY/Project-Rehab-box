@@ -46,28 +46,12 @@ void main() {
     await tapText('回首頁');
     await tester.pump(const Duration(milliseconds: 500));
     await tester.pump();
-    await tapText('家人');
-    await waitForText('家人近況');
-    await tapText('據點紀錄');
-    await waitForText('近七天沒有完成紀錄。');
-    await tapText('分享摘要');
-    await waitForText('複製本機摘要');
-    await tester.pump(const Duration(milliseconds: 500));
-    String? copied;
-    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
-      if (call.method == 'Clipboard.setData') copied = call.arguments['text'];
-      return null;
-    });
-    await tapText('複製本機摘要');
-    await tester.pump();
-    await tester.pump();
-    expect(copied, contains('近七天參與 0 天'));
-    expect(copied, isNot(contains('阿秀')));
-    expect(find.textContaining('已複製摘要'), findsOneWidget);
-    await tapText('關閉');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.ensureVisible(find.text('設定與管理')); await tester.pump(); await tapText('設定與管理');
+    // 報告 v25：首頁已移除「家人」按鈕；使用者本人從「紀錄」進入，在同一頁切到設定
+    expect(find.text('家人'), findsNothing);
+    await tapText('紀錄');
+    await waitForText('我的紀錄');
+    await tapText('設定');
+    await waitForText('匯出研究資料');
     await tester.pump();
     await tester.ensureVisible(find.text('關').last); await tester.pump(); await tester.tap(find.text('關').last);
     await tester.pump();

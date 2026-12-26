@@ -279,6 +279,16 @@ class _MainMenuState extends State<MainMenu> {
                           // 新增：給研究者用——長按標題，把遊玩紀錄複製到剪貼簿
                           child: GestureDetector(
                             onLongPress: () async {
+                              // 經使用者同意後才匯出（報告表 10）
+                              final ok = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+                                title: const Text('匯出研究資料'),
+                                content: const Text('要把這台裝置上的柑仔店遊玩紀錄（成績、難度、時間）複製出來，提供給研究分析使用嗎？不含照片與錄音。'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('不同意')),
+                                  TextButton(onPressed: () => Navigator.pop(c, true), child: const Text('我同意')),
+                                ],
+                              ));
+                              if (ok != true || !context.mounted) return;
                               await Clipboard.setData(ClipboardData(text: widget.game.exportLog()));
                               if (!context.mounted) return;
                               ScaffoldMessenger.of(context).showSnackBar(SnackBar(

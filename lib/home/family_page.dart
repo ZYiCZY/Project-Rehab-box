@@ -38,6 +38,7 @@ class _FamilyPageState extends State<FamilyPage> {
   String? aiText;
   bool asking = false;
   int tab = 0; // 0 練習紀錄、1 週報、2 設定與管理
+  bool showSettings = false; // 「我的紀錄」頁（使用者本人）切換到設定
 
   @override
   void initState() {
@@ -131,6 +132,11 @@ class _FamilyPageState extends State<FamilyPage> {
             const SizedBox(width: 8),
             Expanded(child: Text(widget.personalOnly ? '我的紀錄' : '${HubStore.profileName}（編號 ${HubStore.profileId}）', maxLines: 1, overflow: TextOverflow.ellipsis, style: ts(g, 26, w: FontWeight.w800, serif: true))),
             const SizedBox(width: 12),
+            // 報告 v25：移除家人模式後，使用者本人在「我的紀錄」頁調整設定、匯出研究資料
+            if (widget.personalOnly) ...[
+              BigBtn(g, showSettings ? '看紀錄' : '設定', width: 130, height: 60, size: 26, onTap: () => setState(() => showSettings = !showSettings)),
+              const SizedBox(width: 12),
+            ],
             BigBtn(g, '回首頁', width: 160, height: 60, size: 26, onTap: close),
           ]),
         ),
@@ -148,7 +154,7 @@ class _FamilyPageState extends State<FamilyPage> {
           ]),
         ),
         Positioned(left: 24, right: 24, top: widget.personalOnly ? 92 : 158, bottom: 18,
-          child: widget.personalOnly ? records(context) : [records, report, manage, centerSummary][tab](context)),
+          child: widget.personalOnly ? (showSettings ? manage(context) : records(context)) : [records, report, manage, centerSummary][tab](context)),
       ]),
     );
   }
@@ -335,12 +341,15 @@ class _FamilyPageState extends State<FamilyPage> {
           BigBtn(g, '關', primary: !on, width: 90, height: 54, size: 22, onTap: () => set(false)),
         ]);
     // 內容比可用高度高時（大字體／AI 按鈕出現）整頁捲動，底部按鈕不會被切掉
+    final personal = widget.personalOnly;
     return SingleChildScrollView(
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Expanded(child: ManageElders(g: g, onChanged: () => setState(() {}))),
-      const SizedBox(width: 16),
+      child: Row(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+      if (!personal) ...[
+        Expanded(child: ManageElders(g: g, onChanged: () => setState(() {}))),
+        const SizedBox(width: 16),
+      ],
       SizedBox(
-        width: 430,
+        width: personal ? 560 : 430,
         child: Panel(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -367,12 +376,15 @@ class _FamilyPageState extends State<FamilyPage> {
             const SizedBox(height: 4),
             Text('孫子／孫女保留語音；兒子／女兒的陪練台詞先顯示字幕。', style: ts(g, 16, color: C.muted)),
             const SizedBox(height: 10),
-              if (AiHelper.teamMode)
             Row(children: [
-              BigBtn(g, 'AI 金鑰', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _KeyDialog(g: g)).then((_) => setState(() {}))),
-              const SizedBox(width: 12),
-              BigBtn(g, '研究資料', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _DataDialog(g: g))),
+              if (AiHelper.teamMode) ...[
+                BigBtn(g, 'AI 金鑰', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _KeyDialog(g: g)).then((_) => setState(() {}))),
+                const SizedBox(width: 12),
+              ],
+              BigBtn(g, '匯出研究資料', width: 185, height: 60, size: 22, onTap: () => canvasDialog(context, _DataDialog(g: g))),
             ]),
+            // 以下三項是家人模式的功能，使用者本人的設定頁不顯示（報告 v25：正式版移除家人模式）
+            if (!personal) ...[
             const SizedBox(height: 12),
             BigBtn(g, '回憶故事的照片', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _MemoryPhotosDialog(g: g))),
             const SizedBox(height: 12),
@@ -380,6 +392,7 @@ class _FamilyPageState extends State<FamilyPage> {
             const SizedBox(height: 12),
             // 長者在懷舊拼圖按「我想說給家人聽」錄的話
             BigBtn(g, '長輩說給您聽的話', width: 382, height: 60, size: 22, onTap: () => canvasDialog(context, _ToldDialog(g: g))),
+            ],
           ]),
         ),
       ),
@@ -512,11 +525,49 @@ class _KeyDialogState extends State<_KeyDialog> {
   }
 }
 
-class _DataDialog extends StatelessWidget {
+/// 匯出研究資料：先說明內容、經使用者同意後才顯示與複製（報告表 10「經使用者同意後匯出」）
+class _DataDialog extends StatefulWidget {
   final MyStoreGame g;
   const _DataDialog({required this.g});
   @override
+  State<_DataDialog> createState() => _DataDialogState();
+}
+
+class _DataDialogState extends State<_DataDialog> {
+  bool agreed = false;
+
+  Widget consent(BuildContext context) {
+    final g = widget.g;
+    return SizedBox(
+      width: 760,
+      child: Panel(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Text('匯出研究資料前，請先確認', style: ts(g, 28, w: FontWeight.w900)),
+          const SizedBox(height: 12),
+          Text('會匯出的內容：這台裝置上的練習日期、各遊戲的成績、難度變化與使用次數（以編號 ${HubStore.profileId} 表示）。\n'
+              '不會匯出：照片、錄音與 AI 金鑰。\n'
+              '匯出的資料只用於本專題的研究分析；不同意也可以照常使用所有功能。',
+              style: ts(g, 23).copyWith(height: 1.5)),
+          const SizedBox(height: 18),
+          Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            BigBtn(g, '我同意，匯出', primary: true, width: 240, height: 62, size: 24, onTap: () {
+              HubStore.log.add({'time': DateTime.now().toIso8601String(), 'game': 'research_consent', 'agreed': true});
+              HubStore.save();
+              setState(() => agreed = true);
+            }),
+            const SizedBox(width: 16),
+            BigBtn(g, '不同意', width: 180, height: 62, size: 24, onTap: () => Navigator.pop(context)),
+          ]),
+        ]),
+      ),
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (!agreed) return consent(context);
+    final g = widget.g;
     final checks = HubStore.plays('puzzle').where((e) => e['byDwell'] == true && e['demo'] != true && e['special'] != null);
     final (back, total) = MemoryStore.nextDayReturn();
     final data = const JsonEncoder.withIndent('  ').convert({

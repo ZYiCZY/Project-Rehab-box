@@ -60,18 +60,23 @@ final _defaultPhotos = <_Photo>[
 ];
 List<_Photo> _photos = _defaultPhotos;
 
-// 每次活動完成一張照片；同級完成兩次才升級，跨次使用從本機紀錄累計。
+// 每次活動完成一張照片。難度依報告的統一規則（同 core/adaptive.dart）：
+// 答錯降一級、連續答對三次升一級；跨次使用從本機紀錄累計連對次數。
+// 「答對」＝拼好且交換次數不超過格數的 2 倍（例如 3×3 不超過 18 次），否則算答錯。
 class PuzzleDifficulty {
   // v4：格數 2×2（入門示範）到 5×5，對齊計畫書 3×3–5×5，2×2 保留給第一次玩。
   static int size(int level) => level.clamp(1, 4).toInt() + 1;
-  static int nextLevel(int level, List<Map<String, dynamic>> prior) {
+  static bool isOk(int n, int moves) => moves <= n * n * 2;
+  static int nextLevel(int level, List<Map<String, dynamic>> prior, {required bool ok}) {
     final lv = level.clamp(1, 4).toInt();
-    if (lv >= 4) return 4;
-    final previous = prior.isEmpty ? null : prior.last;
-    return previous != null &&
-        previous['mode'] == 'puzzle_3_levels_v1' &&
-        previous['level'] == lv &&
-        previous['nextLevel'] == lv ? lv + 1 : lv;
+    if (!ok) return lv > 1 ? lv - 1 : 1;
+    // 從最近一筆往回數：同一級、而且也答對的連續次數
+    var streak = 1;
+    for (final r in prior.reversed) {
+      if (r['mode'] != 'puzzle_3_levels_v1' || r['level'] != lv || r['ok'] != true) break;
+      streak++;
+    }
+    return streak >= 3 && lv < 4 ? lv + 1 : lv;
   }
 }
 
@@ -466,7 +471,8 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
   void finishPhoto() {
     if (finished || phase != 'check' || solvedMs == null) return;
     finished = true;
-    final next = goal > 0 ? goal : PuzzleDifficulty.nextLevel(playLevel, HubStore.plays('puzzle').where((r) => r['mode'] == 'puzzle_3_levels_v1').toList());
+    final ok = PuzzleDifficulty.isOk(n, moves);
+    final next = goal > 0 ? goal : PuzzleDifficulty.nextLevel(playLevel, HubStore.plays('puzzle').where((r) => r['mode'] == 'puzzle_3_levels_v1').toList(), ok: ok);
     final sec = solvedMs! ~/ 1000;
     final sessionSec = clock.now.difference(start).inSeconds;
     if (next != playLevel) {
@@ -494,6 +500,7 @@ class _GamePuzzleState extends State<GamePuzzle> with SingleTickerProviderStateM
       'lvl': playLevel,
       'level': playLevel,
       'nextLevel': next,
+      'ok': ok,
       'questionSource': aiPh != null ? 'ai' : (demo ? 'demo' : 'general'),
       // 驗證用：這張是不是靠停留時間選的、看了幾秒、長者說特不特別
       'byDwell': byDwell,

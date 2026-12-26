@@ -7,6 +7,7 @@ import 'package:mystore/core/feel.dart';
 
 import 'package:mystore/home/hub_menu.dart';
 import 'package:mystore/core/hub_store.dart';
+import 'package:mystore/core/adaptive.dart';
 import 'package:mystore/core/ui.dart';
 import 'package:mystore/core/avatar_images.dart';
 
@@ -139,11 +140,14 @@ class _GameMoleState extends State<GameMole> {
   static const rounds = 5;
   static const reactionTrials = 2;
   late final model = MolePosterior(target: widget.targetRate);
-  late MoleConfig current = model.choose(false);
+  // 難度依報告的統一規則（core/adaptive.dart）：答錯降一級、連續答對三次升一級；
+  // MolePosterior 仍在背景更新，只留作研究紀錄，不再決定難度。
+  late MoleConfig current = MoleConfig.at(Adaptive.level('mole'));
   int get reactionWindowMs => current.reactionWindowMs;
   @override
   void initState() {
     super.initState();
+    Adaptive.resetStreak('mole');
     final prev = HubStore.last['mole'];
     // 75%/85% 切換在教學頁（示範設定），選擇沿用上次紀錄，app 內可切、不用改程式。
     final prevTarget = prev?['targetRate'];
@@ -175,7 +179,7 @@ class _GameMoleState extends State<GameMole> {
   final selected = <int>{};
   final roundData = <Map<String, dynamic>>[];
   bool alive = true;
-  int get lv => model.choose(false).positions;
+  int get lv => Adaptive.level('mole');
   int get initialLevel => lv;
   MoleConfig get config => current;
   bool get active => alive && mounted;
@@ -194,7 +198,7 @@ class _GameMoleState extends State<GameMole> {
     if (!active || clock.paused || (phase != 'intro' && phase != 'feedback')) return;
     setState(() {
       round++;
-      current = round == 1 ? MoleConfig.levels.first : model.choose(round == 4); // 第一回固定最慢最少，先學會再加速
+      current = MoleConfig.at(Adaptive.level('mole')); // 依目前等級出題
       roundLevel = current.positions;
       phase = 'ready';
       say = '第一段・反應：地鼠出現就點牠。';
@@ -319,9 +323,11 @@ class _GameMoleState extends State<GameMole> {
     final predicted = model.predict(model.reaction,model.speed(cfg)) * model.predict(model.memory,model.load(cfg));
     model.update(model.reaction,model.speed(cfg),currentReactionMs.whereType<int>().length,reactionTrials);
     model.update(model.memory,model.load(cfg),correct,cfg.positions);
-    HubStore.level['mole'] = lv;
+    // 這一回合「答對」＝反應全部點中，而且位置全部記對；答錯降一級、連對三次升一級
+    final roundOk = currentReactionMs.whereType<int>().length == reactionTrials && correct == cfg.positions;
+    Adaptive.answer('mole', correct: roundOk, maxLevel: MoleConfig.levels.length);
     roundData.add({
-      'probe': round == 4, 'targetRate': model.target, 'predictedRate': predicted,
+      'probe': false, 'roundOk': roundOk, 'targetRate': model.target, 'predictedRate': predicted,
       'reactionPosterior': [...model.reaction], 'memoryPosterior': [...model.memory],
       'round': round, 'level': roundLevel, 'positions': cfg.positions,
       'displayMs': cfg.reactionWindowMs, 'reactionWindowMs': cfg.reactionWindowMs,
@@ -360,7 +366,7 @@ class _GameMoleState extends State<GameMole> {
       ['反應', '點中 ${reactionMs.length}／${rounds * reactionTrials} 隻'],
       ['記憶', '記住 $correct／$total 個位置'],
       ['平均反應', rt == null ? '這次沒有點中' : '平均 ${rt.toStringAsFixed(2)} 秒'],
-      ['下次（示範）', '${(model.choose(false).reactionWindowMs / 1000).toStringAsFixed(1)} 秒・記 ${model.choose(false).positions} 個'],
+      ['下次難度', '第 $lv 級・${(MoleConfig.at(lv).reactionWindowMs / 1000).toStringAsFixed(1)} 秒・記 ${MoleConfig.at(lv).positions} 個'],
     ], {
       'mode': 'reaction_memory_v2', 'reactionPosterior': [...model.reaction],
       'memoryPosterior': [...model.memory], 'targetRate': model.target, 'acc': acc, 'memoryCorrect': correct,

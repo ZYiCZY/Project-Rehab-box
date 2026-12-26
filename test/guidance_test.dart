@@ -58,15 +58,21 @@ void main() {
     expect(same.contains(2 * 100 + 3), isFalse);
     expect(same.contains(0 * 100 + 2), isFalse);
   });
-  test('拼圖依跨次完成紀錄逐級升級，舊版紀錄不計入', () {
+  test('拼圖難度：答錯降一級、連續答對三次升一級（跨次累計，舊版紀錄不計入）', () {
     expect([for (int i = 1; i <= 4; i++) PuzzleDifficulty.size(i)], [2, 3, 4, 5]);
-    expect(PuzzleDifficulty.nextLevel(1, []), 1);
-    expect(PuzzleDifficulty.nextLevel(1, [{'level': 1}]), 1);
-    expect(PuzzleDifficulty.nextLevel(1, [{'mode': 'puzzle_3_levels_v1', 'level': 1, 'nextLevel': 1}]), 2);
-    expect(PuzzleDifficulty.nextLevel(2, [{'mode': 'puzzle_3_levels_v1', 'level': 1, 'nextLevel': 2}]), 2);
-    expect(PuzzleDifficulty.nextLevel(2, [{'mode': 'puzzle_3_levels_v1', 'level': 2, 'nextLevel': 2}]), 3);
-    expect(PuzzleDifficulty.nextLevel(3, [{'mode': 'puzzle_3_levels_v1', 'level': 3, 'nextLevel': 3}]), 4);
-    expect(PuzzleDifficulty.nextLevel(4, [{'mode': 'puzzle_3_levels_v1', 'level': 4, 'nextLevel': 4}]), 4);
+    const ok1 = {'mode': 'puzzle_3_levels_v1', 'level': 1, 'ok': true};
+    const ok2 = {'mode': 'puzzle_3_levels_v1', 'level': 2, 'ok': true};
+    expect(PuzzleDifficulty.nextLevel(1, [], ok: true), 1);
+    expect(PuzzleDifficulty.nextLevel(1, [ok1], ok: true), 1);
+    expect(PuzzleDifficulty.nextLevel(1, [ok1, ok1], ok: true), 2);
+    expect(PuzzleDifficulty.nextLevel(1, [{'level': 1, 'ok': true}, ok1], ok: true), 1);
+    expect(PuzzleDifficulty.nextLevel(2, [ok1, ok1, ok2], ok: true), 2);
+    expect(PuzzleDifficulty.nextLevel(2, [ok2, {'mode': 'puzzle_3_levels_v1', 'level': 2, 'ok': false}, ok2], ok: true), 2);
+    expect(PuzzleDifficulty.nextLevel(4, [{'mode': 'puzzle_3_levels_v1', 'level': 4, 'ok': true}, {'mode': 'puzzle_3_levels_v1', 'level': 4, 'ok': true}], ok: true), 4);
+    expect(PuzzleDifficulty.nextLevel(3, [ok2, ok2], ok: false), 2);
+    expect(PuzzleDifficulty.nextLevel(1, [], ok: false), 1);
+    expect(PuzzleDifficulty.isOk(3, 18), isTrue);
+    expect(PuzzleDifficulty.isOk(3, 19), isFalse);
   });
 
   test('備料干擾項：6 個、不含正確與其他版本食材、三策略皆然', () {
